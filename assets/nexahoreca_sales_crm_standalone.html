@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NexaHORECA Sales CRM — Standalone</title>
+<style>
+:root{
+  --navy:#12324a; --navy2:#183f5d; --blue:#2673a7; --cyan:#36a6b8;
+  --amber:#e7a83e; --green:#2d8a62; --red:#c95151; --purple:#7156a8;
+  --ink:#17252f; --muted:#6f7d87; --bg:#eef3f6; --paper:#ffffff;
+  --line:#dbe3e8; --soft:#f6f9fb; --shadow:0 8px 28px rgba(25,52,73,.08);
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI",Inter,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh}
+.topbar{
+  position:sticky;top:0;z-index:50;height:66px;padding:0 20px;display:flex;align-items:center;gap:14px;
+  background:linear-gradient(110deg,var(--navy),#1b4a67 70%,#236682);color:#fff;box-shadow:0 2px 16px rgba(10,34,51,.18)
+}
+.logo{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,#fff,#dcebf3);color:var(--navy);display:grid;place-items:center;font-weight:900;letter-spacing:-.5px}
+.brand{font-weight:800;letter-spacing:.1px}
+.brand small{display:block;font-weight:500;font-size:11px;color:#cfe2ee;margin-top:2px}
+.top-spacer{flex:1}
+.top-chip{padding:8px 10px;border:1px solid rgba(255,255,255,.22);border-radius:9px;background:rgba(255,255,255,.08);font-size:12px}
+.userbox{display:flex;align-items:center;gap:9px}
+.avatar{width:34px;height:34px;border-radius:50%;background:#e9b65c;color:#17344b;display:grid;place-items:center;font-weight:800}
+.shell{display:grid;grid-template-columns:238px minmax(0,1fr);max-width:1500px;margin:auto;min-height:calc(100vh - 66px)}
+.sidebar{background:#fff;border-right:1px solid var(--line);padding:14px 10px 90px;position:sticky;top:66px;height:calc(100vh - 66px);overflow:auto}
+.nav-group{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#9aa6ae;padding:14px 12px 6px;font-weight:800}
+.nav-btn{width:100%;border:0;background:transparent;padding:10px 12px;border-radius:8px;text-align:left;color:#43535f;font-weight:650;display:flex;align-items:center;gap:10px;margin:2px 0}
+.nav-btn:hover{background:#f1f6f9}
+.nav-btn.active{background:linear-gradient(90deg,#e9f4f8,#f6fbfd);color:var(--navy);box-shadow:inset 3px 0 0 var(--cyan)}
+.nav-ico{width:21px;text-align:center}
+main{padding:20px 22px 100px;min-width:0}
+.page{display:none}.page.active{display:block}
+.hero{
+  display:grid;grid-template-columns:1.4fr .6fr;gap:14px;margin-bottom:14px
+}
+.hero-main{
+  border-radius:16px;padding:22px;background:
+  radial-gradient(circle at 90% 15%,rgba(231,168,62,.22),transparent 26%),
+  linear-gradient(120deg,var(--navy),#1f5777);color:#fff;box-shadow:var(--shadow)
+}
+.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.13em;font-weight:800;opacity:.72}
+.hero h1,.pagehead h1{margin:4px 0 3px;font-size:26px;letter-spacing:-.4px}
+.hero p{margin:0;color:#d8e7ef;max-width:700px}
+.hero-side{border-radius:16px;padding:18px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.daytime{font-size:28px;font-weight:850;color:var(--navy)}
+.muted{color:var(--muted)}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.pagehead .sub{color:var(--muted);margin-top:3px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kpi{
+  border-radius:var(--r);background:#fff;border:1px solid var(--line);padding:14px 15px;box-shadow:0 4px 18px rgba(25,52,73,.05);position:relative;overflow:hidden
+}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--k,#2673a7)}
+.kpi .label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.kpi .value{font-size:24px;font-weight:850;color:var(--navy);margin-top:6px}
+.kpi .hint{font-size:11px;color:#8a979f;margin-top:3px}
+.cols2{grid-template-columns:1.3fr .7fr}
+.cols3{grid-template-columns:repeat(3,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:15px;box-shadow:0 4px 18px rgba(25,52,73,.05)}
+.card h2{font-size:16px;margin:0 0 12px;color:#17344b}
+.card h3{font-size:13px;margin:0 0 8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;padding:9px 13px;border-radius:8px;font-weight:700}
+.btn:hover{filter:brightness(1.04)}
+.btn.secondary{background:#fff;color:var(--navy)}
+.btn.soft{background:#eef6fa;color:var(--navy);border-color:#d3e4ed}
+.btn.good{background:var(--green);border-color:var(--green)}
+.btn.warn{background:#be7d18;border-color:#be7d18}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn.sm{padding:6px 8px;font-size:11px;border-radius:6px}
+.btn.icon{width:36px;height:36px;padding:0;display:grid;place-items:center}
+.callout{border:1px solid #cfe1ea;background:#f0f7fa;border-left:4px solid var(--cyan);padding:11px 12px;border-radius:8px;color:#3e5564}
+.alert{border-left-color:var(--amber);background:#fff8eb;border-color:#efd7a8}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.formgrid .full{grid-column:1/-1}
+label{display:block;font-size:11px;font-weight:800;color:#52616c;margin-bottom:5px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cfd9df;border-radius:8px;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:#6aa7c5;box-shadow:0 0 0 3px rgba(38,115,167,.10)}
+textarea{min-height:84px;resize:vertical}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .grow{flex:1;min-width:180px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{padding:10px 10px;border-bottom:1px solid #e7edf1;text-align:left;vertical-align:top}
+th{background:#f7fafb;color:#6c7b86;font-size:10px;text-transform:uppercase;letter-spacing:.05em;position:sticky;top:0;z-index:1}
+td{font-size:12px}
+.badge{display:inline-block;padding:4px 7px;border-radius:999px;font-size:10px;font-weight:800}
+.b-blue{background:#e8f3f9;color:#1c638e}.b-green{background:#e8f6ef;color:#237451}.b-amber{background:#fff3de;color:#9a6410}.b-red{background:#fdeceb;color:#a64242}.b-gray{background:#edf1f3;color:#63727c}.b-purple{background:#f0ecfa;color:#624796}
+.metric{display:flex;justify-content:space-between;gap:12px;padding:7px 0}
+.bar{height:8px;background:#eaf0f3;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.empty{text-align:center;padding:28px;color:#93a0a8;background:#fbfcfd;border:1px dashed #d1dce2;border-radius:9px}
+.timeline{border-left:2px solid #dce7ed;margin-left:6px;padding-left:17px}
+.timeline .item{position:relative;padding:0 0 15px}
+.timeline .item:before{content:"";position:absolute;left:-23px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px #e8f2f7}
+.product-row{display:grid;grid-template-columns:2fr .55fr .7fr .8fr auto;gap:7px;align-items:end;margin-bottom:8px}
+.mini{font-size:11px;color:var(--muted)}
+.statline{display:grid;grid-template-columns:120px 1fr 58px;gap:8px;align-items:center;margin:8px 0}
+.statline .track{height:9px;background:#edf2f5;border-radius:999px;overflow:hidden}.statline .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.segment{display:flex;background:#eef2f4;border-radius:9px;padding:3px}
+.segment button{border:0;background:transparent;padding:6px 10px;border-radius:7px;font-size:11px;font-weight:700;color:#61717b}
+.segment button.active{background:#fff;color:var(--navy);box-shadow:0 2px 7px rgba(0,0,0,.06)}
+.mobile-nav{display:none}
+.more-sheet{display:none;position:fixed;inset:auto 8px 76px 8px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 45px rgba(15,42,60,.22);padding:10px;z-index:80}
+.more-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.more-grid button{border:1px solid var(--line);background:#f8fafb;padding:12px 7px;border-radius:9px;color:#40525f;font-weight:700;font-size:11px}
+.toast{position:fixed;right:18px;bottom:18px;background:#102b3d;color:#fff;padding:11px 15px;border-radius:9px;opacity:0;transform:translateY(10px);transition:.2s;z-index:100}
+.toast.show{opacity:1;transform:none}
+.modal{display:none;position:fixed;inset:0;background:rgba(13,32,45,.48);z-index:90;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}.modal-card{background:#fff;max-width:720px;width:100%;max-height:90vh;overflow:auto;border-radius:14px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(15,42,60,.28);padding:17px}
+.quote-preview{padding:20px;background:#fff;color:#17252f}.quote-preview .q-head{display:flex;justify-content:space-between;border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:15px}
+.quote-preview table{min-width:0}
+@media(max-width:1050px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){
+  .topbar{height:60px;padding:0 10px}.brand small,.top-chip.hide-mob{display:none}.userbox .usertext{display:none}
+  .shell{grid-template-columns:1fr;min-height:calc(100vh - 60px)}.sidebar{display:none}main{padding:12px 10px 84px}
+  .hero{grid-template-columns:1fr}.hero-main{padding:17px}.hero-side{display:none}
+  .hero h1,.pagehead h1{font-size:21px}.kpis{grid-template-columns:repeat(2,1fr)}
+  .cols2,.cols3{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.pagehead{align-items:flex-start;flex-direction:column}
+  .mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:70;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .mobile-nav button{border:0;background:#fff;padding:8px 3px 7px;color:#74838d;font-size:10px}
+  .mobile-nav button.active{color:var(--navy);font-weight:800;background:#f1f7fa}.mobile-nav .ico{font-size:17px;display:block;margin-bottom:2px}
+  .product-row{grid-template-columns:1fr 1fr}.product-row .wide{grid-column:1/-1}
+  .toast{bottom:82px;left:12px;right:12px;text-align:center}
+}
+@media(max-width:560px){.kpis{grid-template-columns:1fr 1fr}.kpi .value{font-size:20px}.hero p{font-size:12px}.top-chip{display:none}}
+@media print{
+  body *{visibility:hidden!important}.modal.show,.modal.show *{visibility:visible!important}.modal.show{position:absolute;inset:0;background:#fff;padding:0}.modal-card{box-shadow:none;border:0;max-width:none;max-height:none}.no-print{display:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="logo">NH</div>
+  <div class="brand">NexaHORECA <small>Sales CRM · Field Force & Customer Growth</small></div>
+  <div class="top-spacer"></div>
+  <div class="top-chip hide-mob" id="clock"></div>
+  <div class="top-chip">
+    <select id="roleSelect" style="border:0;background:transparent;color:#fff;padding:0;width:auto">
+      <option style="color:#17252f">Executive</option>
+      <option style="color:#17252f">Manager</option>
+    </select>
+  </div>
+  <div class="userbox"><div class="avatar">RP</div><div class="usertext"><b>Rahul Patil</b><div style="font-size:10px;color:#cfe2ee">Kalyan Territory</div></div></div>
+</header>
+
+<div class="shell">
+<aside class="sidebar">
+  <div class="nav-group">Field Sales</div>
+  <button class="nav-btn active" data-page="home"><span class="nav-ico">▦</span>Today</button>
+  <button class="nav-btn" data-page="plan"><span class="nav-ico">✓</span>Work Plan</button>
+  <button class="nav-btn" data-page="visit"><span class="nav-ico">◎</span>Log Visit</button>
+  <button class="nav-btn" data-page="orders"><span class="nav-ico">▤</span>Orders</button>
+  <button class="nav-btn" data-page="samples"><span class="nav-ico">◫</span>Sampling</button>
+  <button class="nav-btn" data-page="expenses"><span class="nav-ico">₹</span>Expenses</button>
+  <div class="nav-group">CRM</div>
+  <button class="nav-btn" data-page="customers"><span class="nav-ico">◉</span>Customer Master</button>
+  <button class="nav-btn" data-page="products"><span class="nav-ico">◇</span>Product Master</button>
+  <button class="nav-btn" data-page="quotes"><span class="nav-ico">≣</span>Quotations</button>
+  <button class="nav-btn" data-page="targets"><span class="nav-ico">⌖</span>Sales Targets</button>
+  <div class="nav-group">Management</div>
+  <button class="nav-btn" data-page="allocation"><span class="nav-ico">⇄</span>Prospect Allocation</button>
+  <button class="nav-btn" data-page="manager"><span class="nav-ico">▥</span>Manager Dashboard</button>
+  <button class="nav-btn" data-page="reports"><span class="nav-ico">◩</span>Reports / Backup</button>
+</aside>
+
+<main>
+<section class="page active" id="home">
+  <div class="hero">
+    <div class="hero-main">
+      <div class="eyebrow">Field Sales Command Centre</div>
+      <h1>Good morning, Rahul</h1>
+      <p>Focus on high-potential prospects, complete the route, convert samples, and close repeat orders.</p>
+      <div class="row" style="margin-top:16px">
+        <button class="btn good" id="startDay">▶ Start Day</button>
+        <button class="btn danger" id="endDay">■ End Day</button>
+        <button class="btn secondary" onclick="go('visit')">+ Log Visit</button>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="eyebrow" style="color:#79909f">Today</div>
+      <div class="daytime" id="bigClock">--:--</div>
+      <div class="muted" id="dateText"></div>
+      <div style="height:1px;background:var(--line);margin:13px 0"></div>
+      <div class="metric"><span>Territory</span><b>Kalyan Cluster</b></div>
+      <div class="metric"><span>Monthly target</span><b id="heroTarget">₹10.0L</b></div>
+    </div>
+  </div>
+  <div class="callout" id="dayStatus">Day not started. Start the day to record attendance time.</div>
+
+  <div class="grid kpis" style="margin-top:12px">
+    <div class="kpi" style="--k:#2673a7"><div class="label">Planned Visits</div><div class="value" id="hPlan">0</div><div class="hint">today</div></div>
+    <div class="kpi" style="--k:#2d8a62"><div class="label">Completed</div><div class="value" id="hVisits">0</div><div class="hint">customer calls</div></div>
+    <div class="kpi" style="--k:#e7a83e"><div class="label">Orders Today</div><div class="value" id="hOrders">₹0</div><div class="hint">booked value</div></div>
+    <div class="kpi" style="--k:#7156a8"><div class="label">Samples</div><div class="value" id="hSamples">0</div><div class="hint">issued today</div></div>
+    <div class="kpi" style="--k:#36a6b8"><div class="label">New Prospects</div><div class="value" id="hNew">0</div><div class="hint">first visits</div></div>
+  </div>
+
+  <div class="grid cols2" style="margin-top:12px">
+    <div class="card">
+      <div class="row between"><h2>Today's Route</h2><button class="btn soft sm" onclick="go('plan')">Manage Plan</button></div>
+      <div id="homePlan"></div>
+    </div>
+    <div class="card">
+      <h2>Target Pulse</h2>
+      <div class="metric"><span>Month sales</span><b id="pulseSales">₹0</b></div>
+      <div class="bar"><i id="pulseBar" style="width:0%"></i></div>
+      <div class="metric"><span>Target achievement</span><b id="pulsePct">0%</b></div>
+      <div class="metric"><span>Collections today</span><b id="pulseColl">₹0</b></div>
+      <div class="metric"><span>Field time</span><b id="pulseTime">—</b></div>
+      <div class="metric"><span>Quote pipeline</span><b id="pulseQuote">₹0</b></div>
+    </div>
+  </div>
+
+  <div class="grid cols2" style="margin-top:12px">
+    <div class="card"><h2>Activity Timeline</h2><div class="timeline" id="timeline"></div></div>
+    <div class="card"><h2>Priority Follow-ups</h2><div id="followups"></div></div>
+  </div>
+</section>
+
+<section class="page" id="plan">
+  <div class="pagehead"><div><div class="eyebrow">EXECUTION</div><h1>Daily Work Plan</h1><div class="sub">Plan customer calls and route objectives before starting the day.</div></div><button class="btn soft" onclick="seedDemo()">Load Demo Plan</button></div>
+  <div class="grid cols2">
+    <div class="card"><h2>Add Planned Call</h2><div class="formgrid">
+      <div><label>Customer / Prospect</label><select id="pCustomer"></select></div>
+      <div><label>Planned Time</label><input id="pTime" type="time"></div>
+      <div><label>Objective</label><select id="pObj"><option>New Prospect</option><option>Repeat Order</option><option>Sampling</option><option>Quotation Follow-up</option><option>Collection</option><option>Service / Complaint</option></select></div>
+      <div><label>Area</label><input id="pArea" placeholder="Auto-filled if customer selected"></div>
+      <div class="full"><label>Notes</label><textarea id="pNotes" placeholder="Products to pitch, last discussion, expected opportunity..."></textarea></div>
+    </div><button class="btn" style="margin-top:12px" onclick="addPlan()">Add to Plan</button></div>
+    <div class="card"><h2>Plan Quality</h2><div id="planQuality"></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="tablewrap"><table><thead><tr><th>Time</th><th>Customer</th><th>Area</th><th>Objective</th><th>Status</th><th></th></tr></thead><tbody id="planTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="visit">
+  <div class="pagehead"><div><div class="eyebrow">FIELD CALL</div><h1>Log Customer Visit</h1><div class="sub">Capture meeting, location, opportunity, sample and follow-up.</div></div></div>
+  <div class="card"><div class="formgrid">
+    <div><label>Customer / Prospect *</label><select id="vCustomer"></select></div>
+    <div><label>Link to Planned Call</label><select id="vPlan"></select></div>
+    <div><label>Contact Person</label><input id="vContact"></div>
+    <div><label>Mobile</label><input id="vMobile" type="tel"></div>
+    <div><label>Visit Type</label><select id="vType"><option>New Prospect</option><option>Existing Customer</option><option>Sampling</option><option>Collection</option><option>Service / Complaint</option></select></div>
+    <div><label>Outcome</label><select id="vOutcome"><option>Interested</option><option>Quotation Required</option><option>Trial Order</option><option>Order Received</option><option>Follow-up Required</option><option>Not Interested</option><option>Closed / No Meeting</option></select></div>
+    <div><label>Estimated Monthly Potential ₹</label><input id="vPotential" type="number" min="0"></div>
+    <div><label>Next Follow-up</label><input id="vFollow" type="date"></div>
+    <div class="full"><label>Discussion Notes</label><textarea id="vNotes" placeholder="Current supplier, current prices, product sizes, monthly usage, objections, next action..."></textarea></div>
+    <div class="full"><label>Visit Location</label><div class="row"><button class="btn soft" onclick="tryGPS()" type="button">◎ Try GPS</button><input id="vLocation" placeholder="Manual fallback: area / restaurant address" style="flex:1;min-width:240px"></div><div class="mini" id="gpsInfo">Standalone HTML may block GPS; manual location always works.</div></div>
+    <div><label>Sample Given?</label><select id="vSample"><option>No</option><option>Yes</option></select></div>
+    <div><label>Order Received?</label><select id="vOrder"><option>No</option><option>Yes</option></select></div>
+  </div><div class="row" style="margin-top:13px"><button class="btn good" onclick="saveVisit()">Save Visit</button><button class="btn secondary" onclick="clearVisit()">Clear</button></div></div>
+</section>
+
+<section class="page" id="orders">
+  <div class="pagehead"><div><div class="eyebrow">REVENUE</div><h1>Received Orders</h1><div class="sub">Capture field orders and collections immediately.</div></div></div>
+  <div class="grid cols2">
+    <div class="card"><h2>New Order</h2><div class="formgrid">
+      <div><label>Customer *</label><select id="oCustomer"></select></div>
+      <div><label>Payment Terms</label><select id="oTerms"><option>Advance</option><option>COD</option><option>7 Days</option><option>15 Days</option><option>30 Days</option></select></div>
+      <div><label>Expected Delivery</label><input id="oDelivery" type="date"></div>
+      <div><label>Collection Received ₹</label><input id="oCollection" type="number" min="0" value="0"></div>
+    </div><h3 style="margin-top:14px">Order Items</h3><div id="orderItems"></div><div class="row between"><button class="btn soft sm" onclick="addOrderRow()">+ Add Item</button><b>Total <span id="orderTotal">₹0</span></b><button class="btn good" onclick="saveOrder()">Save Order</button></div></div>
+    <div class="card"><h2>Order KPIs</h2><div class="metric"><span>Orders this month</span><b id="ordCount">0</b></div><div class="metric"><span>Order value</span><b id="ordValue">₹0</b></div><div class="metric"><span>Collections</span><b id="ordColl">₹0</b></div><div class="metric"><span>Average order</span><b id="ordAvg">₹0</b></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Items</th><th>Value</th><th>Terms</th><th>Collection</th><th>Delivery</th></tr></thead><tbody id="ordersTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="samples">
+  <div class="pagehead"><div><div class="eyebrow">CONVERSION</div><h1>Sampling Register</h1><div class="sub">Know what was sampled, its cost and whether it converted.</div></div></div>
+  <div class="grid cols2">
+    <div class="card"><h2>Issue Sample</h2><div class="formgrid">
+      <div><label>Customer</label><select id="sCustomer"></select></div><div><label>Product</label><select id="sProduct"></select></div>
+      <div><label>Quantity</label><input id="sQty" type="number" value="1"></div><div><label>Sample Cost ₹</label><input id="sCost" type="number" value="0"></div>
+      <div><label>Follow-up Date</label><input id="sFollow" type="date"></div><div><label>Purpose</label><select id="sPurpose"><option>Product Trial</option><option>Quality Comparison</option><option>Custom Branding</option><option>New SKU</option></select></div>
+    </div><button class="btn" style="margin-top:12px" onclick="addSample()">Record Sample</button></div>
+    <div class="card"><h2>Sampling KPIs</h2><div class="metric"><span>Samples this month</span><b id="sampleCount">0</b></div><div class="metric"><span>Sampling cost</span><b id="sampleCost">₹0</b></div><div class="metric"><span>Converted</span><b id="sampleConv">0%</b></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Cost</th><th>Follow-up</th><th>Status</th><th></th></tr></thead><tbody id="samplesTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="expenses">
+  <div class="pagehead"><div><div class="eyebrow">FIELD COST</div><h1>Expenses</h1><div class="sub">Travel, meals, parking, samples and other field expenses.</div></div></div>
+  <div class="grid cols2">
+    <div class="card"><h2>Add Expense</h2><div class="formgrid">
+      <div><label>Date</label><input id="eDate" type="date"></div><div><label>Expense Type</label><select id="eType"><option>Travel / Fuel</option><option>Parking / Toll</option><option>Meals</option><option>Sampling</option><option>Courier / Delivery</option><option>Other</option></select></div>
+      <div><label>Amount ₹</label><input id="eAmount" type="number" min="0"></div><div><label>Customer / Purpose</label><input id="ePurpose"></div>
+      <div class="full"><label>Remarks</label><textarea id="eRemarks"></textarea></div>
+    </div><button class="btn" style="margin-top:12px" onclick="addExpense()">Submit Expense</button></div>
+    <div class="card"><h2>Expense Summary</h2><div class="metric"><span>This month</span><b id="expMonth">₹0</b></div><div class="metric"><span>Pending approval</span><b id="expPending">₹0</b></div><div class="metric"><span>Approved</span><b id="expApproved">₹0</b></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Type</th><th>Purpose</th><th>Amount</th><th>Status</th><th>Manager Action</th></tr></thead><tbody id="expenseTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="customers">
+  <div class="pagehead"><div><div class="eyebrow">CRM</div><h1>Customer & Prospect Master</h1><div class="sub">Your owned restaurant directory — prospects become customers as the sales team qualifies them.</div></div><div class="row"><button class="btn soft" onclick="document.getElementById('csvInput').click()">Import CSV</button><button class="btn secondary" onclick="exportCustomers()">Export CSV</button></div></div>
+  <input id="csvInput" type="file" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)">
+  <div class="grid cols2">
+    <div class="card"><h2>Add / Update Prospect</h2><div class="formgrid">
+      <div><label>Business Name *</label><input id="cName"></div><div><label>Business Type</label><select id="cType"><option>Restaurant</option><option>Café</option><option>Cloud Kitchen</option><option>Caterer</option><option>Bakery / Sweet Shop</option><option>Hotel</option><option>Banquet Hall</option><option>Canteen / Institution</option></select></div>
+      <div><label>Area</label><input id="cArea"></div><div><label>Phone</label><input id="cPhone"></div>
+      <div><label>Contact Person</label><input id="cContact"></div><div><label>Monthly Potential ₹</label><input id="cPotential" type="number"></div>
+      <div><label>Source</label><select id="cSource"><option>Google Maps</option><option>OpenStreetMap</option><option>Swiggy</option><option>Zomato</option><option>Justdial</option><option>Referral</option><option>Field Discovery</option><option>Other</option></select></div><div><label>Status</label><select id="cStatus"><option>Prospect</option><option>Qualified</option><option>Trial</option><option>Active Customer</option><option>Inactive</option></select></div>
+      <div><label>Lead Score (0-100)</label><input id="cScore" type="number" min="0" max="100" value="50"></div><div><label>Assigned Executive</label><select id="cExec"></select></div>
+      <div class="full"><label>Address</label><textarea id="cAddress"></textarea></div>
+    </div><div class="row" style="margin-top:12px"><button class="btn good" onclick="saveCustomer()">Save Prospect</button><button class="btn secondary" onclick="clearCustomer()">Clear</button></div>
+    <div class="mini" style="margin-top:10px"><b>CSV columns supported:</b> name,type,area,phone,contact,potential,source,status,score,address,executive</div></div>
+    <div class="card"><h2>Directory Snapshot</h2><div class="metric"><span>Total records</span><b id="custTotal">0</b></div><div class="metric"><span>Active customers</span><b id="custActive">0</b></div><div class="metric"><span>Qualified prospects</span><b id="custQualified">0</b></div><div class="metric"><span>Unallocated</span><b id="custUnalloc">0</b></div><div class="metric"><span>Potential value</span><b id="custPotentialTotal">₹0</b></div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="toolbar"><input class="grow" id="custSearch" placeholder="Search name, area, phone..." oninput="renderCustomers()"><select id="custFilter" onchange="renderCustomers()"><option value="">All statuses</option><option>Prospect</option><option>Qualified</option><option>Trial</option><option>Active Customer</option><option>Inactive</option></select></div>
+    <div class="tablewrap"><table><thead><tr><th>Business</th><th>Type / Area</th><th>Contact</th><th>Potential</th><th>Score</th><th>Status</th><th>Executive</th><th></th></tr></thead><tbody id="customerTable"></tbody></table></div>
+  </div>
+</section>
+
+<section class="page" id="products">
+  <div class="pagehead"><div><div class="eyebrow">CATALOGUE</div><h1>Product Master</h1><div class="sub">Maintain selling price, cost, category and active SKU catalogue.</div></div></div>
+  <div class="grid cols2">
+    <div class="card"><h2>Add Product</h2><div class="formgrid">
+      <div><label>SKU *</label><input id="prSku"></div><div><label>Product Name *</label><input id="prName"></div>
+      <div><label>Category</label><select id="prCat"><option>Food Packaging</option><option>Tissue & Hygiene</option><option>Foil & Wrap</option><option>Cleaning</option><option>Gloves / PPE</option><option>Eco Disposables</option><option>Other</option></select></div><div><label>Unit</label><input id="prUnit" placeholder="box / carton / roll / pcs"></div>
+      <div><label>Cost ₹</label><input id="prCost" type="number" step=".01"></div><div><label>Selling Price ₹</label><input id="prPrice" type="number" step=".01"></div>
+      <div><label>Stock Qty</label><input id="prStock" type="number" value="0"></div><div><label>Status</label><select id="prStatus"><option>Active</option><option>Inactive</option></select></div>
+    </div><button class="btn good" style="margin-top:12px" onclick="addProduct()">Save Product</button></div>
+    <div class="card"><h2>Catalogue KPIs</h2><div class="metric"><span>Active SKUs</span><b id="prodActive">0</b></div><div class="metric"><span>Avg gross margin</span><b id="prodGM">0%</b></div><div class="metric"><span>Inventory value</span><b id="prodStockVal">₹0</b></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="toolbar"><input class="grow" id="prodSearch" placeholder="Search SKU or product..." oninput="renderProducts()"></div><div class="tablewrap"><table><thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Unit</th><th>Cost</th><th>Price</th><th>GM%</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="productTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="quotes">
+  <div class="pagehead"><div><div class="eyebrow">PIPELINE</div><h1>Quotations</h1><div class="sub">Prepare, track and print customer quotations.</div></div></div>
+  <div class="grid cols2">
+    <div class="card"><h2>New Quotation</h2><div class="formgrid"><div><label>Customer *</label><select id="qCustomer"></select></div><div><label>Valid Until</label><input id="qValid" type="date"></div><div class="full"><label>Terms / Notes</label><textarea id="qNotes" placeholder="Delivery, GST, payment, MOQ, custom-printing terms..."></textarea></div></div><h3 style="margin-top:14px">Items</h3><div id="quoteItems"></div><div class="row between"><button class="btn soft sm" onclick="addQuoteRow()">+ Add Item</button><b>Total <span id="quoteTotal">₹0</span></b><button class="btn good" onclick="saveQuote()">Save Quote</button></div></div>
+    <div class="card"><h2>Quotation Pipeline</h2><div class="metric"><span>Open quotes</span><b id="qOpen">0</b></div><div class="metric"><span>Pipeline value</span><b id="qPipeline">₹0</b></div><div class="metric"><span>Won</span><b id="qWon">₹0</b></div><div class="metric"><span>Win rate</span><b id="qWinRate">0%</b></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="tablewrap"><table><thead><tr><th>Quote</th><th>Date</th><th>Customer</th><th>Value</th><th>Valid Until</th><th>Status</th><th></th></tr></thead><tbody id="quoteTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="targets">
+  <div class="pagehead"><div><div class="eyebrow">PERFORMANCE</div><h1>Sales Targets</h1><div class="sub">Set monthly sales, collections, visits and new-account targets by executive.</div></div></div>
+  <div class="card"><div class="formgrid">
+    <div><label>Month</label><input id="tMonth" type="month"></div><div><label>Executive</label><select id="tExec"></select></div>
+    <div><label>Sales Target ₹</label><input id="tSales" type="number"></div><div><label>Collection Target ₹</label><input id="tCollection" type="number"></div>
+    <div><label>Visit Target</label><input id="tVisits" type="number"></div><div><label>New Active Accounts</label><input id="tNew" type="number"></div>
+  </div><button class="btn" style="margin-top:12px" onclick="saveTarget()">Save Target</button></div>
+  <div class="card" style="margin-top:12px"><div class="tablewrap"><table><thead><tr><th>Month</th><th>Executive</th><th>Sales Target</th><th>Sales Actual</th><th>Achievement</th><th>Visits</th><th>New Accounts</th><th>Collections</th></tr></thead><tbody id="targetTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="allocation">
+  <div class="pagehead"><div><div class="eyebrow">TERRITORY</div><h1>Prospect Allocation</h1><div class="sub">Assign prospects by executive and territory; prioritize high lead scores.</div></div></div>
+  <div class="grid cols2">
+    <div class="card"><h2>Bulk Allocation</h2><div class="formgrid">
+      <div><label>Filter Area Contains</label><input id="aArea" placeholder="e.g. Kalyan"></div><div><label>Status</label><select id="aStatus"><option value="">Any</option><option>Prospect</option><option>Qualified</option><option>Trial</option></select></div>
+      <div><label>Minimum Lead Score</label><input id="aScore" type="number" value="0"></div><div><label>Assign To</label><select id="aExec"></select></div>
+    </div><button class="btn" style="margin-top:12px" onclick="bulkAllocate()">Allocate Matching Prospects</button></div>
+    <div class="card"><h2>Allocation Load</h2><div id="allocationStats"></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><div class="tablewrap"><table><thead><tr><th>Prospect</th><th>Area</th><th>Score</th><th>Status</th><th>Current Executive</th><th>Reassign</th></tr></thead><tbody id="allocationTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="manager">
+  <div class="pagehead"><div><div class="eyebrow">MANAGEMENT</div><h1>Manager Dashboard</h1><div class="sub">Remote control view — activity, sales, pipeline, costs and exceptions.</div></div></div>
+  <div class="grid kpis">
+    <div class="kpi" style="--k:#2673a7"><div class="label">Month Sales</div><div class="value" id="mSales">₹0</div></div>
+    <div class="kpi" style="--k:#2d8a62"><div class="label">Collections</div><div class="value" id="mCollections">₹0</div></div>
+    <div class="kpi" style="--k:#7156a8"><div class="label">Open Pipeline</div><div class="value" id="mPipeline">₹0</div></div>
+    <div class="kpi" style="--k:#e7a83e"><div class="label">Expense</div><div class="value" id="mExpense">₹0</div></div>
+    <div class="kpi" style="--k:#36a6b8"><div class="label">Active Customers</div><div class="value" id="mActive">0</div></div>
+  </div>
+  <div class="grid cols2" style="margin-top:12px">
+    <div class="card"><h2>Executive Performance</h2><div id="execPerformance"></div></div>
+    <div class="card"><h2>Management Exceptions</h2><div id="managerExceptions"></div></div>
+  </div>
+  <div class="grid cols2" style="margin-top:12px">
+    <div class="card"><h2>Sales by Customer</h2><div id="topCustomers"></div></div>
+    <div class="card"><h2>Pipeline by Status</h2><div id="pipelineStatus"></div></div>
+  </div>
+</section>
+
+<section class="page" id="reports">
+  <div class="pagehead"><div><div class="eyebrow">DATA</div><h1>Reports & Backup</h1><div class="sub">Export records so this standalone file is never your only copy.</div></div><div class="row"><button class="btn soft" onclick="backupJSON()">Backup JSON</button><button class="btn secondary" onclick="resetDemo()">Reset All Data</button></div></div>
+  <div class="grid cols3">
+    <div class="card"><h2>Export CRM</h2><p class="muted">Customers and prospects with allocation, potential and status.</p><button class="btn soft" onclick="exportCustomers()">Export Customers CSV</button></div>
+    <div class="card"><h2>Export Visits</h2><p class="muted">Field visit records, outcomes, locations and opportunities.</p><button class="btn soft" onclick="exportVisits()">Export Visits CSV</button></div>
+    <div class="card"><h2>Export Orders</h2><p class="muted">Customer orders, values, terms and collections.</p><button class="btn soft" onclick="exportOrders()">Export Orders CSV</button></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h2>Data Health</h2><div id="dataHealth"></div></div>
+</section>
+</main>
+</div>
+
+<div class="mobile-nav">
+  <button class="active" data-page="home"><span class="ico">▦</span>Today</button>
+  <button data-page="customers"><span class="ico">◉</span>Customers</button>
+  <button data-page="visit"><span class="ico">◎</span>Visit</button>
+  <button data-page="orders"><span class="ico">▤</span>Orders</button>
+  <button onclick="toggleMore()"><span class="ico">☰</span>More</button>
+</div>
+<div class="more-sheet" id="moreSheet">
+  <div class="more-grid">
+    <button onclick="go('plan')">Work Plan</button><button onclick="go('samples')">Sampling</button><button onclick="go('expenses')">Expenses</button>
+    <button onclick="go('products')">Products</button><button onclick="go('quotes')">Quotations</button><button onclick="go('targets')">Targets</button>
+    <button onclick="go('allocation')">Allocation</button><button onclick="go('manager')">Manager</button><button onclick="go('reports')">Reports</button>
+  </div>
+</div>
+
+<div class="modal" id="quoteModal"><div class="modal-card">
+  <div class="row between no-print"><h2 style="margin:0">Quotation Preview</h2><div class="row"><button class="btn soft" onclick="window.print()">Print</button><button class="btn secondary" onclick="closeQuote()">Close</button></div></div>
+  <div id="quotePreview" class="quote-preview"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='nexahoreca_crm_v3';
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+const now=()=>new Date().toISOString();
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(Number(n||0));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const num=v=>Number(v||0);
+const defaultDB=()=>({
+  day:{}, executives:[
+    {id:'e1',name:'Rahul Patil',territory:'Kalyan / Dombivli',active:true},
+    {id:'e2',name:'Amit Jadhav',territory:'Ulhasnagar / Ambernath / Badlapur',active:true}
+  ],
+  customers:[],products:[],plans:[],visits:[],samples:[],orders:[],expenses:[],quotes:[],targets:[]
+});
+let db=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||defaultDB()}catch(e){return defaultDB()}})();
+['day','executives','customers','products','plans','visits','samples','orders','expenses','quotes','targets'].forEach(k=>{if(db[k]==null)db[k]=defaultDB()[k]});
+let gps=null, editCustomerId=null;
+
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function toastMsg(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2000)}
+function go(id){
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));
+  document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));
+  moreSheet.style.display='none';renderAll();window.scrollTo({top:0,behavior:'smooth'})
+}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
+function toggleMore(){moreSheet.style.display=moreSheet.style.display==='block'?'none':'block'}
+
+startDay.onclick=()=>{db.day[today()]={...(db.day[today()]||{}),start:now()};save();toastMsg('Day started')}
+endDay.onclick=()=>{db.day[today()]={...(db.day[today()]||{}),end:now()};save();toastMsg('Day ended')}
+
+function tryGPS(){
+  if(!navigator.geolocation){gpsInfo.textContent='GPS not supported. Enter location manually.';return}
+  navigator.geolocation.getCurrentPosition(p=>{
+    gps={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};
+    gpsInfo.textContent=`GPS captured: ${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)} ±${gps.acc}m`;
+    if(!vLocation.value)vLocation.value=`${gps.lat.toFixed(5)}, ${gps.lng.toFixed(5)}`;
+  },()=>gpsInfo.textContent='GPS blocked in direct-file mode. Use manual location.',{enableHighAccuracy:true,timeout:10000})
+}
+
+function fillExecSelects(){
+  const opts=db.executives.filter(x=>x.active).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  [cExec,tExec,aExec].forEach(s=>{let old=s.value;s.innerHTML='<option value="">— Unassigned —</option>'+opts;if([...s.options].some(o=>o.value===old))s.value=old});
+}
+function customerOptions(includeBlank=true){
+  return (includeBlank?'<option value="">— Select —</option>':'')+db.customers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.area||'')}</option>`).join('')
+}
+function productOptions(){
+  return '<option value="">— Select Product —</option>'+db.products.filter(p=>p.status==='Active').map(p=>`<option value="${p.id}">${esc(p.sku)} · ${esc(p.name)}</option>`).join('')
+}
+function refreshSelects(){
+  fillExecSelects();
+  [pCustomer,vCustomer,oCustomer,sCustomer,qCustomer].forEach(s=>{let old=s.value;s.innerHTML=customerOptions();if([...s.options].some(o=>o.value===old))s.value=old});
+  let old=sProduct.value;sProduct.innerHTML=productOptions();if([...sProduct.options].some(o=>o.value===old))sProduct.value=old;
+  const plans=db.plans.filter(x=>x.date===today()&&x.status!=='Done');
+  let vo=vPlan.value;vPlan.innerHTML='<option value="">— None —</option>'+plans.map(p=>`<option value="${p.id}">${esc(p.time||'--:--')} · ${esc(customerName(p.customerId))}</option>`).join('');if([...vPlan.options].some(o=>o.value===vo))vPlan.value=vo;
+}
+function customerName(id){return db.customers.find(c=>c.id===id)?.name||'Unknown'}
+function execName(id){return db.executives.find(e=>e.id===id)?.name||'Unassigned'}
+function productName(id){return db.products.find(p=>p.id===id)?.name||'Unknown'}
+
+pCustomer.onchange=()=>{let c=db.customers.find(x=>x.id===pCustomer.value);if(c)pArea.value=c.area||''}
+vCustomer.onchange=()=>{let c=db.customers.find(x=>x.id===vCustomer.value);if(c){vContact.value=c.contact||'';vMobile.value=c.phone||'';vPotential.value=c.potential||0;if(!vLocation.value)vLocation.value=c.address||c.area||''}}
+vPlan.onchange=()=>{let p=db.plans.find(x=>x.id===vPlan.value);if(p){vCustomer.value=p.customerId;vCustomer.onchange();vType.value=p.objective==='New Prospect'?'New Prospect':'Existing Customer'}}
+
+function addPlan(){
+  if(!pCustomer.value)return toastMsg('Select customer / prospect');
+  db.plans.push({id:uid(),date:today(),customerId:pCustomer.value,time:pTime.value,objective:pObj.value,area:pArea.value,notes:pNotes.value,status:'Planned',executiveId:'e1'});
+  pTime.value=pArea.value=pNotes.value='';save();toastMsg('Planned call added')
+}
+function deletePlan(id){db.plans=db.plans.filter(x=>x.id!==id);save()}
+function openPlan(id){let p=db.plans.find(x=>x.id===id);if(!p)return;vPlan.value=id;vCustomer.value=p.customerId;vCustomer.onchange();go('visit')}
+function seedDemo(){
+  if(!db.customers.length)seedMasterData();
+  if(db.plans.some(x=>x.date===today()))return toastMsg('Today already has a work plan');
+  const cs=db.customers.slice(0,5), times=['09:30','11:00','13:00','15:30','17:00'], objs=['New Prospect','Sampling','Repeat Order','Quotation Follow-up','Collection'];
+  cs.forEach((c,i)=>db.plans.push({id:uid(),date:today(),customerId:c.id,time:times[i],objective:objs[i],area:c.area,notes:'',status:'Planned',executiveId:'e1'}));save();toastMsg('Demo plan loaded')
+}
+function clearVisit(){vCustomer.value=vPlan.value=vContact.value=vMobile.value=vPotential.value=vFollow.value=vNotes.value=vLocation.value='';gps=null;gpsInfo.textContent='Standalone HTML may block GPS; manual location always works.'}
+function saveVisit(){
+  if(!vCustomer.value)return toastMsg('Select customer');
+  let loc=vLocation.value.trim();if(!loc&&!gps)return toastMsg('Enter location or capture GPS');
+  const rec={id:uid(),ts:now(),customerId:vCustomer.value,planId:vPlan.value,contact:vContact.value,mobile:vMobile.value,type:vType.value,outcome:vOutcome.value,potential:num(vPotential.value),follow:vFollow.value,notes:vNotes.value,location:loc,gps,hasSample:vSample.value==='Yes',hasOrder:vOrder.value==='Yes',executiveId:'e1'};
+  db.visits.push(rec);
+  let c=db.customers.find(x=>x.id===rec.customerId);if(c){c.contact=rec.contact||c.contact;c.phone=rec.mobile||c.phone;c.potential=Math.max(num(c.potential),rec.potential);if(rec.type==='New Prospect'&&c.status==='Prospect')c.status='Qualified'}
+  if(rec.planId){let p=db.plans.find(x=>x.id===rec.planId);if(p)p.status='Done'}
+  save();clearVisit();go('home');toastMsg('Visit saved')
+}
+
+function addSample(){
+  if(!sCustomer.value||!sProduct.value)return toastMsg('Select customer and product');
+  db.samples.push({id:uid(),ts:now(),customerId:sCustomer.value,productId:sProduct.value,qty:num(sQty.value)||1,cost:num(sCost.value),follow:sFollow.value,purpose:sPurpose.value,status:'Pending',executiveId:'e1'});sQty.value=1;sCost.value=0;sFollow.value='';save();toastMsg('Sample recorded')
+}
+function toggleSample(id){let s=db.samples.find(x=>x.id===id);if(s)s.status=s.status==='Converted'?'Pending':'Converted';save()}
+
+function addOrderRow(){
+  const d=document.createElement('div');d.className='product-row';d.innerHTML=`
+    <div class="wide"><label>Product</label><select class="oi">${productOptions()}</select></div>
+    <div><label>Qty</label><input class="oq" type="number" value="1" min="1"></div>
+    <div><label>Rate ₹</label><input class="or" type="number" value="0" min="0"></div>
+    <div><label>Amount</label><input class="oa" disabled value="₹0"></div>
+    <button class="btn secondary sm" type="button">×</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();calcOrder()};
+  d.querySelector('.oi').onchange=()=>{let p=db.products.find(x=>x.id===d.querySelector('.oi').value);if(p)d.querySelector('.or').value=p.price;calcOrder()};
+  d.querySelectorAll('input').forEach(x=>x.oninput=calcOrder);orderItems.appendChild(d);calcOrder()
+}
+function calcOrder(){let t=0;document.querySelectorAll('#orderItems .product-row').forEach(r=>{let a=num(r.querySelector('.oq').value)*num(r.querySelector('.or').value);t+=a;r.querySelector('.oa').value=money(a)});orderTotal.textContent=money(t);return t}
+function saveOrder(){
+  if(!oCustomer.value)return toastMsg('Select customer');
+  let items=[...document.querySelectorAll('#orderItems .product-row')].map(r=>({productId:r.querySelector('.oi').value,qty:num(r.querySelector('.oq').value),rate:num(r.querySelector('.or').value)})).filter(x=>x.productId&&x.qty);
+  if(!items.length)return toastMsg('Add at least one product');
+  let total=items.reduce((a,x)=>a+x.qty*x.rate,0);
+  db.orders.push({id:uid(),ts:now(),customerId:oCustomer.value,terms:oTerms.value,delivery:oDelivery.value,collection:num(oCollection.value),items,total,executiveId:'e1'});
+  let c=db.customers.find(x=>x.id===oCustomer.value);if(c)c.status='Active Customer';
+  oCollection.value=0;oDelivery.value='';orderItems.innerHTML='';addOrderRow();save();toastMsg('Order saved')
+}
+
+function addExpense(){
+  if(!eDate.value||!eAmount.value)return toastMsg('Date and amount required');
+  db.expenses.push({id:uid(),date:eDate.value,type:eType.value,amount:num(eAmount.value),purpose:ePurpose.value,remarks:eRemarks.value,status:'Pending',executiveId:'e1'});eAmount.value=ePurpose.value=eRemarks.value='';save();toastMsg('Expense submitted')
+}
+function expenseAction(id,status){let e=db.expenses.find(x=>x.id===id);if(e)e.status=status;save()}
+
+function saveCustomer(){
+  if(!cName.value.trim())return toastMsg('Business name required');
+  let data={name:cName.value.trim(),type:cType.value,area:cArea.value.trim(),phone:cPhone.value.trim(),contact:cContact.value.trim(),potential:num(cPotential.value),source:cSource.value,status:cStatus.value,score:Math.min(100,Math.max(0,num(cScore.value))),address:cAddress.value.trim(),executiveId:cExec.value};
+  if(editCustomerId){Object.assign(db.customers.find(x=>x.id===editCustomerId),data)}
+  else db.customers.push({id:uid(),created:now(),...data});
+  clearCustomer();save();toastMsg('Prospect saved')
+}
+function clearCustomer(){editCustomerId=null;[cName,cArea,cPhone,cContact,cPotential,cAddress].forEach(x=>x.value='');cScore.value=50;cStatus.value='Prospect'}
+function editCustomer(id){let c=db.customers.find(x=>x.id===id);if(!c)return;editCustomerId=id;cName.value=c.name;cType.value=c.type;cArea.value=c.area;cPhone.value=c.phone;cContact.value=c.contact;cPotential.value=c.potential;cSource.value=c.source;cStatus.value=c.status;cScore.value=c.score;cAddress.value=c.address;cExec.value=c.executiveId||'';go('customers')}
+function deleteCustomer(id){if(confirm('Delete this prospect/customer?')){db.customers=db.customers.filter(x=>x.id!==id);save()}}
+function importCSV(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const reader=new FileReader();reader.onload=()=>{let lines=reader.result.split(/\r?\n/).filter(Boolean);if(lines.length<2)return toastMsg('CSV has no rows');
+    let heads=parseCSVLine(lines[0]).map(x=>x.trim().toLowerCase()), added=0;
+    lines.slice(1).forEach(line=>{let vals=parseCSVLine(line),o={};heads.forEach((h,i)=>o[h]=vals[i]||'');if(!o.name)return;
+      let ex=db.executives.find(e=>e.name.toLowerCase()===String(o.executive||'').toLowerCase());
+      db.customers.push({id:uid(),created:now(),name:o.name,type:o.type||'Restaurant',area:o.area||'',phone:o.phone||'',contact:o.contact||'',potential:num(o.potential),source:o.source||'CSV Import',status:o.status||'Prospect',score:num(o.score)||50,address:o.address||'',executiveId:ex?.id||''});added++});
+    ev.target.value='';save();toastMsg(`${added} records imported`);
+  };reader.readAsText(f)
+}
+function parseCSVLine(line){let out=[],cur='',q=false;for(let i=0;i<line.length;i++){let ch=line[i];if(ch==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(ch===','&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
+
+function addProduct(){
+  if(!prSku.value.trim()||!prName.value.trim())return toastMsg('SKU and product name required');
+  db.products.push({id:uid(),sku:prSku.value.trim(),name:prName.value.trim(),category:prCat.value,unit:prUnit.value.trim(),cost:num(prCost.value),price:num(prPrice.value),stock:num(prStock.value),status:prStatus.value});
+  [prSku,prName,prUnit,prCost,prPrice].forEach(x=>x.value='');prStock.value=0;save();toastMsg('Product saved')
+}
+function deleteProduct(id){if(confirm('Delete product?')){db.products=db.products.filter(x=>x.id!==id);save()}}
+
+function addQuoteRow(){
+  const d=document.createElement('div');d.className='product-row';d.innerHTML=`
+    <div class="wide"><label>Product</label><select class="qi">${productOptions()}</select></div>
+    <div><label>Qty</label><input class="qq" type="number" value="1"></div>
+    <div><label>Rate ₹</label><input class="qr" type="number" value="0"></div>
+    <div><label>Amount</label><input class="qa" disabled value="₹0"></div>
+    <button class="btn secondary sm" type="button">×</button>`;
+  d.querySelector('button').onclick=()=>{d.remove();calcQuote()};
+  d.querySelector('.qi').onchange=()=>{let p=db.products.find(x=>x.id===d.querySelector('.qi').value);if(p)d.querySelector('.qr').value=p.price;calcQuote()};
+  d.querySelectorAll('input').forEach(x=>x.oninput=calcQuote);quoteItems.appendChild(d);calcQuote()
+}
+function calcQuote(){let t=0;document.querySelectorAll('#quoteItems .product-row').forEach(r=>{let a=num(r.querySelector('.qq').value)*num(r.querySelector('.qr').value);t+=a;r.querySelector('.qa').value=money(a)});quoteTotal.textContent=money(t);return t}
+function saveQuote(){
+  if(!qCustomer.value)return toastMsg('Select customer');
+  let items=[...document.querySelectorAll('#quoteItems .product-row')].map(r=>({productId:r.querySelector('.qi').value,qty:num(r.querySelector('.qq').value),rate:num(r.querySelector('.qr').value)})).filter(x=>x.productId&&x.qty);
+  if(!items.length)return toastMsg('Add quote items');
+  let no='QT-'+String(db.quotes.length+1).padStart(4,'0'), total=items.reduce((a,x)=>a+x.qty*x.rate,0);
+  db.quotes.push({id:uid(),no,ts:now(),customerId:qCustomer.value,valid:qValid.value,notes:qNotes.value,items,total,status:'Open',executiveId:'e1'});
+  qNotes.value='';qValid.value='';quoteItems.innerHTML='';addQuoteRow();save();toastMsg('Quotation saved')
+}
+function quoteStatus(id,status){let q=db.quotes.find(x=>x.id===id);if(q)q.status=status;save()}
+function previewQuote(id){
+  let q=db.quotes.find(x=>x.id===id),c=db.customers.find(x=>x.id===q.customerId);if(!q)return;
+  quotePreview.innerHTML=`<div class="q-head"><div><div style="font-size:24px;font-weight:900;color:#12324a">NexaHORECA</div><div class="mini">Packaging · Hygiene · HORECA Supplies</div></div><div style="text-align:right"><b>QUOTATION</b><div>${esc(q.no)}</div><div class="mini">${q.ts.slice(0,10)}</div></div></div>
+  <div class="row between"><div><b>To:</b><br>${esc(c?.name||'')}<br><span class="mini">${esc(c?.address||c?.area||'')}</span></div><div><b>Valid Until:</b><br>${esc(q.valid||'—')}</div></div>
+  <table style="margin-top:18px"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${q.items.map(i=>`<tr><td>${esc(productName(i.productId))}</td><td>${i.qty}</td><td>${money(i.rate)}</td><td>${money(i.qty*i.rate)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3" style="text-align:right"><b>Total</b></td><td><b>${money(q.total)}</b></td></tr></tfoot></table>
+  <div style="margin-top:18px"><b>Terms / Notes</b><div class="mini" style="margin-top:5px;white-space:pre-wrap">${esc(q.notes||'')}</div></div>`;
+  quoteModal.classList.add('show')
+}
+function closeQuote(){quoteModal.classList.remove('show')}
+
+function saveTarget(){
+  if(!tMonth.value||!tExec.value)return toastMsg('Select month and executive');
+  let x=db.targets.find(x=>x.month===tMonth.value&&x.executiveId===tExec.value);
+  let d={month:tMonth.value,executiveId:tExec.value,sales:num(tSales.value),collection:num(tCollection.value),visits:num(tVisits.value),newAccounts:num(tNew.value)};
+  if(x)Object.assign(x,d);else db.targets.push({id:uid(),...d});save();toastMsg('Target saved')
+}
+function bulkAllocate(){
+  if(!aExec.value)return toastMsg('Select executive');
+  let area=aArea.value.trim().toLowerCase(),st=aStatus.value,min=num(aScore.value),n=0;
+  db.customers.forEach(c=>{if((!area||c.area.toLowerCase().includes(area))&&(!st||c.status===st)&&num(c.score)>=min){c.executiveId=aExec.value;n++}});
+  save();toastMsg(`${n} prospects allocated`)
+}
+function reassignCustomer(id,execId){let c=db.customers.find(x=>x.id===id);if(c)c.executiveId=execId;save()}
+
+function seedMasterData(){
+  if(!db.customers.length){
+    [
+      ['Royal Biryani House','Restaurant','Kalyan West','9876543210','Imran Shaikh',45000,'Google Maps','Qualified',82,'Station Road, Kalyan','e1'],
+      ['Cafe Aroma','Café','Dombivli East','9822012345','Neha Shah',28000,'Google Maps','Prospect',70,'Phadke Road, Dombivli','e1'],
+      ['Shree Caterers','Caterer','Ulhasnagar','9811112233','Mahesh Patil',90000,'Referral','Qualified',91,'Camp 3, Ulhasnagar','e2'],
+      ['Urban Bites','Cloud Kitchen','Ambernath','9898981212','Karan Mehta',38000,'Swiggy','Trial',78,'East Ambernath','e2'],
+      ['Bake House','Bakery / Sweet Shop','Badlapur','9766001122','Pooja Jain',32000,'Zomato','Prospect',73,'Badlapur West','e2']
+    ].forEach(a=>db.customers.push({id:uid(),created:now(),name:a[0],type:a[1],area:a[2],phone:a[3],contact:a[4],potential:a[5],source:a[6],status:a[7],score:a[8],address:a[9],executiveId:a[10]}))
+  }
+  if(!db.products.length){
+    [
+      ['FP-750','Kraft Food Box 750ml','Food Packaging','carton',920,1180,20],
+      ['TN-2P','2-Ply Restaurant Napkin','Tissue & Hygiene','carton',680,870,30],
+      ['AL-450','Aluminium Container 450ml','Foil & Wrap','carton',1040,1280,18],
+      ['WR-001','Greaseproof Food Wrap','Food Packaging','ream',540,720,22],
+      ['CL-DG5','Kitchen Degreaser 5L','Cleaning','can',390,590,14]
+    ].forEach(a=>db.products.push({id:uid(),sku:a[0],name:a[1],category:a[2],unit:a[3],cost:a[4],price:a[5],stock:a[6],status:'Active'}))
+  }
+  save()
+}
+
+function renderAll(){
+  refreshSelects();renderHome();renderPlan();renderSamples();renderOrders();renderExpenses();renderCustomers();renderProducts();renderQuotes();renderTargets();renderAllocation();renderManager();renderReports();
+}
+function renderHome(){
+  const dt=new Date();clock.textContent=dt.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});bigClock.textContent=clock.textContent;dateText.textContent=dt.toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  let d=db.day[today()]||{};startDay.disabled=!!d.start;endDay.disabled=!d.start||!!d.end;dayStatus.innerHTML=d.start?`Field day started at <b>${new Date(d.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b>${d.end?` · ended at <b>${new Date(d.end).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b>`:' · active now.'}`:'Day not started. Start the day to record attendance time.';
+  let plans=db.plans.filter(x=>x.date===today()),vis=db.visits.filter(x=>x.ts.slice(0,10)===today()),ords=db.orders.filter(x=>x.ts.slice(0,10)===today()),samps=db.samples.filter(x=>x.ts.slice(0,10)===today());
+  hPlan.textContent=plans.length;hVisits.textContent=vis.length;hOrders.textContent=money(ords.reduce((a,x)=>a+x.total,0));hSamples.textContent=samps.reduce((a,x)=>a+x.qty,0);hNew.textContent=vis.filter(x=>x.type==='New Prospect').length;
+  homePlan.innerHTML=plans.length?plans.sort((a,b)=>(a.time||'').localeCompare(b.time||'')).map(p=>`<div class="row between" style="padding:9px 0;border-bottom:1px solid #e8eef1"><div><b>${esc(p.time||'--:--')} · ${esc(customerName(p.customerId))}</b><div class="mini">${esc(p.area)} · ${esc(p.objective)}</div></div><div><span class="badge ${p.status==='Done'?'b-green':'b-blue'}">${p.status}</span> <button class="btn soft sm" onclick="openPlan('${p.id}')">Open</button></div></div>`).join(''):'<div class="empty">No visits planned. Build today’s route.</div>';
+  let m=monthNow(),monthOrders=db.orders.filter(x=>x.ts.slice(0,7)===m),sales=monthOrders.reduce((a,x)=>a+x.total,0),coll=ords.reduce((a,x)=>a+x.collection,0),target=db.targets.find(x=>x.month===m&&x.executiveId==='e1')?.sales||1000000,pct=target?Math.round(sales/target*100):0;
+  pulseSales.textContent=money(sales);pulsePct.textContent=pct+'%';pulseBar.style.width=Math.min(100,pct)+'%';pulseColl.textContent=money(coll);pulseTime.textContent=d.start?duration(d.start,d.end||now()):'—';pulseQuote.textContent=money(db.quotes.filter(q=>q.status==='Open').reduce((a,q)=>a+q.total,0));heroTarget.textContent=money(target);
+  let activities=[];if(d.start)activities.push({ts:d.start,text:'Day started'});vis.forEach(v=>activities.push({ts:v.ts,text:`Visited ${customerName(v.customerId)} · ${v.outcome}`}));ords.forEach(o=>activities.push({ts:o.ts,text:`Order ${money(o.total)} · ${customerName(o.customerId)}`}));if(d.end)activities.push({ts:d.end,text:'Day ended'});
+  timeline.innerHTML=activities.sort((a,b)=>a.ts.localeCompare(b.ts)).map(x=>`<div class="item"><b>${new Date(x.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b><div>${esc(x.text)}</div></div>`).join('')||'<div class="empty">No activity yet.</div>';
+  let due=db.visits.filter(v=>v.follow&&v.follow<=today()).slice(-6).reverse();followups.innerHTML=due.length?due.map(v=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid #e8eef1"><div><b>${esc(customerName(v.customerId))}</b><div class="mini">${esc(v.outcome)} · due ${esc(v.follow)}</div></div><button class="btn soft sm" onclick="vCustomer.value='${v.customerId}';go('visit')">Follow up</button></div>`).join(''):'<div class="empty">No overdue follow-ups.</div>'
+}
+function duration(a,b){let ms=new Date(b)-new Date(a),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return `${h}h ${m}m`}
+function renderPlan(){
+  let plans=db.plans.filter(x=>x.date===today());planTable.innerHTML=plans.map(p=>`<tr><td>${esc(p.time)}</td><td><b>${esc(customerName(p.customerId))}</b></td><td>${esc(p.area)}</td><td>${esc(p.objective)}</td><td><span class="badge ${p.status==='Done'?'b-green':'b-blue'}">${p.status}</span></td><td><button class="btn soft sm" onclick="openPlan('${p.id}')">Visit</button> <button class="btn secondary sm" onclick="deletePlan('${p.id}')">Delete</button></td></tr>`).join('');
+  let prospect=plans.filter(x=>x.objective==='New Prospect').length,samp=plans.filter(x=>x.objective==='Sampling').length,done=plans.filter(x=>x.status==='Done').length;planQuality.innerHTML=`<div class="metric"><span>Total calls</span><b>${plans.length}</b></div><div class="metric"><span>New prospect calls</span><b>${prospect}</b></div><div class="metric"><span>Sampling calls</span><b>${samp}</b></div><div class="metric"><span>Completed</span><b>${done}</b></div><div class="callout ${plans.length<6?'alert':''}" style="margin-top:10px">${plans.length>=8?'Good field coverage for the day.':'Aim for 8–10 meaningful customer calls on a full field day.'}</div>`
+}
+function renderSamples(){
+  let m=monthNow(),arr=db.samples.filter(x=>x.ts.slice(0,7)===m);sampleCount.textContent=arr.length;sampleCost.textContent=money(arr.reduce((a,x)=>a+x.cost,0));sampleConv.textContent=arr.length?Math.round(arr.filter(x=>x.status==='Converted').length/arr.length*100)+'%':'0%';
+  samplesTable.innerHTML=db.samples.slice().reverse().map(s=>`<tr><td>${s.ts.slice(0,10)}</td><td>${esc(customerName(s.customerId))}</td><td>${esc(productName(s.productId))}</td><td>${s.qty}</td><td>${money(s.cost)}</td><td>${esc(s.follow||'—')}</td><td><span class="badge ${s.status==='Converted'?'b-green':'b-amber'}">${s.status}</span></td><td><button class="btn soft sm" onclick="toggleSample('${s.id}')">Toggle</button></td></tr>`).join('')
+}
+function renderOrders(){
+  let m=monthNow(),arr=db.orders.filter(x=>x.ts.slice(0,7)===m),val=arr.reduce((a,x)=>a+x.total,0),coll=arr.reduce((a,x)=>a+x.collection,0);ordCount.textContent=arr.length;ordValue.textContent=money(val);ordColl.textContent=money(coll);ordAvg.textContent=money(arr.length?val/arr.length:0);
+  ordersTable.innerHTML=db.orders.slice().reverse().map(o=>`<tr><td>${o.ts.slice(0,10)}</td><td>${esc(customerName(o.customerId))}</td><td>${o.items.length}</td><td><b>${money(o.total)}</b></td><td>${esc(o.terms)}</td><td>${money(o.collection)}</td><td>${esc(o.delivery||'—')}</td></tr>`).join('')
+}
+function renderExpenses(){
+  let m=monthNow(),arr=db.expenses.filter(x=>x.date.slice(0,7)===m);expMonth.textContent=money(arr.reduce((a,x)=>a+x.amount,0));expPending.textContent=money(arr.filter(x=>x.status==='Pending').reduce((a,x)=>a+x.amount,0));expApproved.textContent=money(arr.filter(x=>x.status==='Approved').reduce((a,x)=>a+x.amount,0));
+  expenseTable.innerHTML=db.expenses.slice().reverse().map(e=>`<tr><td>${e.date}</td><td>${esc(e.type)}</td><td>${esc(e.purpose)}</td><td>${money(e.amount)}</td><td><span class="badge ${e.status==='Approved'?'b-green':e.status==='Rejected'?'b-red':'b-amber'}">${e.status}</span></td><td><button class="btn soft sm" onclick="expenseAction('${e.id}','Approved')">Approve</button> <button class="btn secondary sm" onclick="expenseAction('${e.id}','Rejected')">Reject</button></td></tr>`).join('')
+}
+function renderCustomers(){
+  custTotal.textContent=db.customers.length;custActive.textContent=db.customers.filter(x=>x.status==='Active Customer').length;custQualified.textContent=db.customers.filter(x=>x.status==='Qualified').length;custUnalloc.textContent=db.customers.filter(x=>!x.executiveId).length;custPotentialTotal.textContent=money(db.customers.reduce((a,x)=>a+x.potential,0));
+  let q=(custSearch.value||'').toLowerCase(),f=custFilter.value||'',arr=db.customers.filter(c=>(!q||[c.name,c.area,c.phone,c.contact].join(' ').toLowerCase().includes(q))&&(!f||c.status===f)).sort((a,b)=>b.score-a.score);
+  customerTable.innerHTML=arr.map(c=>`<tr><td><b>${esc(c.name)}</b><div class="mini">${esc(c.source)}</div></td><td>${esc(c.type)}<div class="mini">${esc(c.area)}</div></td><td>${esc(c.contact||'—')}<div class="mini">${esc(c.phone||'')}</div></td><td>${money(c.potential)}</td><td><span class="badge ${c.score>=80?'b-green':c.score>=60?'b-blue':'b-gray'}">${c.score}</span></td><td><span class="badge ${c.status==='Active Customer'?'b-green':c.status==='Qualified'?'b-blue':c.status==='Trial'?'b-purple':'b-gray'}">${esc(c.status)}</span></td><td>${esc(execName(c.executiveId))}</td><td><button class="btn soft sm" onclick="editCustomer('${c.id}')">Edit</button> <button class="btn secondary sm" onclick="deleteCustomer('${c.id}')">×</button></td></tr>`).join('')
+}
+function renderProducts(){
+  let arr=db.products.filter(p=>!prodSearch.value||[p.sku,p.name,p.category].join(' ').toLowerCase().includes(prodSearch.value.toLowerCase()));prodActive.textContent=db.products.filter(x=>x.status==='Active').length;
+  let margins=db.products.filter(x=>x.price>0).map(x=>(x.price-x.cost)/x.price*100);prodGM.textContent=(margins.length?Math.round(margins.reduce((a,x)=>a+x,0)/margins.length):0)+'%';prodStockVal.textContent=money(db.products.reduce((a,x)=>a+x.cost*x.stock,0));
+  productTable.innerHTML=arr.map(p=>{let gm=p.price?Math.round((p.price-p.cost)/p.price*100):0;return `<tr><td><b>${esc(p.sku)}</b></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${esc(p.unit)}</td><td>${money(p.cost)}</td><td>${money(p.price)}</td><td>${gm}%</td><td>${p.stock}</td><td><span class="badge ${p.status==='Active'?'b-green':'b-gray'}">${p.status}</span></td><td><button class="btn secondary sm" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`}).join('')
+}
+function renderQuotes(){
+  let open=db.quotes.filter(x=>x.status==='Open'),won=db.quotes.filter(x=>x.status==='Won');qOpen.textContent=open.length;qPipeline.textContent=money(open.reduce((a,x)=>a+x.total,0));qWon.textContent=money(won.reduce((a,x)=>a+x.total,0));qWinRate.textContent=db.quotes.length?Math.round(won.length/db.quotes.length*100)+'%':'0%';
+  quoteTable.innerHTML=db.quotes.slice().reverse().map(q=>`<tr><td><b>${esc(q.no)}</b></td><td>${q.ts.slice(0,10)}</td><td>${esc(customerName(q.customerId))}</td><td>${money(q.total)}</td><td>${esc(q.valid||'—')}</td><td><span class="badge ${q.status==='Won'?'b-green':q.status==='Lost'?'b-red':'b-blue'}">${q.status}</span></td><td><button class="btn soft sm" onclick="previewQuote('${q.id}')">View</button> <button class="btn secondary sm" onclick="quoteStatus('${q.id}','Won')">Won</button> <button class="btn secondary sm" onclick="quoteStatus('${q.id}','Lost')">Lost</button></td></tr>`).join('')
+}
+function actualsFor(execId,m){
+  let orders=db.orders.filter(x=>x.executiveId===execId&&x.ts.slice(0,7)===m),vis=db.visits.filter(x=>x.executiveId===execId&&x.ts.slice(0,7)===m);
+  return {sales:orders.reduce((a,x)=>a+x.total,0),collections:orders.reduce((a,x)=>a+x.collection,0),visits:vis.length,newAccounts:new Set(orders.map(x=>x.customerId)).size}
+}
+function renderTargets(){
+  targetTable.innerHTML=db.targets.slice().sort((a,b)=>b.month.localeCompare(a.month)).map(t=>{let a=actualsFor(t.executiveId,t.month),pct=t.sales?Math.round(a.sales/t.sales*100):0;return `<tr><td>${t.month}</td><td>${esc(execName(t.executiveId))}</td><td>${money(t.sales)}</td><td>${money(a.sales)}</td><td><b>${pct}%</b></td><td>${a.visits}/${t.visits}</td><td>${a.newAccounts}/${t.newAccounts}</td><td>${money(a.collections)}/${money(t.collection)}</td></tr>`}).join('')
+}
+function renderAllocation(){
+  allocationTable.innerHTML=db.customers.slice().sort((a,b)=>b.score-a.score).map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.area)}</td><td>${c.score}</td><td>${esc(c.status)}</td><td>${esc(execName(c.executiveId))}</td><td><select onchange="reassignCustomer('${c.id}',this.value)"><option value="">Unassigned</option>${db.executives.map(e=>`<option value="${e.id}" ${e.id===c.executiveId?'selected':''}>${esc(e.name)}</option>`).join('')}</select></td></tr>`).join('');
+  allocationStats.innerHTML=db.executives.map(e=>{let n=db.customers.filter(c=>c.executiveId===e.id).length,p=db.customers.filter(c=>c.executiveId===e.id).reduce((a,c)=>a+c.potential,0);return `<div class="metric"><span>${esc(e.name)}</span><b>${n} prospects · ${money(p)}</b></div>`}).join('')+`<div class="metric"><span>Unassigned</span><b>${db.customers.filter(c=>!c.executiveId).length}</b></div>`
+}
+function renderManager(){
+  let m=monthNow(),orders=db.orders.filter(x=>x.ts.slice(0,7)===m),sales=orders.reduce((a,x)=>a+x.total,0),coll=orders.reduce((a,x)=>a+x.collection,0),pipeline=db.quotes.filter(x=>x.status==='Open').reduce((a,x)=>a+x.total,0),expense=db.expenses.filter(x=>x.date.slice(0,7)===m).reduce((a,x)=>a+x.amount,0);
+  mSales.textContent=money(sales);mCollections.textContent=money(coll);mPipeline.textContent=money(pipeline);mExpense.textContent=money(expense);mActive.textContent=db.customers.filter(x=>x.status==='Active Customer').length;
+  execPerformance.innerHTML=db.executives.map(e=>{let a=actualsFor(e.id,m),t=db.targets.find(x=>x.month===m&&x.executiveId===e.id),target=t?.sales||1000000,pct=Math.min(100,Math.round(a.sales/target*100));return `<div style="margin-bottom:13px"><div class="metric"><span><b>${esc(e.name)}</b><br><span class="mini">${esc(e.territory)}</span></span><b>${money(a.sales)} · ${pct}%</b></div><div class="bar"><i style="width:${pct}%"></i></div><div class="mini" style="margin-top:5px">${a.visits} visits · ${money(a.collections)} collected</div></div>`}).join('');
+  let ex=[];if(db.customers.filter(c=>!c.executiveId).length)ex.push(`${db.customers.filter(c=>!c.executiveId).length} prospects are unallocated`);if(db.expenses.some(e=>e.status==='Pending'))ex.push(`${db.expenses.filter(e=>e.status==='Pending').length} expenses pending approval`);if(db.visits.filter(v=>v.follow&&v.follow<today()).length)ex.push(`${db.visits.filter(v=>v.follow&&v.follow<today()).length} overdue follow-ups`);if(db.products.some(p=>p.stock<5))ex.push(`${db.products.filter(p=>p.stock<5).length} SKUs have stock below 5`);managerExceptions.innerHTML=(ex.length?ex:['No critical exceptions']).map(x=>`<div class="callout ${x==='No critical exceptions'?'':'alert'}" style="margin-bottom:8px">${esc(x)}</div>`).join('');
+  let map={};orders.forEach(o=>map[o.customerId]=(map[o.customerId]||0)+o.total);let top=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=top[0]?.[1]||1;topCustomers.innerHTML=top.length?top.map(([id,v])=>`<div class="statline"><span>${esc(customerName(id))}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><b>${money(v)}</b></div>`).join(''):'<div class="empty">No order data yet.</div>';
+  ['Open','Won','Lost'].forEach(()=>{});pipelineStatus.innerHTML=['Open','Won','Lost'].map(st=>{let arr=db.quotes.filter(q=>q.status===st),v=arr.reduce((a,q)=>a+q.total,0);return `<div class="metric"><span>${st}</span><b>${arr.length} · ${money(v)}</b></div>`}).join('')
+}
+function renderReports(){
+  dataHealth.innerHTML=`<div class="grid cols3"><div><b>${db.customers.length}</b><div class="mini">CRM records</div></div><div><b>${db.products.length}</b><div class="mini">Products</div></div><div><b>${db.visits.length}</b><div class="mini">Visits</div></div><div><b>${db.orders.length}</b><div class="mini">Orders</div></div><div><b>${db.quotes.length}</b><div class="mini">Quotations</div></div><div><b>${db.expenses.length}</b><div class="mini">Expenses</div></div></div><div class="callout alert" style="margin-top:12px">Because this is a standalone HTML file, back up the JSON regularly. Local browser data can be lost if browser storage is cleared.</div>`
+}
+
+function csvDownload(name,headers,rows){let data=[headers,...rows].map(r=>r.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(',')).join('\n');download(name,data,'text/csv')}
+function exportCustomers(){csvDownload('customers.csv',['name','type','area','phone','contact','potential','source','status','score','address','executive'],db.customers.map(c=>[c.name,c.type,c.area,c.phone,c.contact,c.potential,c.source,c.status,c.score,c.address,execName(c.executiveId)]))}
+function exportVisits(){csvDownload('visits.csv',['datetime','customer','executive','type','outcome','potential','followup','location'],db.visits.map(v=>[v.ts,customerName(v.customerId),execName(v.executiveId),v.type,v.outcome,v.potential,v.follow,v.location]))}
+function exportOrders(){csvDownload('orders.csv',['datetime','customer','executive','value','terms','collection','delivery'],db.orders.map(o=>[o.ts,customerName(o.customerId),execName(o.executiveId),o.total,o.terms,o.collection,o.delivery]))}
+function backupJSON(){download('nexahoreca-backup.json',JSON.stringify(db,null,2),'application/json')}
+function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),300)}
+function resetDemo(){if(confirm('Delete ALL locally stored app data?')){db=defaultDB();localStorage.removeItem(KEY);location.reload()}}
+
+eDate.value=today();tMonth.value=monthNow();
+if(!db.customers.length&&!db.products.length)seedMasterData();
+addOrderRow();addQuoteRow();renderAll();
+setInterval(()=>{let d=new Date();clock.textContent=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});bigClock.textContent=clock.textContent},30000);
+</script>
+</body>
+</html>

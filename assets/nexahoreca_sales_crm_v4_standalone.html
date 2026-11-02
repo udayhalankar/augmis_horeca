@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NexaHORECA Sales CRM v4 — Standalone</title>
+<style>
+:root{
+ --navy:#102f46;--navy2:#184a68;--blue:#2877a8;--teal:#2d91a3;--green:#29815b;
+ --amber:#d7982f;--red:#c34d4d;--purple:#6f58a5;--ink:#172631;--muted:#6d7b85;
+ --bg:#eef3f6;--paper:#fff;--line:#d9e2e7;--soft:#f6f9fb;--r:12px;
+ --shadow:0 7px 25px rgba(20,49,70,.07)
+}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:"Segoe UI",Inter,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.topbar{position:sticky;top:0;z-index:60;height:66px;display:flex;align-items:center;gap:12px;padding:0 18px;color:#fff;background:linear-gradient(110deg,var(--navy),#1a516e 72%,#24728d);box-shadow:0 2px 14px rgba(10,35,51,.2)}
+.logo{width:40px;height:40px;border-radius:10px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900}
+.brand{font-weight:800}.brand small{display:block;font-size:10px;font-weight:500;color:#d2e4ed;margin-top:2px}.spacer{flex:1}
+.topchip{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);border-radius:9px;padding:7px 9px;font-size:11px}
+.topselect{border:0;background:transparent;color:#fff;padding:0;outline:none}.topselect option{color:var(--ink)}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#f1bd62;color:var(--navy);font-weight:900}
+.shell{max-width:1540px;margin:auto;display:grid;grid-template-columns:242px minmax(0,1fr);min-height:calc(100vh - 66px)}
+.sidebar{position:sticky;top:66px;height:calc(100vh - 66px);overflow:auto;background:#fff;border-right:1px solid var(--line);padding:10px 9px 80px}
+.navgroup{font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;color:#9aa6ae;padding:14px 12px 6px}
+.nav{width:100%;border:0;background:transparent;color:#40525e;text-align:left;padding:10px 11px;border-radius:8px;font-weight:650;margin:2px 0;display:flex;align-items:center;gap:9px}
+.nav:hover{background:#f1f6f8}.nav.active{color:var(--navy);background:#eaf4f8;box-shadow:inset 3px 0 0 var(--teal)}.ico{width:20px;text-align:center}
+main{padding:19px 21px 96px;min-width:0}.page{display:none}.page.active{display:block}
+.hero{display:grid;grid-template-columns:1.45fr .55fr;gap:13px;margin-bottom:13px}
+.heroMain{padding:21px;border-radius:16px;color:#fff;background:radial-gradient(circle at 90% 10%,rgba(241,189,98,.22),transparent 28%),linear-gradient(120deg,var(--navy),#1e5c7b);box-shadow:var(--shadow)}
+.heroSide{padding:17px;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow)}
+.eyebrow{font-size:9px;letter-spacing:.14em;text-transform:uppercase;font-weight:900;opacity:.72}
+h1{font-size:25px;letter-spacing:-.35px;margin:4px 0 3px}h2{font-size:16px;margin:0 0 11px;color:#173b54}h3{font-size:13px;margin:0 0 8px}
+.hero p{margin:0;color:#d9e8ef}.bigtime{font-size:27px;font-weight:900;color:var(--navy)}.muted{color:var(--muted)}.mini{font-size:10px;color:var(--muted)}
+.pagehead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:13px}.pagehead .sub{color:var(--muted);margin-top:3px}
+.grid{display:grid;gap:11px}.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.cols2{grid-template-columns:1.25fr .75fr}.cols3{grid-template-columns:repeat(3,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:0 4px 17px rgba(20,49,70,.045)}
+.kpi{position:relative;overflow:hidden}.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--blue))}
+.klabel{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:900}.kvalue{font-size:23px;font-weight:900;color:var(--navy);margin-top:5px}.khint{font-size:10px;color:#8d99a1;margin-top:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.btn{border:1px solid var(--navy);background:var(--navy);color:#fff;padding:9px 12px;border-radius:8px;font-weight:750}.btn.secondary{background:#fff;color:var(--navy)}.btn.soft{background:#edf6f9;color:var(--navy);border-color:#cee1e9}.btn.good{background:var(--green);border-color:var(--green)}.btn.warn{background:#b97918;border-color:#b97918}.btn.danger{background:var(--red);border-color:var(--red)}.btn.sm{padding:6px 8px;font-size:10px;border-radius:6px}.btn:disabled{opacity:.45;cursor:not-allowed}
+.callout{padding:10px 12px;border-radius:8px;background:#eff7fa;border:1px solid #cfe3ea;border-left:4px solid var(--teal);color:#3e5665}.callout.warn{background:#fff7e8;border-color:#efd8ad;border-left-color:var(--amber)}.callout.bad{background:#fdf0ef;border-color:#efcfcd;border-left-color:var(--red)}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.full{grid-column:1/-1}
+label{display:block;font-size:10px;font-weight:850;color:#54636d;margin-bottom:5px}input,select,textarea{width:100%;border:1px solid #ccd8de;border-radius:8px;background:#fff;padding:9px 10px;color:var(--ink);outline:none}
+input:focus,select:focus,textarea:focus{border-color:#70a9c5;box-shadow:0 0 0 3px rgba(40,119,168,.1)}textarea{min-height:80px;resize:vertical}
+.toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}.grow{flex:1;min-width:180px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;min-width:720px;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:9px;border-bottom:1px solid #e7edf0}th{position:sticky;top:0;background:#f7fafb;color:#6b7983;font-size:9px;text-transform:uppercase;letter-spacing:.05em;z-index:1}td{font-size:11px}
+.badge{display:inline-block;border-radius:999px;padding:4px 7px;font-size:9px;font-weight:850}.bblue{background:#e6f2f8;color:#24698f}.bgreen{background:#e7f5ed;color:#26724f}.bamber{background:#fff2dc;color:#986312}.bred{background:#fdebea;color:#a14040}.bgray{background:#edf1f3;color:#62727d}.bpurple{background:#efecf9;color:#624c95}
+.metric{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.bar{height:8px;border-radius:999px;background:#e9eff2;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--teal));border-radius:999px}
+.empty{padding:24px;text-align:center;color:#94a0a8;background:#fafcfd;border:1px dashed #cfdce2;border-radius:8px}
+.timeline{border-left:2px solid #dce7ec;margin-left:6px;padding-left:17px}.timeline .item{position:relative;padding:0 0 14px}.timeline .item:before{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--blue);left:-22px;top:4px;box-shadow:0 0 0 3px #e8f2f7}
+.productrow{display:grid;grid-template-columns:2fr .55fr .7fr .8fr auto;gap:7px;align-items:end;margin-bottom:7px}
+.statline{display:grid;grid-template-columns:125px 1fr 70px;align-items:center;gap:8px;margin:8px 0}.track{height:8px;background:#edf2f4;border-radius:999px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--teal))}
+.mapbox{border:1px solid var(--line);border-radius:10px;background:linear-gradient(#f9fbfc,#edf4f7);min-height:360px;position:relative;overflow:hidden}.mapbox svg{width:100%;height:360px;display:block}.maplegend{position:absolute;left:10px;bottom:9px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font-size:9px}.mapnote{position:absolute;right:10px;top:9px;background:rgba(255,255,255,.92);border-radius:6px;padding:5px 7px;font-size:9px;color:var(--muted)}
+.verification{display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:50%}.dot.ok{background:var(--green)}.dot.no{background:var(--red)}.dot.na{background:#9aa6ae}
+.mobileNav{display:none}.more{display:none;position:fixed;left:8px;right:8px;bottom:77px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px;z-index:80;box-shadow:0 18px 45px rgba(15,42,60,.22)}.moreGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.moreGrid button{border:1px solid var(--line);background:#f8fafb;border-radius:8px;padding:11px 6px;font-size:10px;font-weight:750;color:#40525e}
+.toast{position:fixed;right:16px;bottom:16px;background:#102c3e;color:#fff;padding:10px 14px;border-radius:8px;opacity:0;transform:translateY(8px);transition:.18s;z-index:100}.toast.show{opacity:1;transform:none}
+.modal{display:none;position:fixed;inset:0;background:rgba(10,30,44,.5);z-index:90;align-items:center;justify-content:center;padding:15px}.modal.show{display:flex}.modalCard{background:#fff;border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:17px;box-shadow:0 22px 55px rgba(12,35,51,.28)}
+.quotePreview{padding:16px}.qhead{display:flex;justify-content:space-between;border-bottom:2px solid var(--navy);padding-bottom:11px;margin-bottom:14px}
+@media(max-width:1050px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){
+ .topbar{height:60px;padding:0 9px}.brand small,.hideMob,.userText{display:none}.shell{grid-template-columns:1fr}.sidebar{display:none}main{padding:11px 9px 84px}
+ .hero{grid-template-columns:1fr}.heroMain{padding:16px}.heroSide{display:none}h1{font-size:21px}.hero p{font-size:11px}
+ .kpis{grid-template-columns:repeat(2,1fr)}.cols2,.cols3{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.pagehead{align-items:flex-start;flex-direction:column}
+ .mobileNav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+ .mobileNav button{border:0;background:#fff;padding:8px 2px 6px;font-size:9px;color:#71818c}.mobileNav button.active{color:var(--navy);font-weight:900;background:#f0f7fa}.mobileNav .mi{display:block;font-size:17px;margin-bottom:1px}
+ .productrow{grid-template-columns:1fr 1fr}.productrow .wide{grid-column:1/-1}.toast{left:10px;right:10px;bottom:80px;text-align:center}
+}
+@media(max-width:540px){.kpis{grid-template-columns:1fr 1fr}.kvalue{font-size:19px}.topchip{display:none}.mapbox svg{height:300px}.mapbox{min-height:300px}}
+@media print{body *{visibility:hidden!important}.modal.show,.modal.show *{visibility:visible!important}.modal.show{position:absolute;inset:0;background:#fff;padding:0}.modalCard{max-width:none;max-height:none;border:0;box-shadow:none}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="logo">NH</div><div class="brand">NexaHORECA<small>Sales CRM · Route → Visit → Quote → Order → Collection → Repeat</small></div><div class="spacer"></div>
+ <div class="topchip hideMob" id="clock">--:--</div>
+ <div class="topchip"><select id="activeExec" class="topselect"></select></div>
+ <div class="avatar" id="avatar">RP</div><div class="userText"><b id="activeExecName">Rahul Patil</b><div style="font-size:9px;color:#cee1eb" id="activeTerritory">Kalyan / Dombivli</div></div>
+</header>
+
+<div class="shell">
+<aside class="sidebar">
+ <div class="navgroup">Field Execution</div>
+ <button class="nav active" data-page="home"><span class="ico">▦</span>Today</button>
+ <button class="nav" data-page="route"><span class="ico">↝</span>Route & Work Plan</button>
+ <button class="nav" data-page="visit"><span class="ico">◎</span>Verified Visit</button>
+ <button class="nav" data-page="attendance"><span class="ico">◷</span>Attendance</button>
+ <button class="nav" data-page="samples"><span class="ico">◫</span>Sampling</button>
+ <button class="nav" data-page="expenses"><span class="ico">₹</span>Expense Claims</button>
+ <div class="navgroup">Revenue Cycle</div>
+ <button class="nav" data-page="quotes"><span class="ico">≣</span>Quotations</button>
+ <button class="nav" data-page="orders"><span class="ico">▤</span>Orders</button>
+ <button class="nav" data-page="collections"><span class="ico">₹</span>Collections</button>
+ <button class="nav" data-page="reminders"><span class="ico">↻</span>Repeat Orders</button>
+ <div class="navgroup">CRM & Management</div>
+ <button class="nav" data-page="customers"><span class="ico">◉</span>Restaurant Directory</button>
+ <button class="nav" data-page="territory"><span class="ico">⌖</span>Territory / Allocation</button>
+ <button class="nav" data-page="products"><span class="ico">◇</span>Product Master</button>
+ <button class="nav" data-page="targets"><span class="ico">◎</span>Target vs Achievement</button>
+ <button class="nav" data-page="manager"><span class="ico">▥</span>Manager Dashboard</button>
+ <button class="nav" data-page="reports"><span class="ico">◩</span>Reports / Backup</button>
+</aside>
+
+<main>
+<section class="page active" id="home">
+ <div class="hero">
+  <div class="heroMain"><div class="eyebrow">FIELD SALES COMMAND CENTRE</div><h1 id="helloName">Good morning</h1><p>Your priority list now combines route plan, overdue follow-ups, quotations, collections and repeat-order opportunities.</p><div class="row" style="margin-top:15px"><button class="btn good" onclick="startAttendance()">▶ Start Day</button><button class="btn danger" onclick="endAttendance()">■ End Day</button><button class="btn secondary" onclick="go('visit')">+ Log Visit</button></div></div>
+  <div class="heroSide"><div class="eyebrow" style="color:#78909f">TODAY</div><div class="bigtime" id="bigClock">--:--</div><div class="muted" id="dateText"></div><div style="height:1px;background:var(--line);margin:12px 0"></div><div class="metric"><span>Territory</span><b id="heroTerritory">—</b></div><div class="metric"><span>Monthly target</span><b id="heroTarget">₹0</b></div></div>
+ </div>
+ <div class="callout" id="dayStatus">Day not started.</div>
+ <div class="grid kpis" style="margin-top:11px">
+  <div class="card kpi" style="--c:#2877a8"><div class="klabel">Planned Calls</div><div class="kvalue" id="hPlan">0</div><div class="khint">today</div></div>
+  <div class="card kpi" style="--c:#29815b"><div class="klabel">Verified Visits</div><div class="kvalue" id="hVerified">0</div><div class="khint">GPS within customer radius</div></div>
+  <div class="card kpi" style="--c:#d7982f"><div class="klabel">Orders Today</div><div class="kvalue" id="hOrders">₹0</div><div class="khint">booked value</div></div>
+  <div class="card kpi" style="--c:#6f58a5"><div class="klabel">Collections</div><div class="kvalue" id="hCollections">₹0</div><div class="khint">received today</div></div>
+  <div class="card kpi" style="--c:#2d91a3"><div class="klabel">Repeat Due</div><div class="kvalue" id="hRepeat">0</div><div class="khint">overdue / next 7 days</div></div>
+ </div>
+ <div class="grid cols2" style="margin-top:11px">
+  <div class="card"><div class="row between"><h2>Today's Route</h2><button class="btn soft sm" onclick="go('route')">Plan / Optimize</button></div><div id="homeRoute"></div></div>
+  <div class="card"><h2>Target Pulse</h2><div class="metric"><span>Month sales</span><b id="pulseSales">₹0</b></div><div class="bar"><i id="pulseBar" style="width:0"></i></div><div class="metric"><span>Sales achievement</span><b id="pulsePct">0%</b></div><div class="metric"><span>Outstanding receivables</span><b id="pulseAR">₹0</b></div><div class="metric"><span>Open quote pipeline</span><b id="pulsePipeline">₹0</b></div><div class="metric"><span>Field time</span><b id="pulseTime">—</b></div></div>
+ </div>
+ <div class="grid cols2" style="margin-top:11px">
+  <div class="card"><h2>Action Queue</h2><div id="actionQueue"></div></div>
+  <div class="card"><h2>Activity Timeline</h2><div class="timeline" id="timeline"></div></div>
+ </div>
+</section>
+
+<section class="page" id="route">
+ <div class="pagehead"><div><div class="eyebrow">ROUTE INTELLIGENCE</div><h1>Automatic Daily Route & Work Plan</h1><div class="sub">Prioritizes assigned prospects, overdue follow-ups and repeat-order opportunities; GPS coordinates improve route ordering.</div></div><button class="btn soft" onclick="seedDemoPlan()">Load Demo Plan</button></div>
+ <div class="grid cols2">
+  <div class="card"><h2>Auto Plan</h2><div class="formgrid">
+   <div><label>Executive</label><select id="rExec"></select></div><div><label>Maximum Calls</label><input id="rCount" type="number" min="1" max="15" value="8"></div>
+   <div><label>Area Contains</label><input id="rArea" placeholder="Blank = all assigned areas"></div><div><label>Minimum Lead Score</label><input id="rScore" type="number" min="0" max="100" value="50"></div>
+   <div><label>Start Latitude (optional)</label><input id="rLat" type="number" step=".000001"></div><div><label>Start Longitude (optional)</label><input id="rLng" type="number" step=".000001"></div>
+   <div class="full"><label>Candidate Pool</label><select id="rPool"><option value="all">Prospects + Follow-ups + Repeat Due</option><option value="prospects">Prospects / Qualified only</option><option value="repeat">Repeat-order due only</option></select></div>
+  </div><div class="row" style="margin-top:11px"><button class="btn good" onclick="autoPlan()">Generate Today's Route</button><button class="btn secondary" onclick="useRouteGPS()">Use My GPS as Start</button><button class="btn secondary" onclick="clearTodayPlan()">Clear Today's Plan</button></div><div class="mini" style="margin-top:8px">Route order uses straight-line distance when customer coordinates exist. It is not road-navigation routing.</div></div>
+  <div class="card"><h2>Plan Quality</h2><div id="routeQuality"></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>#</th><th>Time</th><th>Customer</th><th>Area</th><th>Reason</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody id="routeTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="visit">
+ <div class="pagehead"><div><div class="eyebrow">FIELD VERIFICATION</div><h1>Verified Customer Visit</h1><div class="sub">Capture the meeting and compare executive GPS against the customer's master coordinates.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid">
+   <div><label>Customer *</label><select id="vCustomer"></select></div><div><label>Planned Call</label><select id="vPlan"></select></div>
+   <div><label>Contact Person</label><input id="vContact"></div><div><label>Phone</label><input id="vPhone"></div>
+   <div><label>Visit Type</label><select id="vType"><option>New Prospect</option><option>Existing Customer</option><option>Sampling</option><option>Quotation Follow-up</option><option>Collection</option><option>Service / Complaint</option></select></div>
+   <div><label>Outcome</label><select id="vOutcome"><option>Interested</option><option>Quotation Required</option><option>Trial Order</option><option>Order Received</option><option>Follow-up Required</option><option>Not Interested</option><option>Closed / No Meeting</option></select></div>
+   <div><label>Monthly Potential ₹</label><input id="vPotential" type="number"></div><div><label>Next Follow-up</label><input id="vFollow" type="date"></div>
+   <div class="full"><label>Discussion Notes</label><textarea id="vNotes"></textarea></div>
+   <div class="full"><label>Visit GPS / Location</label><div class="row"><button class="btn soft" type="button" onclick="captureVisitGPS()">◎ Capture GPS</button><input id="vLocation" placeholder="Manual location fallback" style="flex:1;min-width:220px"></div><div class="mini" id="gpsInfo">GPS not captured.</div></div>
+   <div><label>Sample Given?</label><select id="vSample"><option>No</option><option>Yes</option></select></div><div><label>Order Received?</label><select id="vOrder"><option>No</option><option>Yes</option></select></div>
+  </div><div class="row" style="margin-top:11px"><button class="btn good" onclick="saveVisit()">Save Verified Visit</button><button class="btn secondary" onclick="clearVisit()">Clear</button></div></div>
+  <div class="card"><h2>Location Verification</h2><div id="verifyPanel" class="empty">Select a customer and capture GPS.</div><div style="margin-top:10px"><button class="btn soft" onclick="openSelectedCustomerMap()">Open Customer in Google Maps</button></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><h2>Recent Visit Verification</h2><div class="tablewrap"><table><thead><tr><th>Date / Time</th><th>Customer</th><th>Executive</th><th>Outcome</th><th>Distance</th><th>Verification</th><th>Location</th></tr></thead><tbody id="visitTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="attendance">
+ <div class="pagehead"><div><div class="eyebrow">ATTENDANCE</div><h1>Field Attendance</h1><div class="sub">Start/end time, captured location and field duration by executive.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><h2>Today's Attendance</h2><div><label>Manual location fallback</label><input id="attLocation" placeholder="e.g. Kalyan West"></div><div class="row" style="margin-top:11px"><button class="btn good" onclick="startAttendance()">▶ Start Day + GPS</button><button class="btn danger" onclick="endAttendance()">■ End Day + GPS</button></div><div id="attToday" style="margin-top:12px"></div></div>
+  <div class="card"><h2>Attendance KPIs</h2><div id="attKPIs"></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Executive</th><th>Start</th><th>Start Location</th><th>End</th><th>End Location</th><th>Field Time</th><th>Status</th></tr></thead><tbody id="attendanceTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="samples">
+ <div class="pagehead"><div><div class="eyebrow">SAMPLE CONTROL</div><h1>Sampling Register</h1><div class="sub">Track sample cost and conversion instead of uncontrolled giveaways.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid"><div><label>Customer</label><select id="sCustomer"></select></div><div><label>Product</label><select id="sProduct"></select></div><div><label>Qty</label><input id="sQty" type="number" value="1"></div><div><label>Sample Cost ₹</label><input id="sCost" type="number" value="0"></div><div><label>Follow-up</label><input id="sFollow" type="date"></div><div><label>Purpose</label><select id="sPurpose"><option>Product Trial</option><option>Quality Comparison</option><option>Custom Branding</option><option>New SKU</option></select></div></div><button class="btn" style="margin-top:11px" onclick="addSample()">Record Sample</button></div>
+  <div class="card"><h2>Sampling KPIs</h2><div class="metric"><span>This month</span><b id="sampleCount">0</b></div><div class="metric"><span>Cost</span><b id="sampleCost">₹0</b></div><div class="metric"><span>Conversion</span><b id="sampleConv">0%</b></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Cost</th><th>Follow-up</th><th>Status</th><th></th></tr></thead><tbody id="sampleTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="expenses">
+ <div class="pagehead"><div><div class="eyebrow">CLAIMS</div><h1>Expense Claims</h1><div class="sub">Submit field expenses with receipt reference and manager approval status.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid"><div><label>Date</label><input id="eDate" type="date"></div><div><label>Type</label><select id="eType"><option>Travel / Fuel</option><option>Parking / Toll</option><option>Meals</option><option>Sampling</option><option>Courier / Delivery</option><option>Other</option></select></div><div><label>Amount ₹</label><input id="eAmount" type="number"></div><div><label>Customer / Purpose</label><input id="ePurpose"></div><div><label>Receipt Ref.</label><input id="eReceipt" placeholder="Bill no. / receipt reference"></div><div><label>Receipt Image (name only)</label><input id="eFile" type="file" accept="image/*"></div><div class="full"><label>Remarks</label><textarea id="eRemarks"></textarea></div></div><button class="btn" style="margin-top:11px" onclick="addExpense()">Submit Claim</button></div>
+  <div class="card"><h2>Claims Summary</h2><div class="metric"><span>This month</span><b id="expMonth">₹0</b></div><div class="metric"><span>Pending</span><b id="expPending">₹0</b></div><div class="metric"><span>Approved</span><b id="expApproved">₹0</b></div><div class="mini">Standalone HTML stores only the selected receipt filename, not the actual image.</div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Executive</th><th>Type</th><th>Purpose</th><th>Receipt</th><th>Amount</th><th>Status</th><th>Manager</th></tr></thead><tbody id="expenseTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="quotes">
+ <div class="pagehead"><div><div class="eyebrow">PIPELINE</div><h1>Quotations</h1><div class="sub">A won quotation can be converted directly into an order.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid"><div><label>Customer *</label><select id="qCustomer"></select></div><div><label>Valid Until</label><input id="qValid" type="date"></div><div class="full"><label>Terms / Notes</label><textarea id="qNotes"></textarea></div></div><h3 style="margin-top:13px">Items</h3><div id="quoteItems"></div><div class="row between"><button class="btn soft sm" onclick="addQuoteRow()">+ Item</button><b>Total <span id="quoteTotal">₹0</span></b><button class="btn good" onclick="saveQuote()">Save Quotation</button></div></div>
+  <div class="card"><h2>Pipeline KPIs</h2><div class="metric"><span>Open</span><b id="qOpen">0</b></div><div class="metric"><span>Open value</span><b id="qPipeline">₹0</b></div><div class="metric"><span>Won value</span><b id="qWon">₹0</b></div><div class="metric"><span>Win rate</span><b id="qWinRate">0%</b></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Quote</th><th>Date</th><th>Customer</th><th>Value</th><th>Status</th><th>Actions</th></tr></thead><tbody id="quoteTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="orders">
+ <div class="pagehead"><div><div class="eyebrow">ORDER BOOK</div><h1>Orders</h1><div class="sub">Track order value, due date, collections and outstanding balance.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid"><div><label>Customer *</label><select id="oCustomer"></select></div><div><label>Payment Terms</label><select id="oTerms"><option>Advance</option><option>COD</option><option>7 Days</option><option>15 Days</option><option>30 Days</option></select></div><div><label>Delivery Date</label><input id="oDelivery" type="date"></div><div><label>Initial Collection ₹</label><input id="oInitial" type="number" value="0"></div></div><h3 style="margin-top:13px">Items</h3><div id="orderItems"></div><div class="row between"><button class="btn soft sm" onclick="addOrderRow()">+ Item</button><b>Total <span id="orderTotal">₹0</span></b><button class="btn good" onclick="saveOrder()">Save Order</button></div></div>
+  <div class="card"><h2>Receivable KPIs</h2><div class="metric"><span>Month orders</span><b id="ordValue">₹0</b></div><div class="metric"><span>Collected</span><b id="ordCollected">₹0</b></div><div class="metric"><span>Outstanding</span><b id="ordOutstanding">₹0</b></div><div class="metric"><span>Overdue orders</span><b id="ordOverdue">0</b></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Value</th><th>Collected</th><th>Outstanding</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody id="orderTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="collections">
+ <div class="pagehead"><div><div class="eyebrow">CASH FLOW</div><h1>Collections</h1><div class="sub">Record receipt against an order and automatically reduce outstanding.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid"><div class="full"><label>Open Order *</label><select id="colOrder"></select></div><div><label>Date</label><input id="colDate" type="date"></div><div><label>Amount ₹</label><input id="colAmount" type="number"></div><div><label>Mode</label><select id="colMode"><option>Bank Transfer</option><option>UPI</option><option>Cheque</option><option>Cash</option><option>Other</option></select></div><div><label>Reference</label><input id="colRef"></div><div><label>Remarks</label><input id="colRemarks"></div></div><button class="btn good" style="margin-top:11px" onclick="addCollection()">Record Collection</button></div>
+  <div class="card"><h2>Collection Position</h2><div class="metric"><span>This month received</span><b id="colMonth">₹0</b></div><div class="metric"><span>Total outstanding</span><b id="colAR">₹0</b></div><div class="metric"><span>Overdue outstanding</span><b id="colOverdue">₹0</b></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Order</th><th>Amount</th><th>Mode</th><th>Reference</th><th>Executive</th></tr></thead><tbody id="collectionTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="reminders">
+ <div class="pagehead"><div><div class="eyebrow">RETENTION</div><h1>Repeat-Order Reminders</h1><div class="sub">Uses each customer's reorder cycle and last order date to flag the next expected purchase.</div></div><button class="btn good" onclick="planAllRepeatDue()">Add Due Customers to Today's Plan</button></div>
+ <div class="grid kpis">
+  <div class="card kpi" style="--c:#c34d4d"><div class="klabel">Overdue</div><div class="kvalue" id="repOverdue">0</div></div>
+  <div class="card kpi" style="--c:#d7982f"><div class="klabel">Due 7 Days</div><div class="kvalue" id="repSoon">0</div></div>
+  <div class="card kpi" style="--c:#29815b"><div class="klabel">Upcoming</div><div class="kvalue" id="repFuture">0</div></div>
+  <div class="card kpi" style="--c:#2877a8"><div class="klabel">Potential Value</div><div class="kvalue" id="repPotential">₹0</div></div>
+  <div class="card kpi" style="--c:#6f58a5"><div class="klabel">Active Customers</div><div class="kvalue" id="repActive">0</div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Customer</th><th>Last Order</th><th>Cycle</th><th>Expected Reorder</th><th>Status</th><th>Last Order Value</th><th>Executive</th><th></th></tr></thead><tbody id="reminderTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="customers">
+ <div class="pagehead"><div><div class="eyebrow">PROSPECT DATABASE</div><h1>Restaurant Directory / Customer Master</h1><div class="sub">Import free directory data, enrich it in the field, assign ownership and store location coordinates.</div></div><div class="row"><button class="btn soft" onclick="$('csvInput').click()">Import CSV</button><button class="btn secondary" onclick="exportCustomers()">Export CSV</button></div></div>
+ <input id="csvInput" type="file" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)">
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid">
+   <div><label>Business Name *</label><input id="cName"></div><div><label>Type</label><select id="cType"><option>Restaurant</option><option>Café</option><option>Cloud Kitchen</option><option>Caterer</option><option>Bakery / Sweet Shop</option><option>Hotel</option><option>Banquet Hall</option><option>Canteen / Institution</option></select></div>
+   <div><label>Area</label><input id="cArea"></div><div><label>Phone</label><input id="cPhone"></div><div><label>Contact</label><input id="cContact"></div><div><label>Monthly Potential ₹</label><input id="cPotential" type="number"></div>
+   <div><label>Source</label><select id="cSource"><option>Google Maps</option><option>OpenStreetMap</option><option>Swiggy</option><option>Zomato</option><option>Justdial</option><option>Referral</option><option>Field Discovery</option><option>CSV Import</option><option>Other</option></select></div><div><label>Status</label><select id="cStatus"><option>Prospect</option><option>Qualified</option><option>Trial</option><option>Active Customer</option><option>Inactive</option></select></div>
+   <div><label>Lead Score 0–100</label><input id="cScore" type="number" value="50" min="0" max="100"></div><div><label>Assigned Executive</label><select id="cExec"></select></div>
+   <div><label>Latitude</label><input id="cLat" type="number" step=".000001"></div><div><label>Longitude</label><input id="cLng" type="number" step=".000001"></div>
+   <div><label>Verification Radius (m)</label><input id="cRadius" type="number" value="250"></div><div><label>Expected Reorder Cycle (days)</label><input id="cReorder" type="number" value="30"></div>
+   <div class="full"><label>Address</label><textarea id="cAddress"></textarea></div>
+  </div><div class="row" style="margin-top:11px"><button class="btn good" onclick="saveCustomer()">Save Record</button><button class="btn secondary" onclick="clearCustomer()">Clear</button></div><div class="mini" style="margin-top:8px"><b>CSV headers:</b> name/business_name, type, area, phone, contact, potential, source, status, score, address, executive, latitude/lat, longitude/lng/lon, reorder_days, radius_m.</div></div>
+  <div class="card"><h2>Directory Snapshot</h2><div class="metric"><span>Total records</span><b id="custTotal">0</b></div><div class="metric"><span>Active customers</span><b id="custActive">0</b></div><div class="metric"><span>With coordinates</span><b id="custGeo">0</b></div><div class="metric"><span>Unallocated</span><b id="custUnallocated">0</b></div><div class="metric"><span>Total monthly potential</span><b id="custPotentialTotal">₹0</b></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="toolbar"><input class="grow" id="custSearch" placeholder="Search name, area, phone..." oninput="renderCustomers()"><select id="custFilter" onchange="renderCustomers()"><option value="">All statuses</option><option>Prospect</option><option>Qualified</option><option>Trial</option><option>Active Customer</option><option>Inactive</option></select></div><div class="tablewrap"><table><thead><tr><th>Business</th><th>Type / Area</th><th>Potential</th><th>Score</th><th>Status</th><th>Coordinates</th><th>Executive</th><th></th></tr></thead><tbody id="customerTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="territory">
+ <div class="pagehead"><div><div class="eyebrow">TERRITORY CONTROL</div><h1>Map / Prospect Allocation</h1><div class="sub">Allocate by area and score, then visually inspect customers that have coordinates.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><h2>Bulk Allocation</h2><div class="formgrid"><div><label>Area Contains</label><input id="aArea"></div><div><label>Status</label><select id="aStatus"><option value="">Any</option><option>Prospect</option><option>Qualified</option><option>Trial</option></select></div><div><label>Minimum Score</label><input id="aScore" type="number" value="0"></div><div><label>Assign To</label><select id="aExec"></select></div></div><button class="btn" style="margin-top:11px" onclick="bulkAllocate()">Allocate Matching</button></div>
+  <div class="card"><h2>Allocation Load</h2><div id="allocationLoad"></div></div>
+ </div>
+ <div class="grid cols2" style="margin-top:11px">
+  <div class="card"><div class="row between"><h2>Territory Coordinate Map</h2><div class="row"><select id="mapExec" onchange="renderTerritoryMap()"></select><input id="mapArea" placeholder="Area filter" oninput="renderTerritoryMap()" style="width:130px"></div></div><div class="mapbox"><svg id="territorySvg" viewBox="0 0 800 360" aria-label="Customer coordinate map"></svg><div class="mapnote">Coordinate view · not a road map</div><div class="maplegend">● prospect&nbsp;&nbsp; ● active customer<br>Click a point for details.</div></div><div id="mapSelection" class="mini" style="margin-top:8px">Customers without latitude/longitude cannot be plotted.</div></div>
+  <div class="card"><h2>High-Priority Prospects</h2><div id="priorityProspects"></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Prospect</th><th>Area</th><th>Score</th><th>Status</th><th>Executive</th><th>Reassign</th></tr></thead><tbody id="allocationTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="products">
+ <div class="pagehead"><div><div class="eyebrow">CATALOGUE</div><h1>Product Master</h1><div class="sub">SKU, cost, selling price, margin and stock.</div></div></div>
+ <div class="grid cols2">
+  <div class="card"><div class="formgrid"><div><label>SKU *</label><input id="pSku"></div><div><label>Name *</label><input id="pName"></div><div><label>Category</label><select id="pCat"><option>Food Packaging</option><option>Tissue & Hygiene</option><option>Foil & Wrap</option><option>Cleaning</option><option>Gloves / PPE</option><option>Eco Disposables</option><option>Other</option></select></div><div><label>Unit</label><input id="pUnit"></div><div><label>Cost ₹</label><input id="pCost" type="number"></div><div><label>Price ₹</label><input id="pPrice" type="number"></div><div><label>Stock</label><input id="pStock" type="number" value="0"></div><div><label>Status</label><select id="pStatus"><option>Active</option><option>Inactive</option></select></div></div><button class="btn good" style="margin-top:11px" onclick="saveProduct()">Save Product</button></div>
+  <div class="card"><h2>Catalogue KPIs</h2><div class="metric"><span>Active SKUs</span><b id="prodActive">0</b></div><div class="metric"><span>Average GM%</span><b id="prodGM">0%</b></div><div class="metric"><span>Inventory value</span><b id="prodValue">₹0</b></div></div>
+ </div>
+ <div class="card" style="margin-top:11px"><div class="toolbar"><input class="grow" id="prodSearch" placeholder="Search SKU / product..." oninput="renderProducts()"></div><div class="tablewrap"><table><thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Cost</th><th>Price</th><th>GM%</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody id="productTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="targets">
+ <div class="pagehead"><div><div class="eyebrow">PERFORMANCE</div><h1>Target vs Achievement</h1><div class="sub">Executive-wise sales, collections, visits, new accounts and verified-visit targets.</div></div></div>
+ <div class="card"><div class="formgrid"><div><label>Month</label><input id="tMonth" type="month"></div><div><label>Executive</label><select id="tExec"></select></div><div><label>Sales Target ₹</label><input id="tSales" type="number"></div><div><label>Collection Target ₹</label><input id="tCollection" type="number"></div><div><label>Visit Target</label><input id="tVisits" type="number"></div><div><label>New Active Accounts</label><input id="tNew" type="number"></div><div><label>Verified Visit Target %</label><input id="tVerified" type="number" value="90"></div></div><button class="btn" style="margin-top:11px" onclick="saveTarget()">Save Target</button></div>
+ <div class="grid kpis" id="targetCards" style="margin-top:11px"></div>
+ <div class="card" style="margin-top:11px"><div class="tablewrap"><table><thead><tr><th>Month</th><th>Executive</th><th>Sales</th><th>Collections</th><th>Visits</th><th>New Accounts</th><th>Verified</th></tr></thead><tbody id="targetTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="manager">
+ <div class="pagehead"><div><div class="eyebrow">REMOTE CONTROL</div><h1>Manager Dashboard</h1><div class="sub">Designed for remote management: targets, attendance, GPS verification, receivables, repeat orders and claims.</div></div></div>
+ <div class="grid kpis">
+  <div class="card kpi" style="--c:#2877a8"><div class="klabel">Month Sales</div><div class="kvalue" id="mSales">₹0</div></div>
+  <div class="card kpi" style="--c:#29815b"><div class="klabel">Collections</div><div class="kvalue" id="mCollections">₹0</div></div>
+  <div class="card kpi" style="--c:#c34d4d"><div class="klabel">Outstanding</div><div class="kvalue" id="mAR">₹0</div></div>
+  <div class="card kpi" style="--c:#d7982f"><div class="klabel">Repeat Due</div><div class="kvalue" id="mRepeat">0</div></div>
+  <div class="card kpi" style="--c:#6f58a5"><div class="klabel">Pending Claims</div><div class="kvalue" id="mClaims">₹0</div></div>
+ </div>
+ <div class="grid cols2" style="margin-top:11px"><div class="card"><h2>Executive Target Performance</h2><div id="execPerformance"></div></div><div class="card"><h2>Management Exceptions</h2><div id="managerExceptions"></div></div></div>
+ <div class="grid cols2" style="margin-top:11px"><div class="card"><h2>Location Verification</h2><div id="verificationSummary"></div></div><div class="card"><h2>Attendance Today</h2><div id="managerAttendance"></div></div></div>
+ <div class="grid cols2" style="margin-top:11px"><div class="card"><h2>Top Customers</h2><div id="topCustomers"></div></div><div class="card"><h2>Receivable Aging</h2><div id="aging"></div></div></div>
+</section>
+
+<section class="page" id="reports">
+ <div class="pagehead"><div><div class="eyebrow">DATA</div><h1>Reports & Backup</h1><div class="sub">Standalone mode keeps data in this browser; regular backup is essential.</div></div><div class="row"><button class="btn soft" onclick="backupJSON()">Backup JSON</button><button class="btn secondary" onclick="resetAll()">Reset All</button></div></div>
+ <div class="grid cols3">
+  <div class="card"><h2>CRM Export</h2><p class="muted">Customers, coordinates, allocation and reorder cycle.</p><button class="btn soft" onclick="exportCustomers()">Customers CSV</button></div>
+  <div class="card"><h2>Field Export</h2><p class="muted">Visits, GPS verification and outcomes.</p><button class="btn soft" onclick="exportVisits()">Visits CSV</button></div>
+  <div class="card"><h2>Finance Export</h2><p class="muted">Orders, collections and receivables.</p><button class="btn soft" onclick="exportOrders()">Orders CSV</button></div>
+ </div>
+ <div class="card" style="margin-top:11px"><h2>Data Health</h2><div id="dataHealth"></div></div>
+</section>
+</main>
+</div>
+
+<div class="mobileNav">
+ <button class="active" data-page="home"><span class="mi">▦</span>Today</button>
+ <button data-page="route"><span class="mi">↝</span>Route</button>
+ <button data-page="visit"><span class="mi">◎</span>Visit</button>
+ <button data-page="orders"><span class="mi">▤</span>Orders</button>
+ <button onclick="toggleMore()"><span class="mi">☰</span>More</button>
+</div>
+<div class="more" id="moreMenu"><div class="moreGrid">
+ <button onclick="go('customers')">Directory</button><button onclick="go('territory')">Territory</button><button onclick="go('attendance')">Attendance</button>
+ <button onclick="go('quotes')">Quotes</button><button onclick="go('collections')">Collections</button><button onclick="go('reminders')">Repeat Orders</button>
+ <button onclick="go('samples')">Sampling</button><button onclick="go('expenses')">Expenses</button><button onclick="go('targets')">Targets</button>
+ <button onclick="go('products')">Products</button><button onclick="go('manager')">Manager</button><button onclick="go('reports')">Reports</button>
+</div></div>
+
+<div class="modal" id="quoteModal"><div class="modalCard"><div class="row between noprint"><h2 style="margin:0">Quotation</h2><div class="row"><button class="btn soft" onclick="window.print()">Print</button><button class="btn secondary" onclick="closeQuote()">Close</button></div></div><div id="quotePreview" class="quotePreview"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='nexahoreca_crm_v3';
+const EXEC_KEY='nexahoreca_active_exec';
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+const now=()=>new Date().toISOString();
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+const num=v=>Number(v||0);
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(num(n));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const parseDate=s=>s?new Date(s+'T00:00:00'):null;
+const addDays=(s,n)=>{let d=parseDate(s);if(!d)return'';d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const diffDays=(a,b)=>Math.floor((parseDate(a)-parseDate(b))/86400000);
+const defaultDB=()=>({
+ day:{},executives:[
+  {id:'e1',name:'Rahul Patil',territory:'Kalyan / Dombivli',active:true},
+  {id:'e2',name:'Amit Jadhav',territory:'Ulhasnagar / Ambernath / Badlapur',active:true}
+ ],
+ customers:[],products:[],plans:[],visits:[],samples:[],orders:[],expenses:[],quotes:[],targets:[],
+ collections:[],attendance:[]
+});
+let db=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||defaultDB()}catch(e){return defaultDB()}})();
+const base=defaultDB();Object.keys(base).forEach(k=>{if(db[k]==null)db[k]=base[k]});
+if(!Array.isArray(db.collections))db.collections=[];if(!Array.isArray(db.attendance))db.attendance=[];
+if(db.day&&Object.keys(db.day).length&&!db.attendance.length){Object.entries(db.day).forEach(([date,d])=>db.attendance.push({id:uid(),date,executiveId:'e1',start:d.start||'',end:d.end||'',startLocation:'Legacy record',endLocation:'Legacy record'}))}
+db.customers.forEach(c=>{if(c.radiusM==null)c.radiusM=250;if(c.reorderDays==null)c.reorderDays=30;if(c.lat==null)c.lat='';if(c.lng==null)c.lng=''});
+db.targets.forEach(t=>{if(t.verifiedPct==null)t.verifiedPct=90});
+let currentExecId=localStorage.getItem(EXEC_KEY)||db.executives[0]?.id||'e1';
+if(!db.executives.some(e=>e.id===currentExecId))currentExecId=db.executives[0]?.id||'e1';
+let visitGPS=null,editCustomerId=null,mapSelectedId=null;
+
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function toastMsg(m){$('toast').textContent=m;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),1900)}
+function execName(id){return db.executives.find(e=>e.id===id)?.name||'Unassigned'}
+function execTerritory(id){return db.executives.find(e=>e.id===id)?.territory||'—'}
+function customerName(id){return db.customers.find(c=>c.id===id)?.name||'Unknown'}
+function productName(id){return db.products.find(p=>p.id===id)?.name||'Unknown'}
+function currentExec(){return db.executives.find(e=>e.id===currentExecId)||db.executives[0]}
+function go(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===id));$('moreMenu').style.display='none';renderAll();window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
+function toggleMore(){$('moreMenu').style.display=$('moreMenu').style.display==='block'?'none':'block'}
+$('activeExec').onchange=()=>{currentExecId=$('activeExec').value;localStorage.setItem(EXEC_KEY,currentExecId);renderAll()}
+
+function haversine(lat1,lon1,lat2,lon2){
+ const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(lat2-lat1),dLon=toRad(lon2-lon1);
+ const a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+ return 2*R*Math.asin(Math.sqrt(a));
+}
+function getGeo(ok,fail){
+ if(!navigator.geolocation){fail?.();return}
+ navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)}),()=>fail?.(),{enableHighAccuracy:true,timeout:9000,maximumAge:0})
+}
+function customerVerification(c,gps){
+ if(!c||!gps||!Number.isFinite(num(c.lat))||!Number.isFinite(num(c.lng))||c.lat===''||c.lng==='')return {state:'NA',distance:null};
+ const d=Math.round(haversine(num(c.lat),num(c.lng),gps.lat,gps.lng));return {state:d<=num(c.radiusM||250)?'Verified':'Outside',distance:d}
+}
+function openMap(lat,lng){if(lat===''||lng===''||lat==null||lng==null)return toastMsg('No coordinates stored');window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lat+','+lng)}`,'_blank')}
+
+function attendanceRecord(date=today(),execId=currentExecId){return db.attendance.find(a=>a.date===date&&a.executiveId===execId)}
+function startAttendance(){
+ let existing=attendanceRecord();if(existing?.start)return toastMsg('Day already started');
+ const fallback=()=>{let loc=$('attLocation')?.value.trim()||prompt('GPS unavailable. Enter start location:','')||'';db.attendance.push({id:uid(),date:today(),executiveId:currentExecId,start:now(),end:'',startLocation:loc,startGeo:null,endLocation:'',endGeo:null});save();toastMsg('Attendance started')};
+ getGeo(g=>{db.attendance.push({id:uid(),date:today(),executiveId:currentExecId,start:now(),end:'',startLocation:`${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}`,startGeo:g,endLocation:'',endGeo:null});save();toastMsg('Attendance started with GPS')},fallback)
+}
+function endAttendance(){
+ let a=attendanceRecord();if(!a?.start)return toastMsg('Start the day first');if(a.end)return toastMsg('Day already ended');
+ const fallback=()=>{a.end=now();a.endLocation=$('attLocation')?.value.trim()||prompt('GPS unavailable. Enter end location:','')||'';save();toastMsg('Attendance ended')};
+ getGeo(g=>{a.end=now();a.endLocation=`${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}`;a.endGeo=g;save();toastMsg('Attendance ended with GPS')},fallback)
+}
+function duration(a,b){if(!a)return'—';let ms=new Date(b||now())-new Date(a),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000);return `${h}h ${m}m`}
+
+function customerOptions(blank=true){return (blank?'<option value="">— Select —</option>':'')+db.customers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${c.id}">${esc(c.name)} · ${esc(c.area||'')}</option>`).join('')}
+function productOptions(){return '<option value="">— Select Product —</option>'+db.products.filter(p=>p.status==='Active').map(p=>`<option value="${p.id}">${esc(p.sku)} · ${esc(p.name)}</option>`).join('')}
+function execOptions(blank=true){return (blank?'<option value="">— Unassigned —</option>':'')+db.executives.filter(e=>e.active).map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}
+function refreshSelects(){
+ let ae=$('activeExec').value;$('activeExec').innerHTML=execOptions(false);$('activeExec').value=currentExecId;
+ ['vCustomer','sCustomer','qCustomer','oCustomer'].forEach(id=>{let el=$(id),old=el.value;el.innerHTML=customerOptions();if([...el.options].some(o=>o.value===old))el.value=old});
+ let sp=$('sProduct').value;$('sProduct').innerHTML=productOptions();if([...$('sProduct').options].some(o=>o.value===sp))$('sProduct').value=sp;
+ ['cExec','rExec','aExec','tExec'].forEach(id=>{let el=$(id),old=el.value;el.innerHTML=execOptions();if([...el.options].some(o=>o.value===old))el.value=old});
+ if(!$('rExec').value)$('rExec').value=currentExecId;if(!$('tExec').value)$('tExec').value=currentExecId;
+ let oldMap=$('mapExec').value;$('mapExec').innerHTML='<option value="">All executives</option>'+execOptions(false);if([...$('mapExec').options].some(o=>o.value===oldMap))$('mapExec').value=oldMap;
+ let plans=db.plans.filter(p=>p.date===today()&&p.executiveId===currentExecId&&p.status!=='Done'),oldVP=$('vPlan').value;$('vPlan').innerHTML='<option value="">— None —</option>'+plans.map(p=>`<option value="${p.id}">#${p.sequence||''} ${esc(p.time||'--:--')} · ${esc(customerName(p.customerId))}</option>`).join('');if([...$('vPlan').options].some(o=>o.value===oldVP))$('vPlan').value=oldVP;
+ refreshOpenOrders()
+}
+function refreshOpenOrders(){
+ let open=db.orders.filter(o=>orderOutstanding(o)>0);
+ let old=$('colOrder').value;$('colOrder').innerHTML='<option value="">— Select Open Order —</option>'+open.map(o=>`<option value="${o.id}">${esc(o.no||'')} · ${esc(customerName(o.customerId))} · ${money(orderOutstanding(o))} outstanding</option>`).join('');if([...$('colOrder').options].some(o=>o.value===old))$('colOrder').value=old
+}
+function orderCollected(o){return num(o.initialCollection||o.collection)+db.collections.filter(c=>c.orderId===o.id).reduce((a,c)=>a+num(c.amount),0)}
+function orderOutstanding(o){return Math.max(0,num(o.total)-orderCollected(o))}
+function orderDueDate(o){if(o.dueDate)return o.dueDate;let days={'Advance':0,'COD':0,'7 Days':7,'15 Days':15,'30 Days':30}[o.terms]||0;return addDays(o.delivery||o.ts.slice(0,10),days)}
+function orderStatus(o){let out=orderOutstanding(o);if(out<=0)return'Paid';let due=orderDueDate(o);return due&&due<today()?'Overdue':'Open'}
+
+$('vCustomer').onchange=()=>{let c=db.customers.find(x=>x.id===$('vCustomer').value);if(c){$('vContact').value=c.contact||'';$('vPhone').value=c.phone||'';$('vPotential').value=c.potential||0;if(!$('vLocation').value)$('vLocation').value=c.address||c.area||''}renderVerifyPanel()};
+$('vPlan').onchange=()=>{let p=db.plans.find(x=>x.id===$('vPlan').value);if(p){$('vCustomer').value=p.customerId;$('vCustomer').onchange();$('vType').value=p.reason==='New Prospect'?'New Prospect':'Existing Customer'}};
+
+function routePriority(c){
+ let score=num(c.score)*2+Math.min(60,num(c.potential)/2000);
+ let lastVisit=db.visits.filter(v=>v.customerId===c.id).sort((a,b)=>b.ts.localeCompare(a.ts))[0];
+ if(lastVisit?.follow&&lastVisit.follow<=today())score+=80;
+ let rr=reorderInfo(c);if(rr&&(rr.status==='Overdue'||rr.status==='Due Soon'))score+=100;
+ if(c.status==='Qualified')score+=25;if(c.status==='Trial')score+=35;return score
+}
+function reorderInfo(c){
+ let orders=db.orders.filter(o=>o.customerId===c.id).sort((a,b)=>b.ts.localeCompare(a.ts));if(!orders.length)return null;
+ let last=orders[0],lastDate=last.ts.slice(0,10),expected=addDays(lastDate,num(c.reorderDays||30)),days=diffDays(expected,today());
+ let status=days<0?'Overdue':days<=7?'Due Soon':'Upcoming';return {last,lastDate,expected,days,status}
+}
+function candidateReason(c){
+ let lv=db.visits.filter(v=>v.customerId===c.id).sort((a,b)=>b.ts.localeCompare(a.ts))[0],rr=reorderInfo(c);
+ if(rr&&(rr.status==='Overdue'||rr.status==='Due Soon'))return'Repeat Order';
+ if(lv?.follow&&lv.follow<=today())return'Follow-up';
+ return c.status==='Prospect'?'New Prospect':c.status==='Qualified'?'Qualified Prospect':'Account Development'
+}
+function autoPlan(){
+ let execId=$('rExec').value||currentExecId,max=Math.min(15,Math.max(1,num($('rCount').value)||8)),area=$('rArea').value.toLowerCase(),minScore=num($('rScore').value),pool=$('rPool').value;
+ let candidates=db.customers.filter(c=>(!c.executiveId||c.executiveId===execId)&&(!area||String(c.area).toLowerCase().includes(area))&&num(c.score)>=minScore&&c.status!=='Inactive');
+ if(pool==='prospects')candidates=candidates.filter(c=>['Prospect','Qualified','Trial'].includes(c.status));
+ if(pool==='repeat')candidates=candidates.filter(c=>{let r=reorderInfo(c);return r&&(r.status==='Overdue'||r.status==='Due Soon')});
+ let existingIds=new Set(db.plans.filter(p=>p.date===today()&&p.executiveId===execId).map(p=>p.customerId));candidates=candidates.filter(c=>!existingIds.has(c.id));
+ let lat=parseFloat($('rLat').value),lng=parseFloat($('rLng').value),haveStart=Number.isFinite(lat)&&Number.isFinite(lng),route=[];
+ while(candidates.length&&route.length<max){
+  candidates.sort((a,b)=>{
+   let pa=routePriority(a),pb=routePriority(b);
+   if(haveStart&&a.lat!==''&&a.lng!==''&&b.lat!==''&&b.lng!==''){pa-=haversine(lat,lng,num(a.lat),num(a.lng))/1000*2;pb-=haversine(lat,lng,num(b.lat),num(b.lng))/1000*2}
+   return pb-pa
+  });
+  let c=candidates.shift();route.push(c);if(c.lat!==''&&c.lng!==''){lat=num(c.lat);lng=num(c.lng);haveStart=true}
+ }
+ if(!route.length)return toastMsg('No matching candidates');
+ let start=9*60+30;route.forEach((c,i)=>{let mins=start+i*75,hh=String(Math.floor(mins/60)).padStart(2,'0'),mm=String(mins%60).padStart(2,'0');db.plans.push({id:uid(),date:today(),customerId:c.id,time:`${hh}:${mm}`,reason:candidateReason(c),area:c.area,notes:'Auto-planned',status:'Planned',executiveId:execId,sequence:i+1,priority:Math.round(routePriority(c)),auto:true})});
+ save();toastMsg(`${route.length} calls added to route`)
+}
+function useRouteGPS(){getGeo(g=>{$('rLat').value=g.lat.toFixed(6);$('rLng').value=g.lng.toFixed(6);toastMsg('Route start GPS captured')},()=>toastMsg('GPS unavailable; enter start coordinates manually'))}
+function clearTodayPlan(){if(confirm('Clear today’s planned calls for selected executive?')){db.plans=db.plans.filter(p=>!(p.date===today()&&p.executiveId===($('rExec').value||currentExecId)));save()}}
+function seedDemoPlan(){if(!db.customers.length)seedData();$('rExec').value=currentExecId;$('rCount').value=5;$('rScore').value=0;autoPlan()}
+function openPlan(id){let p=db.plans.find(x=>x.id===id);if(!p)return;currentExecId=p.executiveId||currentExecId;localStorage.setItem(EXEC_KEY,currentExecId);refreshSelects();$('vPlan').value=id;$('vCustomer').value=p.customerId;$('vCustomer').onchange();go('visit')}
+function deletePlan(id){db.plans=db.plans.filter(x=>x.id!==id);save()}
+
+function captureVisitGPS(){getGeo(g=>{visitGPS=g;$('vLocation').value=`${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}`;$('gpsInfo').textContent=`GPS captured ±${g.acc}m`;renderVerifyPanel()},()=>{$('gpsInfo').textContent='GPS blocked/unavailable. Manual location can be recorded, but visit cannot be GPS-verified.';renderVerifyPanel()})}
+function renderVerifyPanel(){
+ let c=db.customers.find(x=>x.id===$('vCustomer').value);if(!c){$('verifyPanel').className='empty';$('verifyPanel').innerHTML='Select a customer and capture GPS.';return}
+ if(c.lat===''||c.lng===''){$('verifyPanel').className='callout warn';$('verifyPanel').innerHTML=`<b>${esc(c.name)}</b><br>No master coordinates stored. Add latitude/longitude in Restaurant Directory to enable verification.`;return}
+ if(!visitGPS){$('verifyPanel').className='callout';$('verifyPanel').innerHTML=`<b>Customer coordinates:</b> ${num(c.lat).toFixed(5)}, ${num(c.lng).toFixed(5)}<br>Allowed radius: ${num(c.radiusM||250)} m<br><span class="mini">Capture executive GPS to verify proximity.</span>`;return}
+ let v=customerVerification(c,visitGPS);$('verifyPanel').className='callout '+(v.state==='Verified'?'':'bad');$('verifyPanel').innerHTML=`<b>${v.state==='Verified'?'✓ Visit location verified':'⚠ Outside customer verification radius'}</b><br>Distance from customer: <b>${v.distance} m</b><br>Allowed radius: ${num(c.radiusM||250)} m<br><span class="mini">Executive GPS accuracy ±${visitGPS.acc}m.</span>`
+}
+function openSelectedCustomerMap(){let c=db.customers.find(x=>x.id===$('vCustomer').value);if(!c)return toastMsg('Select customer');openMap(c.lat,c.lng)}
+function clearVisit(){['vCustomer','vPlan','vContact','vPhone','vPotential','vFollow','vNotes','vLocation'].forEach(id=>$(id).value='');visitGPS=null;$('gpsInfo').textContent='GPS not captured.';renderVerifyPanel()}
+function saveVisit(){
+ let cid=$('vCustomer').value;if(!cid)return toastMsg('Select customer');let c=db.customers.find(x=>x.id===cid),verification=customerVerification(c,visitGPS);
+ let rec={id:uid(),ts:now(),customerId:cid,planId:$('vPlan').value,contact:$('vContact').value,mobile:$('vPhone').value,type:$('vType').value,outcome:$('vOutcome').value,potential:num($('vPotential').value),follow:$('vFollow').value,notes:$('vNotes').value,location:$('vLocation').value.trim(),gps:visitGPS,verification:verification.state,distanceM:verification.distance,hasSample:$('vSample').value==='Yes',hasOrder:$('vOrder').value==='Yes',executiveId:currentExecId};
+ db.visits.push(rec);if(c){c.contact=rec.contact||c.contact;c.phone=rec.mobile||c.phone;c.potential=Math.max(num(c.potential),rec.potential);if(c.status==='Prospect'&&rec.type==='New Prospect')c.status='Qualified'}
+ if(rec.planId){let p=db.plans.find(x=>x.id===rec.planId);if(p)p.status='Done'}save();clearVisit();go('home');toastMsg('Visit saved')
+}
+
+function addSample(){if(!$('sCustomer').value||!$('sProduct').value)return toastMsg('Select customer and product');db.samples.push({id:uid(),ts:now(),customerId:$('sCustomer').value,productId:$('sProduct').value,qty:num($('sQty').value)||1,cost:num($('sCost').value),follow:$('sFollow').value,purpose:$('sPurpose').value,status:'Pending',executiveId:currentExecId});$('sQty').value=1;$('sCost').value=0;$('sFollow').value='';save();toastMsg('Sample recorded')}
+function toggleSample(id){let s=db.samples.find(x=>x.id===id);if(s)s.status=s.status==='Converted'?'Pending':'Converted';save()}
+
+function addExpense(){if(!$('eDate').value||!$('eAmount').value)return toastMsg('Date and amount required');db.expenses.push({id:uid(),date:$('eDate').value,type:$('eType').value,amount:num($('eAmount').value),purpose:$('ePurpose').value,receipt:$('eReceipt').value,fileName:$('eFile').files[0]?.name||'',remarks:$('eRemarks').value,status:'Pending',executiveId:currentExecId});['eAmount','ePurpose','eReceipt','eRemarks'].forEach(id=>$(id).value='');$('eFile').value='';save();toastMsg('Expense claim submitted')}
+function expenseAction(id,status){let e=db.expenses.find(x=>x.id===id);if(e)e.status=status;save()}
+
+function addQuoteRow(){
+ let d=document.createElement('div');d.className='productrow';d.innerHTML=`<div class="wide"><label>Product</label><select class="qi">${productOptions()}</select></div><div><label>Qty</label><input class="qq" type="number" value="1"></div><div><label>Rate ₹</label><input class="qr" type="number" value="0"></div><div><label>Amount</label><input class="qa" disabled value="₹0"></div><button class="btn secondary sm" type="button">×</button>`;
+ d.querySelector('button').onclick=()=>{d.remove();calcQuote()};d.querySelector('.qi').onchange=()=>{let p=db.products.find(x=>x.id===d.querySelector('.qi').value);if(p)d.querySelector('.qr').value=p.price;calcQuote()};d.querySelectorAll('input').forEach(x=>x.oninput=calcQuote);$('quoteItems').appendChild(d);calcQuote()
+}
+function calcQuote(){let t=0;document.querySelectorAll('#quoteItems .productrow').forEach(r=>{let a=num(r.querySelector('.qq').value)*num(r.querySelector('.qr').value);t+=a;r.querySelector('.qa').value=money(a)});$('quoteTotal').textContent=money(t);return t}
+function saveQuote(){if(!$('qCustomer').value)return toastMsg('Select customer');let items=[...document.querySelectorAll('#quoteItems .productrow')].map(r=>({productId:r.querySelector('.qi').value,qty:num(r.querySelector('.qq').value),rate:num(r.querySelector('.qr').value)})).filter(x=>x.productId&&x.qty);if(!items.length)return toastMsg('Add quote items');let no='QT-'+String(db.quotes.length+1).padStart(4,'0');db.quotes.push({id:uid(),no,ts:now(),customerId:$('qCustomer').value,valid:$('qValid').value,notes:$('qNotes').value,items,total:items.reduce((a,x)=>a+x.qty*x.rate,0),status:'Open',executiveId:currentExecId});$('qValid').value=$('qNotes').value='';$('quoteItems').innerHTML='';addQuoteRow();save();toastMsg('Quotation saved')}
+function quoteStatus(id,status){let q=db.quotes.find(x=>x.id===id);if(q)q.status=status;save()}
+function convertQuote(id){let q=db.quotes.find(x=>x.id===id);if(!q)return;if(db.orders.some(o=>o.quoteId===id))return toastMsg('Quotation already converted');let d=today(),no='SO-'+String(db.orders.length+1).padStart(4,'0');db.orders.push({id:uid(),no,ts:now(),quoteId:id,customerId:q.customerId,terms:'7 Days',delivery:d,dueDate:addDays(d,7),initialCollection:0,items:q.items.map(x=>({...x})),total:q.total,executiveId:q.executiveId||currentExecId});q.status='Won';let c=db.customers.find(x=>x.id===q.customerId);if(c)c.status='Active Customer';save();toastMsg('Quotation converted to order');go('orders')}
+function previewQuote(id){let q=db.quotes.find(x=>x.id===id),c=db.customers.find(x=>x.id===q?.customerId);if(!q)return;$('quotePreview').innerHTML=`<div class="qhead"><div><div style="font-size:23px;font-weight:900;color:#102f46">NexaHORECA</div><div class="mini">Packaging · Hygiene · HORECA Supplies</div></div><div style="text-align:right"><b>QUOTATION</b><div>${esc(q.no)}</div><div class="mini">${q.ts.slice(0,10)}</div></div></div><div class="row between"><div><b>To:</b><br>${esc(c?.name||'')}<br><span class="mini">${esc(c?.address||c?.area||'')}</span></div><div><b>Valid Until:</b><br>${esc(q.valid||'—')}</div></div><table style="margin-top:16px;min-width:0"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${q.items.map(i=>`<tr><td>${esc(productName(i.productId))}</td><td>${i.qty}</td><td>${money(i.rate)}</td><td>${money(i.qty*i.rate)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3" style="text-align:right"><b>Total</b></td><td><b>${money(q.total)}</b></td></tr></tfoot></table><div style="margin-top:15px"><b>Terms / Notes</b><div class="mini" style="white-space:pre-wrap;margin-top:4px">${esc(q.notes||'')}</div></div>`;$('quoteModal').classList.add('show')}
+function closeQuote(){$('quoteModal').classList.remove('show')}
+
+function addOrderRow(){let d=document.createElement('div');d.className='productrow';d.innerHTML=`<div class="wide"><label>Product</label><select class="oi">${productOptions()}</select></div><div><label>Qty</label><input class="oq" type="number" value="1"></div><div><label>Rate ₹</label><input class="or" type="number" value="0"></div><div><label>Amount</label><input class="oa" disabled value="₹0"></div><button class="btn secondary sm" type="button">×</button>`;d.querySelector('button').onclick=()=>{d.remove();calcOrder()};d.querySelector('.oi').onchange=()=>{let p=db.products.find(x=>x.id===d.querySelector('.oi').value);if(p)d.querySelector('.or').value=p.price;calcOrder()};d.querySelectorAll('input').forEach(x=>x.oninput=calcOrder);$('orderItems').appendChild(d);calcOrder()}
+function calcOrder(){let t=0;document.querySelectorAll('#orderItems .productrow').forEach(r=>{let a=num(r.querySelector('.oq').value)*num(r.querySelector('.or').value);t+=a;r.querySelector('.oa').value=money(a)});$('orderTotal').textContent=money(t);return t}
+function saveOrder(){if(!$('oCustomer').value)return toastMsg('Select customer');let items=[...document.querySelectorAll('#orderItems .productrow')].map(r=>({productId:r.querySelector('.oi').value,qty:num(r.querySelector('.oq').value),rate:num(r.querySelector('.or').value)})).filter(x=>x.productId&&x.qty);if(!items.length)return toastMsg('Add order items');let d=$('oDelivery').value||today(),days={'Advance':0,'COD':0,'7 Days':7,'15 Days':15,'30 Days':30}[$('oTerms').value]||0,no='SO-'+String(db.orders.length+1).padStart(4,'0'),o={id:uid(),no,ts:now(),customerId:$('oCustomer').value,terms:$('oTerms').value,delivery:d,dueDate:addDays(d,days),initialCollection:0,items,total:items.reduce((a,x)=>a+x.qty*x.rate,0),executiveId:currentExecId};db.orders.push(o);let initial=num($('oInitial').value);if(initial>0)db.collections.push({id:uid(),date:today(),orderId:o.id,customerId:o.customerId,amount:Math.min(initial,o.total),mode:'Initial / Advance',reference:'',remarks:'Order entry',executiveId:currentExecId});let c=db.customers.find(x=>x.id===o.customerId);if(c)c.status='Active Customer';$('oInitial').value=0;$('oDelivery').value='';$('orderItems').innerHTML='';addOrderRow();save();toastMsg('Order saved')}
+function addCollection(){let oid=$('colOrder').value,amount=num($('colAmount').value);if(!oid||amount<=0)return toastMsg('Select order and amount');let o=db.orders.find(x=>x.id===oid),out=orderOutstanding(o);if(amount>out)return toastMsg(`Amount exceeds outstanding ${money(out)}`);db.collections.push({id:uid(),date:$('colDate').value||today(),orderId:oid,customerId:o.customerId,amount,mode:$('colMode').value,reference:$('colRef').value,remarks:$('colRemarks').value,executiveId:currentExecId});$('colAmount').value=$('colRef').value=$('colRemarks').value='';save();toastMsg('Collection recorded')}
+
+function repeatPlan(customerId){let c=db.customers.find(x=>x.id===customerId);if(!c)return;if(db.plans.some(p=>p.date===today()&&p.customerId===customerId&&p.executiveId===(c.executiveId||currentExecId)))return toastMsg('Already in today’s plan');db.plans.push({id:uid(),date:today(),customerId,time:'',reason:'Repeat Order',area:c.area,notes:'Repeat-order reminder',status:'Planned',executiveId:c.executiveId||currentExecId,sequence:99,priority:200,auto:false});save();toastMsg('Added to today’s plan')}
+function planAllRepeatDue(){let arr=repeatList().filter(x=>['Overdue','Due Soon'].includes(x.status));arr.forEach(x=>{if(!db.plans.some(p=>p.date===today()&&p.customerId===x.customer.id))db.plans.push({id:uid(),date:today(),customerId:x.customer.id,time:'',reason:'Repeat Order',area:x.customer.area,notes:'Repeat-order reminder',status:'Planned',executiveId:x.customer.executiveId||currentExecId,sequence:99,priority:200})});save();toastMsg(`${arr.length} due accounts reviewed for today’s plan`)}
+function repeatList(){return db.customers.filter(c=>c.status==='Active Customer'||c.status==='Trial').map(c=>{let r=reorderInfo(c);return r?{customer:c,...r}:null}).filter(Boolean).sort((a,b)=>a.expected.localeCompare(b.expected))}
+
+function saveCustomer(){if(!$('cName').value.trim())return toastMsg('Business name required');let data={name:$('cName').value.trim(),type:$('cType').value,area:$('cArea').value.trim(),phone:$('cPhone').value.trim(),contact:$('cContact').value.trim(),potential:num($('cPotential').value),source:$('cSource').value,status:$('cStatus').value,score:Math.min(100,Math.max(0,num($('cScore').value))),executiveId:$('cExec').value,lat:$('cLat').value===''?'':num($('cLat').value),lng:$('cLng').value===''?'':num($('cLng').value),radiusM:Math.max(25,num($('cRadius').value)||250),reorderDays:Math.max(1,num($('cReorder').value)||30),address:$('cAddress').value.trim()};if(editCustomerId)Object.assign(db.customers.find(x=>x.id===editCustomerId),data);else db.customers.push({id:uid(),created:now(),...data});clearCustomer();save();toastMsg('Directory record saved')}
+function clearCustomer(){editCustomerId=null;['cName','cArea','cPhone','cContact','cPotential','cLat','cLng','cAddress'].forEach(id=>$(id).value='');$('cScore').value=50;$('cRadius').value=250;$('cReorder').value=30;$('cStatus').value='Prospect'}
+function editCustomer(id){let c=db.customers.find(x=>x.id===id);if(!c)return;editCustomerId=id;$('cName').value=c.name;$('cType').value=c.type;$('cArea').value=c.area;$('cPhone').value=c.phone;$('cContact').value=c.contact;$('cPotential').value=c.potential;$('cSource').value=c.source;$('cStatus').value=c.status;$('cScore').value=c.score;$('cExec').value=c.executiveId||'';$('cLat').value=c.lat;$('cLng').value=c.lng;$('cRadius').value=c.radiusM||250;$('cReorder').value=c.reorderDays||30;$('cAddress').value=c.address;go('customers')}
+function deleteCustomer(id){if(confirm('Delete this record?')){db.customers=db.customers.filter(x=>x.id!==id);save()}}
+function parseCSVLine(line){let out=[],cur='',q=false;for(let i=0;i<line.length;i++){let ch=line[i];if(ch==='"'){if(q&&line[i+1]==='"'){cur+='"';i++}else q=!q}else if(ch===','&&!q){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out}
+function importCSV(ev){let f=ev.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{let lines=String(rd.result).split(/\r?\n/).filter(x=>x.trim());if(lines.length<2)return toastMsg('No CSV rows');let h=parseCSVLine(lines[0]).map(x=>x.trim().toLowerCase()),added=0;lines.slice(1).forEach(line=>{let v=parseCSVLine(line),o={};h.forEach((x,i)=>o[x]=v[i]||'');let name=o.name||o.business_name||o.restaurant_name;if(!name)return;let ex=db.executives.find(e=>e.name.toLowerCase()===String(o.executive||'').toLowerCase());let lat=o.latitude||o.lat||'',lng=o.longitude||o.lng||o.lon||'';db.customers.push({id:uid(),created:now(),name,type:o.type||'Restaurant',area:o.area||'',phone:o.phone||'',contact:o.contact||'',potential:num(o.potential),source:o.source||'CSV Import',status:o.status||'Prospect',score:num(o.score)||50,address:o.address||'',executiveId:ex?.id||'',lat:lat===''?'':num(lat),lng:lng===''?'':num(lng),reorderDays:num(o.reorder_days)||30,radiusM:num(o.radius_m)||250});added++});ev.target.value='';save();toastMsg(`${added} directory records imported`)};rd.readAsText(f)}
+
+function bulkAllocate(){if(!$('aExec').value)return toastMsg('Select executive');let area=$('aArea').value.toLowerCase(),st=$('aStatus').value,min=num($('aScore').value),n=0;db.customers.forEach(c=>{if((!area||String(c.area).toLowerCase().includes(area))&&(!st||c.status===st)&&num(c.score)>=min){c.executiveId=$('aExec').value;n++}});save();toastMsg(`${n} records allocated`)}
+function reassign(id,execId){let c=db.customers.find(x=>x.id===id);if(c)c.executiveId=execId;save()}
+function mapSelect(id){mapSelectedId=id;let c=db.customers.find(x=>x.id===id);if(c)$('mapSelection').innerHTML=`<b>${esc(c.name)}</b> · ${esc(c.area)} · ${num(c.lat).toFixed(5)}, ${num(c.lng).toFixed(5)} · ${esc(execName(c.executiveId))} <button class="btn soft sm" onclick="openMap(${num(c.lat)},${num(c.lng)})">Google Maps</button>`}
+function renderTerritoryMap(){
+ let exec=$('mapExec').value,area=$('mapArea').value.toLowerCase(),arr=db.customers.filter(c=>c.lat!==''&&c.lng!==''&&(!exec||c.executiveId===exec)&&(!area||String(c.area).toLowerCase().includes(area)));
+ let svg=$('territorySvg');if(!arr.length){svg.innerHTML='<text x="400" y="180" text-anchor="middle" fill="#82919a" font-size="15">No customer coordinates for this filter</text>';return}
+ let lats=arr.map(c=>num(c.lat)),lngs=arr.map(c=>num(c.lng)),minLat=Math.min(...lats),maxLat=Math.max(...lats),minLng=Math.min(...lngs),maxLng=Math.max(...lngs),pad=.0002;
+ if(minLat===maxLat){minLat-=pad;maxLat+=pad}if(minLng===maxLng){minLng-=pad;maxLng+=pad}
+ const x=lng=>55+(lng-minLng)/(maxLng-minLng)*690,y=lat=>315-(lat-minLat)/(maxLat-minLat)*270;
+ svg.innerHTML=`<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#dfe8ec" stroke-width="1"/></pattern></defs><rect width="800" height="360" fill="url(#grid)"/>`+arr.map(c=>`<g onclick="mapSelect('${c.id}')" style="cursor:pointer"><circle cx="${x(num(c.lng)).toFixed(1)}" cy="${y(num(c.lat)).toFixed(1)}" r="${c.id===mapSelectedId?9:6}" fill="${c.status==='Active Customer'?'#29815b':'#2877a8'}" stroke="#fff" stroke-width="2"/><title>${esc(c.name)} — ${esc(c.area)}</title></g>`).join('');
+ $('mapSelection').textContent=`${arr.length} plotted customers. Coordinate positions are relative and not a substitute for a road map.`
+}
+
+function saveProduct(){if(!$('pSku').value.trim()||!$('pName').value.trim())return toastMsg('SKU and name required');db.products.push({id:uid(),sku:$('pSku').value.trim(),name:$('pName').value.trim(),category:$('pCat').value,unit:$('pUnit').value.trim(),cost:num($('pCost').value),price:num($('pPrice').value),stock:num($('pStock').value),status:$('pStatus').value});['pSku','pName','pUnit','pCost','pPrice'].forEach(id=>$(id).value='');$('pStock').value=0;save();toastMsg('Product saved')}
+function deleteProduct(id){if(confirm('Delete product?')){db.products=db.products.filter(x=>x.id!==id);save()}}
+
+function saveTarget(){if(!$('tMonth').value||!$('tExec').value)return toastMsg('Month and executive required');let x=db.targets.find(t=>t.month===$('tMonth').value&&t.executiveId===$('tExec').value),data={month:$('tMonth').value,executiveId:$('tExec').value,sales:num($('tSales').value),collection:num($('tCollection').value),visits:num($('tVisits').value),newAccounts:num($('tNew').value),verifiedPct:num($('tVerified').value)||90};if(x)Object.assign(x,data);else db.targets.push({id:uid(),...data});save();toastMsg('Target saved')}
+function actuals(execId,m){
+ let orders=db.orders.filter(o=>o.executiveId===execId&&o.ts.slice(0,7)===m),vis=db.visits.filter(v=>v.executiveId===execId&&v.ts.slice(0,7)===m),cols=db.collections.filter(c=>c.executiveId===execId&&c.date.slice(0,7)===m);
+ let ids=new Set(orders.map(o=>o.customerId)),verified=vis.length?Math.round(vis.filter(v=>v.verification==='Verified').length/vis.length*100):0;
+ return {sales:orders.reduce((a,o)=>a+o.total,0),collections:cols.reduce((a,c)=>a+c.amount,0),visits:vis.length,newAccounts:ids.size,verified}
+}
+
+function renderAll(){refreshSelects();renderHeader();renderHome();renderRoute();renderVisits();renderAttendance();renderSamples();renderExpenses();renderQuotes();renderOrders();renderCollections();renderReminders();renderCustomers();renderTerritory();renderProducts();renderTargets();renderManager();renderReports()}
+function renderHeader(){let e=currentExec();$('activeExec').value=currentExecId;$('activeExecName').textContent=e?.name||'—';$('activeTerritory').textContent=e?.territory||'—';$('avatar').textContent=(e?.name||'NA').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();let d=new Date(),tm=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});$('clock').textContent=tm;$('bigClock').textContent=tm;$('dateText').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});$('helloName').textContent=`Good morning, ${(e?.name||'').split(' ')[0]}`;$('heroTerritory').textContent=e?.territory||'—'}
+function renderHome(){
+ let att=attendanceRecord(),plans=db.plans.filter(p=>p.date===today()&&p.executiveId===currentExecId),vis=db.visits.filter(v=>v.ts.slice(0,10)===today()&&v.executiveId===currentExecId),orders=db.orders.filter(o=>o.ts.slice(0,10)===today()&&o.executiveId===currentExecId),cols=db.collections.filter(c=>c.date===today()&&c.executiveId===currentExecId),rep=repeatList().filter(x=>x.customer.executiveId===currentExecId&&['Overdue','Due Soon'].includes(x.status));
+ $('dayStatus').innerHTML=att?.start?`Started <b>${new Date(att.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b> at ${esc(att.startLocation||'location not captured')}${att.end?` · Ended <b>${new Date(att.end).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b>`:' · Active now'}`:'Day not started.';
+ $('hPlan').textContent=plans.length;$('hVerified').textContent=vis.filter(v=>v.verification==='Verified').length;$('hOrders').textContent=money(orders.reduce((a,o)=>a+o.total,0));$('hCollections').textContent=money(cols.reduce((a,c)=>a+c.amount,0));$('hRepeat').textContent=rep.length;
+ $('homeRoute').innerHTML=plans.length?plans.sort((a,b)=>(a.sequence||99)-(b.sequence||99)||String(a.time).localeCompare(String(b.time))).map(p=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid #e7edf0"><div><b>#${p.sequence||'—'} ${esc(p.time||'')} · ${esc(customerName(p.customerId))}</b><div class="mini">${esc(p.area)} · ${esc(p.reason||'Planned')}</div></div><div><span class="badge ${p.status==='Done'?'bgreen':'bblue'}">${p.status}</span> <button class="btn soft sm" onclick="openPlan('${p.id}')">Open</button></div></div>`).join(''):'<div class="empty">No route planned yet.</div>';
+ let m=monthNow(),a=actuals(currentExecId,m),t=db.targets.find(x=>x.month===m&&x.executiveId===currentExecId),target=t?.sales||1000000,pct=target?Math.round(a.sales/target*100):0;$('heroTarget').textContent=money(target);$('pulseSales').textContent=money(a.sales);$('pulsePct').textContent=pct+'%';$('pulseBar').style.width=Math.min(100,pct)+'%';$('pulseAR').textContent=money(db.orders.filter(o=>o.executiveId===currentExecId).reduce((s,o)=>s+orderOutstanding(o),0));$('pulsePipeline').textContent=money(db.quotes.filter(q=>q.executiveId===currentExecId&&q.status==='Open').reduce((s,q)=>s+q.total,0));$('pulseTime').textContent=att?.start?duration(att.start,att.end||now()):'—';
+ let actions=[];rep.slice(0,4).forEach(x=>actions.push({label:`${x.status}: ${x.customer.name}`,sub:`Expected ${x.expected}`,fn:`repeatPlan('${x.customer.id}')`,btn:'Plan'}));db.orders.filter(o=>o.executiveId===currentExecId&&orderStatus(o)==='Overdue').slice(0,3).forEach(o=>actions.push({label:`Collection overdue: ${customerName(o.customerId)}`,sub:`${money(orderOutstanding(o))} · due ${orderDueDate(o)}`,fn:`go('collections')`,btn:'Collect'}));db.visits.filter(v=>v.executiveId===currentExecId&&v.follow&&v.follow<=today()).slice(-3).forEach(v=>actions.push({label:`Follow-up: ${customerName(v.customerId)}`,sub:`${v.outcome} · ${v.follow}`,fn:`go('visit')`,btn:'Visit'}));$('actionQueue').innerHTML=actions.length?actions.slice(0,7).map(a=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid #e7edf0"><div><b>${esc(a.label)}</b><div class="mini">${esc(a.sub)}</div></div><button class="btn soft sm" onclick="${a.fn}">${a.btn}</button></div>`).join(''):'<div class="empty">No urgent actions.</div>';
+ let acts=[];if(att?.start)acts.push({ts:att.start,text:'Day started'});vis.forEach(v=>acts.push({ts:v.ts,text:`Visited ${customerName(v.customerId)} · ${v.verification}`}));orders.forEach(o=>acts.push({ts:o.ts,text:`Order ${money(o.total)} · ${customerName(o.customerId)}`}));cols.forEach(c=>acts.push({ts:c.date+'T18:00:00',text:`Collection ${money(c.amount)} · ${customerName(c.customerId)}`}));$('timeline').innerHTML=acts.sort((a,b)=>a.ts.localeCompare(b.ts)).map(x=>`<div class="item"><b>${new Date(x.ts).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</b><div>${esc(x.text)}</div></div>`).join('')||'<div class="empty">No activity yet.</div>'
+}
+function renderRoute(){let ex=$('rExec').value||currentExecId,plans=db.plans.filter(p=>p.date===today()&&p.executiveId===ex).sort((a,b)=>(a.sequence||99)-(b.sequence||99)||String(a.time).localeCompare(String(b.time)));$('routeTable').innerHTML=plans.map((p,i)=>`<tr><td>${p.sequence||i+1}</td><td>${esc(p.time||'')}</td><td><b>${esc(customerName(p.customerId))}</b></td><td>${esc(p.area)}</td><td>${esc(p.reason||'')}</td><td>${p.priority||'—'}</td><td><span class="badge ${p.status==='Done'?'bgreen':'bblue'}">${p.status}</span></td><td><button class="btn soft sm" onclick="openPlan('${p.id}')">Visit</button> <button class="btn secondary sm" onclick="deletePlan('${p.id}')">×</button></td></tr>`).join('');let geo=plans.filter(p=>{let c=db.customers.find(x=>x.id===p.customerId);return c&&c.lat!==''&&c.lng!==''}).length,done=plans.filter(p=>p.status==='Done').length;$('routeQuality').innerHTML=`<div class="metric"><span>Planned calls</span><b>${plans.length}</b></div><div class="metric"><span>Coordinate-enabled</span><b>${geo}/${plans.length}</b></div><div class="metric"><span>Completed</span><b>${done}</b></div><div class="metric"><span>New prospect calls</span><b>${plans.filter(p=>p.reason==='New Prospect').length}</b></div><div class="metric"><span>Repeat / follow-up calls</span><b>${plans.filter(p=>['Repeat Order','Follow-up'].includes(p.reason)).length}</b></div><div class="callout ${plans.length<6?'warn':''}" style="margin-top:8px">${plans.length>=8?'Route has good call density.':'Typical full field day target: 8–10 meaningful calls.'}</div>`}
+function renderVisits(){$('visitTable').innerHTML=db.visits.slice().reverse().slice(0,100).map(v=>`<tr><td>${new Date(v.ts).toLocaleString('en-IN')}</td><td><b>${esc(customerName(v.customerId))}</b></td><td>${esc(execName(v.executiveId))}</td><td>${esc(v.outcome)}</td><td>${v.distanceM==null?'—':v.distanceM+' m'}</td><td><div class="verification"><span class="dot ${v.verification==='Verified'?'ok':v.verification==='Outside'?'no':'na'}"></span>${esc(v.verification||'NA')}</div></td><td>${esc(v.location||'—')}</td></tr>`).join('')}
+function renderAttendance(){let a=attendanceRecord();$('attToday').innerHTML=a?`<div class="metric"><span>Start</span><b>${a.start?new Date(a.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'—'}</b></div><div class="mini">${esc(a.startLocation||'')}</div><div class="metric"><span>End</span><b>${a.end?new Date(a.end).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Active'}</b></div><div class="metric"><span>Field time</span><b>${duration(a.start,a.end||now())}</b></div>`:'<div class="empty">Not started today.</div>';let m=monthNow(),arr=db.attendance.filter(x=>x.date.slice(0,7)===m&&x.executiveId===currentExecId);$('attKPIs').innerHTML=`<div class="metric"><span>Days started</span><b>${arr.length}</b></div><div class="metric"><span>Completed days</span><b>${arr.filter(x=>x.end).length}</b></div><div class="metric"><span>Late starts ≥10:00</span><b>${arr.filter(x=>x.start&&new Date(x.start).getHours()>=10).length}</b></div>`;$('attendanceTable').innerHTML=db.attendance.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td>${x.date}</td><td>${esc(execName(x.executiveId))}</td><td>${x.start?new Date(x.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'—'}</td><td>${esc(x.startLocation||'—')}</td><td>${x.end?new Date(x.end).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'—'}</td><td>${esc(x.endLocation||'—')}</td><td>${x.start?duration(x.start,x.end||now()):'—'}</td><td><span class="badge ${x.end?'bgreen':'bamber'}">${x.end?'Completed':'Active'}</span></td></tr>`).join('')}
+function renderSamples(){let m=monthNow(),arr=db.samples.filter(s=>s.ts.slice(0,7)===m&&s.executiveId===currentExecId);$('sampleCount').textContent=arr.length;$('sampleCost').textContent=money(arr.reduce((a,s)=>a+s.cost,0));$('sampleConv').textContent=arr.length?Math.round(arr.filter(s=>s.status==='Converted').length/arr.length*100)+'%':'0%';$('sampleTable').innerHTML=db.samples.slice().reverse().map(s=>`<tr><td>${s.ts.slice(0,10)}</td><td>${esc(customerName(s.customerId))}</td><td>${esc(productName(s.productId))}</td><td>${s.qty}</td><td>${money(s.cost)}</td><td>${esc(s.follow||'—')}</td><td><span class="badge ${s.status==='Converted'?'bgreen':'bamber'}">${s.status}</span></td><td><button class="btn soft sm" onclick="toggleSample('${s.id}')">Toggle</button></td></tr>`).join('')}
+function renderExpenses(){let m=monthNow(),arr=db.expenses.filter(e=>e.date.slice(0,7)===m);$('expMonth').textContent=money(arr.filter(e=>e.executiveId===currentExecId).reduce((a,e)=>a+e.amount,0));$('expPending').textContent=money(arr.filter(e=>e.executiveId===currentExecId&&e.status==='Pending').reduce((a,e)=>a+e.amount,0));$('expApproved').textContent=money(arr.filter(e=>e.executiveId===currentExecId&&e.status==='Approved').reduce((a,e)=>a+e.amount,0));$('expenseTable').innerHTML=db.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(e=>`<tr><td>${e.date}</td><td>${esc(execName(e.executiveId))}</td><td>${esc(e.type)}</td><td>${esc(e.purpose)}</td><td>${esc(e.receipt||e.fileName||'—')}</td><td>${money(e.amount)}</td><td><span class="badge ${e.status==='Approved'?'bgreen':e.status==='Rejected'?'bred':'bamber'}">${e.status}</span></td><td><button class="btn soft sm" onclick="expenseAction('${e.id}','Approved')">Approve</button> <button class="btn secondary sm" onclick="expenseAction('${e.id}','Rejected')">Reject</button></td></tr>`).join('')}
+function renderQuotes(){let open=db.quotes.filter(q=>q.status==='Open'),won=db.quotes.filter(q=>q.status==='Won');$('qOpen').textContent=open.length;$('qPipeline').textContent=money(open.reduce((a,q)=>a+q.total,0));$('qWon').textContent=money(won.reduce((a,q)=>a+q.total,0));$('qWinRate').textContent=db.quotes.length?Math.round(won.length/db.quotes.length*100)+'%':'0%';$('quoteTable').innerHTML=db.quotes.slice().reverse().map(q=>`<tr><td><b>${esc(q.no)}</b></td><td>${q.ts.slice(0,10)}</td><td>${esc(customerName(q.customerId))}</td><td>${money(q.total)}</td><td><span class="badge ${q.status==='Won'?'bgreen':q.status==='Lost'?'bred':'bblue'}">${q.status}</span></td><td><button class="btn soft sm" onclick="previewQuote('${q.id}')">View</button> ${q.status==='Open'?`<button class="btn good sm" onclick="convertQuote('${q.id}')">Convert to Order</button>`:''} <button class="btn secondary sm" onclick="quoteStatus('${q.id}','Lost')">Lost</button></td></tr>`).join('')}
+function renderOrders(){let m=monthNow(),arr=db.orders.filter(o=>o.ts.slice(0,7)===m),val=arr.reduce((a,o)=>a+o.total,0),col=arr.reduce((a,o)=>a+orderCollected(o),0),out=db.orders.reduce((a,o)=>a+orderOutstanding(o),0);$('ordValue').textContent=money(val);$('ordCollected').textContent=money(col);$('ordOutstanding').textContent=money(out);$('ordOverdue').textContent=db.orders.filter(o=>orderStatus(o)==='Overdue').length;$('orderTable').innerHTML=db.orders.slice().reverse().map(o=>`<tr><td><b>${esc(o.no||'SO')}</b></td><td>${o.ts.slice(0,10)}</td><td>${esc(customerName(o.customerId))}</td><td>${money(o.total)}</td><td>${money(orderCollected(o))}</td><td><b>${money(orderOutstanding(o))}</b></td><td>${orderDueDate(o)||'—'}</td><td><span class="badge ${orderStatus(o)==='Paid'?'bgreen':orderStatus(o)==='Overdue'?'bred':'bamber'}">${orderStatus(o)}</span></td><td>${orderOutstanding(o)>0?`<button class="btn soft sm" onclick="$('colOrder').value='${o.id}';go('collections')">Collect</button>`:''}</td></tr>`).join('')}
+function renderCollections(){let m=monthNow(),arr=db.collections.filter(c=>c.date.slice(0,7)===m),ar=db.orders.reduce((a,o)=>a+orderOutstanding(o),0),over=db.orders.filter(o=>orderStatus(o)==='Overdue').reduce((a,o)=>a+orderOutstanding(o),0);$('colMonth').textContent=money(arr.reduce((a,c)=>a+c.amount,0));$('colAR').textContent=money(ar);$('colOverdue').textContent=money(over);$('collectionTable').innerHTML=db.collections.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(c=>{let o=db.orders.find(x=>x.id===c.orderId);return `<tr><td>${c.date}</td><td>${esc(customerName(c.customerId))}</td><td>${esc(o?.no||'—')}</td><td><b>${money(c.amount)}</b></td><td>${esc(c.mode)}</td><td>${esc(c.reference||'—')}</td><td>${esc(execName(c.executiveId))}</td></tr>`}).join('')}
+function renderReminders(){let arr=repeatList(),over=arr.filter(x=>x.status==='Overdue'),soon=arr.filter(x=>x.status==='Due Soon');$('repOverdue').textContent=over.length;$('repSoon').textContent=soon.length;$('repFuture').textContent=arr.filter(x=>x.status==='Upcoming').length;$('repPotential').textContent=money([...over,...soon].reduce((a,x)=>a+x.last.total,0));$('repActive').textContent=db.customers.filter(c=>c.status==='Active Customer').length;$('reminderTable').innerHTML=arr.map(x=>`<tr><td><b>${esc(x.customer.name)}</b><div class="mini">${esc(x.customer.area)}</div></td><td>${x.lastDate}</td><td>${x.customer.reorderDays||30} days</td><td>${x.expected}</td><td><span class="badge ${x.status==='Overdue'?'bred':x.status==='Due Soon'?'bamber':'bgreen'}">${x.status}</span></td><td>${money(x.last.total)}</td><td>${esc(execName(x.customer.executiveId))}</td><td><button class="btn soft sm" onclick="repeatPlan('${x.customer.id}')">Plan Visit</button></td></tr>`).join('')}
+function renderCustomers(){let q=$('custSearch').value.toLowerCase(),f=$('custFilter').value,arr=db.customers.filter(c=>(!q||[c.name,c.area,c.phone,c.contact].join(' ').toLowerCase().includes(q))&&(!f||c.status===f)).sort((a,b)=>b.score-a.score);$('custTotal').textContent=db.customers.length;$('custActive').textContent=db.customers.filter(c=>c.status==='Active Customer').length;$('custGeo').textContent=db.customers.filter(c=>c.lat!==''&&c.lng!=='').length;$('custUnallocated').textContent=db.customers.filter(c=>!c.executiveId).length;$('custPotentialTotal').textContent=money(db.customers.reduce((a,c)=>a+c.potential,0));$('customerTable').innerHTML=arr.map(c=>`<tr><td><b>${esc(c.name)}</b><div class="mini">${esc(c.source||'')}</div></td><td>${esc(c.type)}<div class="mini">${esc(c.area)}</div></td><td>${money(c.potential)}</td><td><span class="badge ${c.score>=80?'bgreen':c.score>=60?'bblue':'bgray'}">${c.score}</span></td><td><span class="badge ${c.status==='Active Customer'?'bgreen':c.status==='Qualified'?'bblue':c.status==='Trial'?'bpurple':'bgray'}">${esc(c.status)}</span></td><td>${c.lat!==''&&c.lng!==''?`${num(c.lat).toFixed(4)}, ${num(c.lng).toFixed(4)} <button class="btn soft sm" onclick="openMap(${num(c.lat)},${num(c.lng)})">Map</button>`:'—'}</td><td>${esc(execName(c.executiveId))}</td><td><button class="btn soft sm" onclick="editCustomer('${c.id}')">Edit</button> <button class="btn secondary sm" onclick="deleteCustomer('${c.id}')">×</button></td></tr>`).join('')}
+function renderTerritory(){$('allocationLoad').innerHTML=db.executives.map(e=>`<div class="metric"><span>${esc(e.name)}</span><b>${db.customers.filter(c=>c.executiveId===e.id).length} · ${money(db.customers.filter(c=>c.executiveId===e.id).reduce((a,c)=>a+c.potential,0))}</b></div>`).join('')+`<div class="metric"><span>Unassigned</span><b>${db.customers.filter(c=>!c.executiveId).length}</b></div>`;$('allocationTable').innerHTML=db.customers.slice().sort((a,b)=>b.score-a.score).map(c=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.area)}</td><td>${c.score}</td><td>${esc(c.status)}</td><td>${esc(execName(c.executiveId))}</td><td><select onchange="reassign('${c.id}',this.value)">${execOptions().replace(`value="${c.executiveId}"`,`value="${c.executiveId}" selected`)}</select></td></tr>`).join('');$('priorityProspects').innerHTML=db.customers.filter(c=>c.status!=='Inactive').sort((a,b)=>routePriority(b)-routePriority(a)).slice(0,8).map(c=>`<div class="row between" style="padding:8px 0;border-bottom:1px solid #e7edf0"><div><b>${esc(c.name)}</b><div class="mini">${esc(c.area)} · ${esc(candidateReason(c))}</div></div><div><span class="badge bblue">${Math.round(routePriority(c))}</span> <button class="btn soft sm" onclick="editCustomer('${c.id}')">Open</button></div></div>`).join('');renderTerritoryMap()}
+function renderProducts(){let q=$('prodSearch').value.toLowerCase(),arr=db.products.filter(p=>!q||[p.sku,p.name,p.category].join(' ').toLowerCase().includes(q)),margins=db.products.filter(p=>p.price>0).map(p=>(p.price-p.cost)/p.price*100);$('prodActive').textContent=db.products.filter(p=>p.status==='Active').length;$('prodGM').textContent=(margins.length?Math.round(margins.reduce((a,x)=>a+x,0)/margins.length):0)+'%';$('prodValue').textContent=money(db.products.reduce((a,p)=>a+p.cost*p.stock,0));$('productTable').innerHTML=arr.map(p=>`<tr><td><b>${esc(p.sku)}</b></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${money(p.cost)}</td><td>${money(p.price)}</td><td>${p.price?Math.round((p.price-p.cost)/p.price*100):0}%</td><td>${p.stock}</td><td><span class="badge ${p.status==='Active'?'bgreen':'bgray'}">${p.status}</span></td><td><button class="btn secondary sm" onclick="deleteProduct('${p.id}')">Delete</button></td></tr>`).join('')}
+function renderTargets(){let m=monthNow();$('targetCards').innerHTML=db.executives.map(e=>{let a=actuals(e.id,m),t=db.targets.find(x=>x.month===m&&x.executiveId===e.id),target=t?.sales||1000000,pct=Math.round(a.sales/target*100);return `<div class="card kpi" style="--c:#2877a8"><div class="klabel">${esc(e.name)}</div><div class="kvalue">${pct}%</div><div class="khint">${money(a.sales)} / ${money(target)}</div></div>`}).join('');$('targetTable').innerHTML=db.targets.slice().sort((a,b)=>b.month.localeCompare(a.month)).map(t=>{let a=actuals(t.executiveId,t.month),sp=t.sales?Math.round(a.sales/t.sales*100):0,cp=t.collection?Math.round(a.collections/t.collection*100):0;return `<tr><td>${t.month}</td><td><b>${esc(execName(t.executiveId))}</b></td><td>${money(a.sales)} / ${money(t.sales)} <b>${sp}%</b></td><td>${money(a.collections)} / ${money(t.collection)} <b>${cp}%</b></td><td>${a.visits}/${t.visits}</td><td>${a.newAccounts}/${t.newAccounts}</td><td>${a.verified}% / ${t.verifiedPct}%</td></tr>`}).join('')}
+function renderManager(){let m=monthNow(),orders=db.orders.filter(o=>o.ts.slice(0,7)===m),cols=db.collections.filter(c=>c.date.slice(0,7)===m);$('mSales').textContent=money(orders.reduce((a,o)=>a+o.total,0));$('mCollections').textContent=money(cols.reduce((a,c)=>a+c.amount,0));$('mAR').textContent=money(db.orders.reduce((a,o)=>a+orderOutstanding(o),0));$('mRepeat').textContent=repeatList().filter(x=>['Overdue','Due Soon'].includes(x.status)).length;$('mClaims').textContent=money(db.expenses.filter(e=>e.status==='Pending').reduce((a,e)=>a+e.amount,0));
+ $('execPerformance').innerHTML=db.executives.map(e=>{let a=actuals(e.id,m),t=db.targets.find(x=>x.month===m&&x.executiveId===e.id),tar=t?.sales||1000000,p=Math.min(100,Math.round(a.sales/tar*100));return `<div style="margin-bottom:12px"><div class="metric"><span><b>${esc(e.name)}</b><br><span class="mini">${esc(e.territory)}</span></span><b>${money(a.sales)} · ${p}%</b></div><div class="bar"><i style="width:${p}%"></i></div><div class="mini" style="margin-top:4px">${a.visits} visits · ${a.verified}% verified · ${money(a.collections)} collected</div></div>`}).join('');
+ let ex=[];if(db.customers.some(c=>!c.executiveId))ex.push(`${db.customers.filter(c=>!c.executiveId).length} unallocated prospects`);if(db.expenses.some(e=>e.status==='Pending'))ex.push(`${db.expenses.filter(e=>e.status==='Pending').length} expense claims pending`);if(db.orders.some(o=>orderStatus(o)==='Overdue'))ex.push(`${db.orders.filter(o=>orderStatus(o)==='Overdue').length} overdue receivables`);if(repeatList().some(x=>x.status==='Overdue'))ex.push(`${repeatList().filter(x=>x.status==='Overdue').length} repeat orders overdue`);let monthVisits=db.visits.filter(v=>v.ts.slice(0,7)===m),ver=monthVisits.length?Math.round(monthVisits.filter(v=>v.verification==='Verified').length/monthVisits.length*100):0;if(monthVisits.length&&ver<75)ex.push(`GPS-verified visits only ${ver}%`);$('managerExceptions').innerHTML=(ex.length?ex:['No critical exceptions']).map(x=>`<div class="callout ${x==='No critical exceptions'?'':'warn'}" style="margin-bottom:7px">${esc(x)}</div>`).join('');
+ $('verificationSummary').innerHTML=`<div class="metric"><span>Visits this month</span><b>${monthVisits.length}</b></div><div class="metric"><span>Verified</span><b>${monthVisits.filter(v=>v.verification==='Verified').length}</b></div><div class="metric"><span>Outside radius</span><b>${monthVisits.filter(v=>v.verification==='Outside').length}</b></div><div class="metric"><span>Not verifiable</span><b>${monthVisits.filter(v=>!v.verification||v.verification==='NA').length}</b></div><div class="metric"><span>Verification rate</span><b>${ver}%</b></div>`;
+ $('managerAttendance').innerHTML=db.executives.map(e=>{let a=attendanceRecord(today(),e.id);return `<div class="metric"><span>${esc(e.name)}</span><b>${a?.start?(a.end?'Completed':'Active '+new Date(a.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})):'Not started'}</b></div>`}).join('');
+ let cm={};orders.forEach(o=>cm[o.customerId]=(cm[o.customerId]||0)+o.total);let top=Object.entries(cm).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=top[0]?.[1]||1;$('topCustomers').innerHTML=top.length?top.map(([id,v])=>`<div class="statline"><span>${esc(customerName(id))}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><b>${money(v)}</b></div>`).join(''):'<div class="empty">No order data.</div>';
+ let buckets={Current:0,'1–7 days overdue':0,'8–30 days overdue':0,'31+ days overdue':0};db.orders.forEach(o=>{let out=orderOutstanding(o);if(!out)return;let due=orderDueDate(o),d=due?diffDays(today(),due):0;if(d<=0)buckets.Current+=out;else if(d<=7)buckets['1–7 days overdue']+=out;else if(d<=30)buckets['8–30 days overdue']+=out;else buckets['31+ days overdue']+=out});$('aging').innerHTML=Object.entries(buckets).map(([k,v])=>`<div class="metric"><span>${k}</span><b>${money(v)}</b></div>`).join('')
+}
+function renderReports(){$('dataHealth').innerHTML=`<div class="grid cols3"><div><b>${db.customers.length}</b><div class="mini">Directory records</div></div><div><b>${db.customers.filter(c=>c.lat!==''&&c.lng!=='').length}</b><div class="mini">With coordinates</div></div><div><b>${db.visits.length}</b><div class="mini">Visits</div></div><div><b>${db.orders.length}</b><div class="mini">Orders</div></div><div><b>${db.collections.length}</b><div class="mini">Collections</div></div><div><b>${db.attendance.length}</b><div class="mini">Attendance records</div></div></div><div class="callout warn" style="margin-top:10px">Standalone mode stores data only in this browser profile. Use Backup JSON regularly. Data does not synchronize between executives' phones and the manager desktop until a shared backend is introduced.</div>`}
+
+function seedData(){
+ if(!db.customers.length)[
+  ['Royal Biryani House','Restaurant','Kalyan West','9876543210','Imran Shaikh',45000,'Google Maps','Qualified',82,19.2402,73.1305,21,'Station Road, Kalyan','e1'],
+  ['Cafe Aroma','Café','Dombivli East','9822012345','Neha Shah',28000,'Google Maps','Prospect',70,19.2183,73.0868,25,'Phadke Road, Dombivli','e1'],
+  ['Shree Caterers','Caterer','Ulhasnagar','9811112233','Mahesh Patil',90000,'Referral','Qualified',91,19.2215,73.1645,14,'Camp 3, Ulhasnagar','e2'],
+  ['Urban Bites','Cloud Kitchen','Ambernath','9898981212','Karan Mehta',38000,'Swiggy','Trial',78,19.1825,73.1926,21,'Ambernath East','e2'],
+  ['Bake House','Bakery / Sweet Shop','Badlapur','9766001122','Pooja Jain',32000,'Zomato','Prospect',73,19.1668,73.2369,30,'Badlapur West','e2']
+ ].forEach(a=>db.customers.push({id:uid(),created:now(),name:a[0],type:a[1],area:a[2],phone:a[3],contact:a[4],potential:a[5],source:a[6],status:a[7],score:a[8],lat:a[9],lng:a[10],reorderDays:a[11],radiusM:250,address:a[12],executiveId:a[13]}));
+ if(!db.products.length)[['FP-750','Kraft Food Box 750ml','Food Packaging','carton',920,1180,20],['TN-2P','2-Ply Restaurant Napkin','Tissue & Hygiene','carton',680,870,30],['AL-450','Aluminium Container 450ml','Foil & Wrap','carton',1040,1280,18],['WR-001','Greaseproof Food Wrap','Food Packaging','ream',540,720,22],['CL-DG5','Kitchen Degreaser 5L','Cleaning','can',390,590,14]].forEach(a=>db.products.push({id:uid(),sku:a[0],name:a[1],category:a[2],unit:a[3],cost:a[4],price:a[5],stock:a[6],status:'Active'}));
+ if(!db.targets.length){db.executives.forEach(e=>db.targets.push({id:uid(),month:monthNow(),executiveId:e.id,sales:1000000,collection:800000,visits:180,newAccounts:8,verifiedPct:90}))}
+ save()
+}
+function csvDownload(name,headers,rows){let data=[headers,...rows].map(r=>r.map(x=>`"${String(x??'').replaceAll('"','""')}"`).join(',')).join('\n');download(name,data,'text/csv')}
+function exportCustomers(){csvDownload('restaurant-directory.csv',['name','type','area','phone','contact','potential','source','status','score','address','executive','latitude','longitude','reorder_days','radius_m'],db.customers.map(c=>[c.name,c.type,c.area,c.phone,c.contact,c.potential,c.source,c.status,c.score,c.address,execName(c.executiveId),c.lat,c.lng,c.reorderDays,c.radiusM]))}
+function exportVisits(){csvDownload('verified-visits.csv',['datetime','customer','executive','type','outcome','potential','followup','location','latitude','longitude','distance_m','verification'],db.visits.map(v=>[v.ts,customerName(v.customerId),execName(v.executiveId),v.type,v.outcome,v.potential,v.follow,v.location,v.gps?.lat||'',v.gps?.lng||'',v.distanceM??'',v.verification||'NA']))}
+function exportOrders(){csvDownload('orders-receivables.csv',['order','date','customer','executive','value','collected','outstanding','due','status'],db.orders.map(o=>[o.no,o.ts.slice(0,10),customerName(o.customerId),execName(o.executiveId),o.total,orderCollected(o),orderOutstanding(o),orderDueDate(o),orderStatus(o)]))}
+function backupJSON(){download('nexahoreca-complete-backup.json',JSON.stringify(db,null,2),'application/json')}
+function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),300)}
+function resetAll(){if(confirm('Delete ALL locally stored CRM data?')){db=defaultDB();localStorage.removeItem(KEY);location.reload()}}
+
+$('eDate').value=today();$('colDate').value=today();$('tMonth').value=monthNow();
+if(!db.customers.length&&!db.products.length)seedData();else{addOrderRow();addQuoteRow();renderAll()}
+if(!$('orderItems').children.length)addOrderRow();if(!$('quoteItems').children.length)addQuoteRow();renderAll();
+setInterval(()=>renderHeader(),30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "nexahoreca",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @nexahoreca/web",
+    "dev:mobile": "npm run start --workspace @nexahoreca/mobile",
+    "build:web": "npm run build --workspace @nexahoreca/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "generate:api": "openapi-typescript packages/api-client/openapi.json -o packages/api-client/src/schema.d.ts",
+    "test:shared": "tsx --test packages/shared/tests/*.test.ts packages/api-client/tests/*.test.ts",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "openapi-typescript": "^7.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3"
+  }
+}

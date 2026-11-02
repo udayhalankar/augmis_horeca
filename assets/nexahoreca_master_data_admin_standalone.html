@@ -1,0 +1,175 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NexaHORECA Master Data / Admin</title><style>
+:root{
+ --navy:#0f3f67;--navy2:#17638d;--teal:#138a92;--cyan:#30b9ad;--blue:#2d7fd1;
+ --green:#2e9962;--amber:#eaa22d;--red:#db5959;--purple:#7358bb;
+ --ink:#183246;--muted:#6d7f8b;--bg:#edf4f7;--paper:#fff;--line:#d7e3e9;--soft:#f7fafc;
+ --shadow:0 10px 28px rgba(13,55,86,.08);--r:15px
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI",Inter,Arial,sans-serif;background:linear-gradient(180deg,#f7fafc,#edf4f7);color:var(--ink)}
+body{padding:12px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#c5d5df;border-radius:999px}
+.app{max-width:1650px;margin:auto}
+.topbar{position:sticky;top:12px;z-index:50;min-height:70px;border-radius:18px;background:linear-gradient(90deg,#0f466f,#176b92 62%,#118087);color:#fff;display:flex;align-items:center;gap:13px;padding:10px 17px;box-shadow:0 12px 30px rgba(14,52,78,.18)}
+.logo{width:43px;height:43px;border-radius:13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;font-weight:900}
+.brand b{font-size:16px}.brand small{display:block;color:#d4e8ee;font-size:10px;margin-top:2px}
+.spacer{flex:1}
+.rolebox{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.17);padding:7px 10px;border-radius:11px}
+.rolebox span{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#d2e5ec;font-weight:800}
+.rolebox select{border:0;background:transparent;color:#fff;outline:none;font-weight:800;font-size:11px}
+.rolebox option{color:var(--ink)}
+.shell{display:grid;grid-template-columns:245px minmax(0,1fr);gap:12px;margin-top:12px}
+.sidebar{position:sticky;top:94px;height:calc(100vh - 106px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow)}
+.role-card{border:1px solid var(--line);background:linear-gradient(180deg,#f9fcfd,#f3f8fa);border-radius:12px;padding:12px;margin-bottom:10px}
+.role-card .eyebrow{font-size:8px;text-transform:uppercase;letter-spacing:.13em;color:#7d8e99;font-weight:900}
+.role-card .role-name{font-size:14px;font-weight:900;color:#17476a;margin-top:3px}
+.role-card .role-desc{font-size:9px;color:var(--muted);line-height:1.45;margin-top:4px}
+.navgroup{font-size:8px;text-transform:uppercase;letter-spacing:.15em;color:#96a6b1;font-weight:900;padding:11px 10px 5px}
+.nav{width:100%;border:0;background:transparent;text-align:left;color:#465d6b;padding:10px;border-radius:10px;display:flex;align-items:center;gap:9px;font-weight:650;font-size:11px;margin:2px 0}
+.nav:hover{background:#f2f7fa}.nav.active{background:linear-gradient(90deg,#eaf5f9,#f9fcfd);color:#164f76;box-shadow:inset 3px 0 0 var(--teal)}
+.ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#f1f7f9;border:1px solid #e0ebf0;color:#216689}
+.count{margin-left:auto;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#edf1f3;color:#61717c;display:grid;place-items:center;font-size:8px;font-weight:900}
+main{min-width:0;padding-bottom:50px}
+.page{display:none}.page.active{display:block}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pagehead h1{font-size:24px;margin:3px 0 0;letter-spacing:-.03em;color:#153f60}
+.pagehead p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.eyebrow{font-size:9px;text-transform:uppercase;letter-spacing:.14em;font-weight:900;color:#27888f}
+.hero{display:grid;grid-template-columns:1.35fr .65fr;gap:12px;margin-bottom:12px}
+.hero-main{position:relative;overflow:hidden;border-radius:18px;padding:22px;color:#fff;background:radial-gradient(circle at 90% 14%,rgba(57,220,199,.19),transparent 17%),linear-gradient(100deg,#104d79,#176c94 64%,#118089);box-shadow:var(--shadow)}
+.hero-main:after{content:"";position:absolute;right:-80px;bottom:-120px;width:300px;height:300px;border-radius:50%;border:1px solid rgba(255,255,255,.12)}
+.hero-main h1{margin:5px 0 7px;font-size:29px;letter-spacing:-.035em}
+.hero-main p{max-width:780px;margin:0;color:#d7ebf1;font-size:12px;line-height:1.5}
+.hero-side{display:grid;grid-template-rows:1fr 1fr;gap:10px}
+.hero-side .tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow)}
+.tile b{display:block;color:#17496a;font-size:13px}.tile span{display:block;font-size:9px;color:var(--muted);line-height:1.45;margin-top:4px}
+.grid{display:grid;gap:11px}.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.cols2{grid-template-columns:1.2fr .8fr}.cols3{grid-template-columns:repeat(3,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 5px 18px rgba(13,55,86,.045)}
+.card h2{font-size:15px;margin:0 0 11px;color:#17496a;display:flex;align-items:center;gap:8px}
+.card h2:before{content:"";width:10px;height:10px;border-radius:4px;background:linear-gradient(180deg,#35c0af,#198e96);box-shadow:0 0 0 4px #edf8f9}
+.kpi{position:relative;overflow:hidden;padding:16px 14px 15px 70px;min-height:98px;border-top:4px solid var(--c,var(--blue))}
+.kpi:before{content:attr(data-icon);position:absolute;left:14px;top:15px;width:42px;height:42px;border-radius:13px;background:#f2f8fa;border:1px solid #dfebf0;display:grid;place-items:center;color:var(--c,var(--blue));font-weight:900;font-size:17px}
+.klabel{font-size:9px;text-transform:uppercase;letter-spacing:.09em;color:#718592;font-weight:900}
+.kvalue{font-size:25px;font-weight:900;color:#153f60;margin-top:7px}
+.khint{font-size:9px;color:#8d9aa3;margin-top:3px}
+.btn{border:1px solid transparent;border-radius:9px;padding:9px 12px;font-weight:750;font-size:10px;background:linear-gradient(180deg,#2d82c8,#216fae);color:#fff}
+.btn.secondary{background:#fff;color:#174d73;border-color:#cfdee6}.btn.soft{background:#eef6f9;color:#185779;border-color:#d8e7ed}.btn.good{background:linear-gradient(180deg,#37ae6e,#2b925d)}.btn.warn{background:linear-gradient(180deg,#efad38,#d89224)}.btn.danger{background:linear-gradient(180deg,#e66969,#cf5151)}.btn.sm{padding:6px 8px;font-size:9px}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.metric{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:11px}
+.bar{height:8px;background:#e9eff2;border-radius:999px;overflow:hidden}.bar i{height:100%;display:block;background:linear-gradient(90deg,#2c82cb,#29b7ad);border-radius:999px}
+.callout{padding:10px 12px;border-radius:10px;background:#eff8fb;border:1px solid #d4e7ee;border-left:4px solid #28a8a4;color:#415d6e;font-size:10px}
+.callout.warn{background:#fff8eb;border-color:#eed8aa;border-left-color:var(--amber)}.callout.bad{background:#fff2f2;border-color:#efd0d0;border-left-color:var(--red)}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.toolbar input,.toolbar select{border:1px solid #cedce4;border-radius:9px;padding:8px 9px;background:#fff;color:var(--ink)}.grow{flex:1;min-width:180px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;min-width:760px;border-collapse:collapse}th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #e8eef2;vertical-align:top}th{position:sticky;top:0;background:linear-gradient(180deg,#15588a,#104b79);color:#fff;font-size:8px;text-transform:uppercase;letter-spacing:.08em;z-index:1}td{font-size:10px;background:#fff}tbody tr:hover td{background:#f9fbfc}
+.chip{display:inline-block;border-radius:999px;padding:4px 7px;font-size:8px;font-weight:850}.blue{background:#e6f2fa;color:#23698f}.green{background:#e6f5ed;color:#26734f}.amber{background:#fff1d9;color:#956114}.red{background:#fdeaea;color:#a23e3e}.gray{background:#edf1f3;color:#61717c}.purple{background:#eeeaf9;color:#624b96}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.full{grid-column:1/-1}
+label{display:block;font-size:9px;font-weight:850;color:#5c7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+input,select,textarea{width:100%;border:1px solid #cedce4;border-radius:9px;padding:9px 10px;background:#fff;outline:none;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:#6ca9c3;box-shadow:0 0 0 3px rgba(50,137,175,.11)}
+textarea{min-height:76px;resize:vertical}
+.empty{padding:25px;text-align:center;border:1px dashed #d2dee5;border-radius:10px;background:#fafcfd;color:#94a0a8;font-size:10px}
+.stepper{display:flex;align-items:center;gap:5px;overflow:auto;padding:3px 0 8px}.step{white-space:nowrap;padding:6px 9px;border-radius:999px;background:#edf2f5;color:#6b7b86;font-size:8px;font-weight:850}.step.done{background:#e5f5ec;color:#25734e}.step.current{background:#e7f2fb;color:#216991;border:1px solid #bfd9e7}
+.modal{display:none;position:fixed;inset:0;background:rgba(7,26,39,.48);z-index:90;align-items:center;justify-content:center;padding:14px}.modal.show{display:flex}
+.modalcard{background:#fff;border:1px solid var(--line);border-radius:16px;width:100%;max-width:900px;max-height:90vh;overflow:auto;padding:16px;box-shadow:0 24px 65px rgba(8,30,46,.28)}
+.modalhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.modalhead h2{margin:0;font-size:16px;color:#164869}.close{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:32px;color:#5d727f}
+.toast{position:fixed;right:18px;bottom:18px;background:#12384f;color:#fff;padding:10px 13px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.18s;z-index:120;font-size:10px}.toast.show{opacity:1;transform:none}
+.mobilebar{display:none}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){
+ body{padding:8px 8px 76px}.topbar{top:8px;height:auto;min-height:62px;flex-wrap:wrap;padding:10px}.brand small{display:none}.rolebox{margin-left:auto}
+ .shell{grid-template-columns:1fr}.sidebar{display:none}.hero,.cols2,.cols3{grid-template-columns:1fr}.hero-side{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+ .kpis{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.pagehead{align-items:flex-start;flex-direction:column}
+ .mobilebar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:8px;right:8px;bottom:8px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);z-index:70;overflow:hidden}
+ .mobilebar button{border:0;background:#fff;padding:8px 2px;color:#6d7c86;font-size:8px}.mobilebar button.active{background:#eef7fa;color:#154e73;font-weight:900}.mobilebar span{display:block;font-size:16px;margin-bottom:1px}
+}
+@media(max-width:560px){.kpis,.hero-side{grid-template-columns:1fr}.hero-main h1{font-size:24px}.kpi{min-height:88px}.rolebox span{display:none}}
+</style></head>
+<body><div class="app"><header class="topbar"><div class="logo">MD</div><div class="brand"><b>NexaHORECA Master Data / Admin</b><small>Shared Masters · Roles · Tax · Locations · Sequences · Audit</small></div><div class="spacer"></div><div class="rolebox"><span>Current View</span><select id="roleSelect"></select></div></header>
+<div class="shell"><aside class="sidebar"><div class="role-card"><div class="eyebrow">Role-based prototype</div><div class="role-name" id="roleName"></div><div class="role-desc" id="roleDesc"></div></div><div id="navContainer"></div></aside><main><section class="page active" id="dashboard"></section><section class="page" id="products"></section><section class="page" id="customers"></section><section class="page" id="suppliers"></section><section class="page" id="warehouse"></section><section class="page" id="commercial"></section><section class="page" id="logistics"></section><section class="page" id="security"></section><section class="page" id="sequences"></section><section class="page" id="audit"></section></main></div></div>
+<nav class="mobilebar" id="mobilebar"></nav>
+<div class="modal" id="modal"><div class="modalcard"><div class="modalhead"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()">×</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const num=v=>Number(v||0), today=()=>new Date().toISOString().slice(0,10), now=()=>new Date().toISOString();
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(num(n));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+function toastMsg(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800)}
+function chip(s){const t=String(s||'');let c=/Delivered|Paid|Approved|Completed|Closed|Ready|Active|Matched|Resolved|Posted|Onboarded/i.test(t)?'green':/Transit|Open|Submitted|Allocated|Dispatched|In Progress|Pending Review/i.test(t)?'blue':/Pending|Due|Hold|Draft|Waiting|Partially/i.test(t)?'amber':/Failed|Overdue|Rejected|Blocked|Mismatch|Critical/i.test(t)?'red':'gray';return `<span class="chip ${c}">${esc(t)}</span>`}
+function kpi(icon,label,val,hint,c='#2d7fd1'){return `<div class="card kpi" data-icon="${icon}" style="--c:${c}"><div class="klabel">${label}</div><div class="kvalue">${val}</div><div class="khint">${hint}</div></div>`}
+function head(title,sub,actions=''){return `<div class="pagehead"><div><div class="eyebrow">${esc(role)} VIEW</div><h1>${title}</h1><p>${sub}</p></div><div class="row">${actions}</div></div>`}
+function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
+function closeModal(){$('modal').classList.remove('show')}
+function dl(name,text,type='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+
+const STORAGE_KEY='nexahoreca_master_admin_v1';
+const roles={
+'System Admin':{desc:'Control common master data, numbering, security roles and audit settings.',nav:[['dashboard','▦','Admin Dashboard'],['products','◇','Product Master'],['customers','◉','Customer Master'],['suppliers','▣','Supplier Master'],['warehouse','□','Warehouse / Bins'],['commercial','₹','Commercial Masters'],['logistics','↝','Logistics Masters'],['security','⚙','Roles / Permissions'],['sequences','#','Sequences'],['audit','◩','Audit']]},
+'Product Admin':{desc:'Product, category, UOM, HSN/GST and catalogue publication.',nav:[['dashboard','▦','Product Dashboard'],['products','◇','Product Master'],['commercial','₹','Tax / UOM'],['audit','◩','Audit']]},
+'Customer Admin':{desc:'Customer master, territory, credit defaults and account classification.',nav:[['dashboard','▦','Customer Dashboard'],['customers','◉','Customer Master'],['commercial','₹','Price Lists / Terms'],['audit','◩','Audit']]},
+'Supplier Admin':{desc:'Supplier records, categories, default commercial terms and onboarding status.',nav:[['dashboard','▦','Supplier Dashboard'],['suppliers','▣','Supplier Master'],['commercial','₹','Payment Terms'],['audit','◩','Audit']]},
+'Operations Admin':{desc:'Warehouse, bins, UOM and inventory-related master configuration.',nav:[['dashboard','▦','Operations Admin'],['warehouse','□','Warehouse / Bins'],['products','◇','Products'],['logistics','↝','Vehicle / Driver'],['audit','◩','Audit']]},
+'Security Admin':{desc:'Roles, permissions, application access and audit trail.',nav:[['dashboard','▦','Security Dashboard'],['security','⚙','Roles / Permissions'],['sequences','#','Sequences'],['audit','◩','Audit']]}};
+let role=localStorage.getItem(STORAGE_KEY+'_role')||'System Admin';
+let page='dashboard';
+function buildNav(){const meta=roles[role];$('roleName').textContent=role;$('roleDesc').textContent=meta.desc;$('roleSelect').innerHTML=Object.keys(roles).map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('');$('roleSelect').onchange=e=>{role=e.target.value;localStorage.setItem(STORAGE_KEY+'_role',role);page='dashboard';renderAll()};$('navContainer').innerHTML=meta.nav.map((n,i)=>`${i===0?'':' '}<button class="nav ${page===n[0]?'active':''}" onclick="go('${n[0]}')"><span class="ico">${n[1]}</span>${n[2]}</button>`).join('');$('mobilebar').innerHTML=meta.nav.slice(0,5).map(n=>`<button class="${page===n[0]?'active':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')}
+function go(id){page=id;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
+function renderAll(){buildNav();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));renderPage()}
+
+const DEFAULT={
+ products:[
+  {id:'P1',sku:'FP-750',name:'Kraft Food Box 750ml',category:'Food Packaging',uom:'carton',hsn:'4819',gst:18,status:'Active',web:'Published'},
+  {id:'P2',sku:'TN-2P',name:'2-Ply Restaurant Napkin',category:'Tissue & Hygiene',uom:'carton',hsn:'4818',gst:18,status:'Active',web:'Published'}
+ ],
+ customers:[
+  {id:'C1',code:'CUST-001',name:'Royal Biryani House',type:'Restaurant',territory:'Kalyan',gstin:'27ABCDE1111F1Z1',creditLimit:100000,terms:'15 Days',class:'A',status:'Active'},
+  {id:'C2',code:'CUST-002',name:'Cafe Aroma',type:'Café',territory:'Dombivli',gstin:'27ABCDE2222F1Z2',creditLimit:75000,terms:'7 Days',class:'B',status:'Active'}
+ ],
+ suppliers:[
+  {id:'S1',code:'SUP-001',name:'ABC Packaging Pvt Ltd',category:'Food Packaging',gstin:'27ABCDE1234F1Z5',terms:'30 Days',lead:4,status:'Approved'},
+  {id:'S2',code:'SUP-002',name:'Western Disposables',category:'Foil & Wrap',gstin:'27ABCDE2234F1Z5',terms:'15 Days',lead:2,status:'Approved'}
+ ],
+ warehouses:[{id:'WH1',code:'WH-TIT',name:'Titwala Warehouse',city:'Titwala',status:'Active'}],
+ bins:[{id:'B1',warehouseId:'WH1',code:'A-01-01',zone:'A',type:'Rack',status:'Active'},{id:'B2',warehouseId:'WH1',code:'B-01-01',zone:'B',type:'Rack',status:'Active'}],
+ paymentTerms:['Advance','COD','7 Days','15 Days','30 Days'],
+ uoms:['piece','box','carton','bundle','can','roll','ream'],
+ priceLists:[{id:'PL1',name:'Standard HORECA',status:'Active'},{id:'PL2',name:'Key Accounts',status:'Active'}],
+ vehicles:[{id:'V1',reg:'MH-05-XY-1234',type:'Tata Ace',capacity:1200,status:'Active'}],
+ drivers:[{id:'D1',code:'DRV-001',name:'Rajesh',mobile:'98XXXXXX01',status:'Active'}],
+ roles:[
+  {id:'R1',name:'Sales Executive',apps:'CRM',level:'Operational'},
+  {id:'R2',name:'Buyer',apps:'SRM',level:'Operational'},
+  {id:'R3',name:'Finance Manager',apps:'Finance',level:'Manager'},
+  {id:'R4',name:'Owner',apps:'All',level:'Executive'}
+ ],
+ sequences:[{key:'SO',prefix:'SO-',next:1055},{key:'PO',prefix:'PO-',next:1054},{key:'RFQ',prefix:'RFQ-',next:30},{key:'INV',prefix:'INV-',next:4605}],
+ audit:[{ts:now(),entity:'System',action:'Prototype initialized',role:'System Admin'}]
+};
+let db=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||DEFAULT}catch(e){return DEFAULT}})();
+function save(action='Data updated',entity='Master'){db.audit.unshift({ts:now(),entity,action,role});localStorage.setItem(STORAGE_KEY,JSON.stringify(db));renderAll()}
+function renderPage(){({dashboard:dash,products:products,customers:customers,suppliers:suppliers,warehouse:warehouse,commercial:commercial,logistics:logistics,security:security,sequences:sequences,audit:audit}[page]||dash)()}
+function dash(){$('dashboard').innerHTML=`<div class="hero"><div class="hero-main"><div class="eyebrow" style="color:#d4edf2">MASTER DATA & ADMINISTRATION</div><h1>One source of truth for the entire NexaHORECA platform.</h1><p>Products, customers, suppliers, locations, tax, payment terms, vehicles, roles and numbering should be shared by every module.</p></div><div class="hero-side"><div class="tile"><b>${db.products.length} products</b><span>Shared catalogue across Commerce, CRM, SRM and WMS.</span></div><div class="tile"><b>${db.roles.length} role definitions</b><span>Role-first application permissions.</span></div></div></div><div class="grid kpis">${kpi('◇','Products',db.products.length,'product master')}${kpi('◉','Customers',db.customers.length,'customer master')}${kpi('▣','Suppliers',db.suppliers.length,'supplier master')}${kpi('□','Warehouses',db.warehouses.length,'locations')}${kpi('⚙','Roles',db.roles.length,'permission roles')}</div>`}
+function products(){$('products').innerHTML=head('Product Master','Shared SKU, category, UOM, HSN/GST and publication status.',`<button class="btn good" onclick="productForm()">+ Product</button>`)+`<div class="card"><div class="tablewrap"><table><thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>UOM</th><th>HSN</th><th>GST</th><th>Web</th><th>Status</th></tr></thead><tbody>${db.products.map(p=>`<tr><td><b>${p.sku}</b></td><td>${esc(p.name)}</td><td>${esc(p.category)}</td><td>${p.uom}</td><td>${p.hsn}</td><td>${p.gst}%</td><td>${chip(p.web)}</td><td>${chip(p.status)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function productForm(){openModal('Create Product',`<div class="formgrid"><div><label>SKU</label><input id="mpSku"></div><div><label>Name</label><input id="mpName"></div><div><label>Category</label><input id="mpCat"></div><div><label>UOM</label><select id="mpUom">${db.uoms.map(x=>`<option>${x}</option>`).join('')}</select></div><div><label>HSN</label><input id="mpHsn"></div><div><label>GST %</label><input id="mpGst" type="number" value="18"></div><div><label>Web Store</label><select id="mpWeb"><option>Published</option><option>Hidden</option></select></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveProduct()">Save Product</button>`)}
+function saveProduct(){db.products.push({id:uid(),sku:$('mpSku').value,name:$('mpName').value,category:$('mpCat').value,uom:$('mpUom').value,hsn:$('mpHsn').value,gst:num($('mpGst').value),status:'Active',web:$('mpWeb').value});closeModal();save('Product created','Product')}
+function customers(){$('customers').innerHTML=head('Customer Master','Account classification, territory, GST and credit defaults.',`<button class="btn good" onclick="customerForm()">+ Customer</button>`)+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Code</th><th>Customer</th><th>Type</th><th>Territory</th><th>GSTIN</th><th>Credit Limit</th><th>Terms</th><th>Class</th><th>Status</th></tr></thead><tbody>${db.customers.map(c=>`<tr><td><b>${c.code}</b></td><td>${esc(c.name)}</td><td>${c.type}</td><td>${c.territory}</td><td>${c.gstin}</td><td>${money(c.creditLimit)}</td><td>${c.terms}</td><td>${c.class}</td><td>${chip(c.status)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function customerForm(){openModal('Create Customer',`<div class="formgrid"><div><label>Customer Name</label><input id="mcName"></div><div><label>Type</label><select id="mcType"><option>Restaurant</option><option>Café</option><option>Caterer</option><option>Cloud Kitchen</option><option>Hotel</option></select></div><div><label>Territory</label><input id="mcTerritory"></div><div><label>GSTIN</label><input id="mcGstin"></div><div><label>Credit Limit ₹</label><input id="mcLimit" type="number"></div><div><label>Payment Terms</label><select id="mcTerms">${db.paymentTerms.map(x=>`<option>${x}</option>`).join('')}</select></div><div><label>Account Class</label><select id="mcClass"><option>A</option><option>B</option><option>C</option><option>D</option></select></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveCustomer()">Save Customer</button>`)}
+function saveCustomer(){db.customers.push({id:uid(),code:'CUST-'+String(db.customers.length+1).padStart(3,'0'),name:$('mcName').value,type:$('mcType').value,territory:$('mcTerritory').value,gstin:$('mcGstin').value,creditLimit:num($('mcLimit').value),terms:$('mcTerms').value,class:$('mcClass').value,status:'Active'});closeModal();save('Customer created','Customer')}
+function suppliers(){$('suppliers').innerHTML=head('Supplier Master','Approved supplier details and default commercial terms.',`<button class="btn good" onclick="supplierForm()">+ Supplier</button>`)+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Code</th><th>Supplier</th><th>Category</th><th>GSTIN</th><th>Terms</th><th>Lead</th><th>Status</th></tr></thead><tbody>${db.suppliers.map(s=>`<tr><td><b>${s.code}</b></td><td>${esc(s.name)}</td><td>${s.category}</td><td>${s.gstin}</td><td>${s.terms}</td><td>${s.lead} days</td><td>${chip(s.status)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function supplierForm(){openModal('Create Supplier',`<div class="formgrid"><div><label>Supplier Name</label><input id="msName"></div><div><label>Category</label><input id="msCat"></div><div><label>GSTIN</label><input id="msGstin"></div><div><label>Payment Terms</label><select id="msTerms">${db.paymentTerms.map(x=>`<option>${x}</option>`).join('')}</select></div><div><label>Lead Time Days</label><input id="msLead" type="number" value="5"></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveSupplier()">Save Supplier</button>`)}
+function saveSupplier(){db.suppliers.push({id:uid(),code:'SUP-'+String(db.suppliers.length+1).padStart(3,'0'),name:$('msName').value,category:$('msCat').value,gstin:$('msGstin').value,terms:$('msTerms').value,lead:num($('msLead').value),status:'Approved'});closeModal();save('Supplier created','Supplier')}
+function warehouse(){$('warehouse').innerHTML=head('Warehouse / Bin Master','Warehouses, zones, racks and pick locations.',`<button class="btn good" onclick="binForm()">+ Bin</button>`)+`<div class="grid cols2"><div class="card"><h2>Warehouses</h2>${db.warehouses.map(w=>`<div class="metric"><span><b>${w.code}</b><div class="mini">${w.name} · ${w.city}</div></span>${chip(w.status)}</div>`).join('')}</div><div class="card"><h2>Bins</h2>${db.bins.map(b=>`<div class="metric"><span><b>${b.code}</b><div class="mini">Zone ${b.zone} · ${b.type}</div></span>${chip(b.status)}</div>`).join('')}</div></div>`}
+function binForm(){openModal('Create Warehouse Bin',`<div class="formgrid"><div><label>Warehouse</label><select id="mbWh">${db.warehouses.map(w=>`<option value="${w.id}">${w.code} · ${w.name}</option>`).join('')}</select></div><div><label>Bin Code</label><input id="mbCode"></div><div><label>Zone</label><input id="mbZone"></div><div><label>Type</label><select id="mbType"><option>Rack</option><option>Floor</option><option>Damage</option><option>Returns</option></select></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveBin()">Save Bin</button>`)}
+function saveBin(){db.bins.push({id:uid(),warehouseId:$('mbWh').value,code:$('mbCode').value,zone:$('mbZone').value,type:$('mbType').value,status:'Active'});closeModal();save('Bin created','Warehouse')}
+function commercial(){$('commercial').innerHTML=head('Commercial Masters','Payment terms, UOM and price-list definitions.')+`<div class="grid cols3"><div class="card"><h2>Payment Terms</h2>${db.paymentTerms.map(x=>`<div class="metric"><span>${x}</span><span>${chip('Active')}</span></div>`).join('')}</div><div class="card"><h2>Units of Measure</h2>${db.uoms.map(x=>`<div class="metric"><span>${x}</span><span>${chip('Active')}</span></div>`).join('')}</div><div class="card"><h2>Price Lists</h2>${db.priceLists.map(x=>`<div class="metric"><span>${x.name}</span><span>${chip(x.status)}</span></div>`).join('')}</div></div>`}
+function logistics(){$('logistics').innerHTML=head('Logistics Masters','Vehicle and driver master shared with the Logistics module.')+`<div class="grid cols2"><div class="card"><h2>Vehicles</h2>${db.vehicles.map(v=>`<div class="metric"><span><b>${v.reg}</b><div class="mini">${v.type}</div></span><b>${v.capacity} kg</b></div>`).join('')}</div><div class="card"><h2>Drivers</h2>${db.drivers.map(d=>`<div class="metric"><span><b>${d.code} · ${d.name}</b><div class="mini">${d.mobile}</div></span>${chip(d.status)}</div>`).join('')}</div></div>`}
+function security(){$('security').innerHTML=head('Roles & Permissions','Role-first application access configuration.',`<button class="btn good" onclick="roleForm()">+ Role</button>`)+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Role</th><th>Applications</th><th>Level</th><th>Status</th></tr></thead><tbody>${db.roles.map(r=>`<tr><td><b>${r.name}</b></td><td>${r.apps}</td><td>${r.level}</td><td>${chip('Active')}</td></tr>`).join('')}</tbody></table></div></div>`}
+function roleForm(){openModal('Create Role',`<div class="formgrid"><div><label>Role Name</label><input id="mrName"></div><div><label>Applications</label><input id="mrApps" placeholder="CRM, SRM, Finance..."></div><div><label>Level</label><select id="mrLevel"><option>Operational</option><option>Manager</option><option>Executive</option><option>Admin</option></select></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveRole()">Save Role</button>`)}
+function saveRole(){db.roles.push({id:uid(),name:$('mrName').value,apps:$('mrApps').value,level:$('mrLevel').value});closeModal();save('Role created','Security')}
+function sequences(){$('sequences').innerHTML=head('Numbering Sequences','Common transaction numbering across modules.')+`<div class="card">${db.sequences.map(s=>`<div class="metric"><span><b>${s.key}</b><div class="mini">Prefix ${s.prefix}</div></span><b>Next ${s.next}</b></div>`).join('')}</div>`}
+function audit(){$('audit').innerHTML=head('Master Data Audit','Who changed what, when and in which master.')+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Date / Time</th><th>Role</th><th>Entity</th><th>Action</th></tr></thead><tbody>${db.audit.map(a=>`<tr><td>${new Date(a.ts).toLocaleString('en-IN')}</td><td>${esc(a.role)}</td><td>${esc(a.entity)}</td><td>${esc(a.action)}</td></tr>`).join('')}</tbody></table></div></div>`}
+
+renderAll();
+</script></body></html>

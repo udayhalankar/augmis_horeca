@@ -1,0 +1,166 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NexaHORECA Customer Service / Returns</title><style>
+:root{
+ --navy:#0f3f67;--navy2:#17638d;--teal:#138a92;--cyan:#30b9ad;--blue:#2d7fd1;
+ --green:#2e9962;--amber:#eaa22d;--red:#db5959;--purple:#7358bb;
+ --ink:#183246;--muted:#6d7f8b;--bg:#edf4f7;--paper:#fff;--line:#d7e3e9;--soft:#f7fafc;
+ --shadow:0 10px 28px rgba(13,55,86,.08);--r:15px
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI",Inter,Arial,sans-serif;background:linear-gradient(180deg,#f7fafc,#edf4f7);color:var(--ink)}
+body{padding:12px}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#c5d5df;border-radius:999px}
+.app{max-width:1650px;margin:auto}
+.topbar{position:sticky;top:12px;z-index:50;min-height:70px;border-radius:18px;background:linear-gradient(90deg,#0f466f,#176b92 62%,#118087);color:#fff;display:flex;align-items:center;gap:13px;padding:10px 17px;box-shadow:0 12px 30px rgba(14,52,78,.18)}
+.logo{width:43px;height:43px;border-radius:13px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;font-weight:900}
+.brand b{font-size:16px}.brand small{display:block;color:#d4e8ee;font-size:10px;margin-top:2px}
+.spacer{flex:1}
+.rolebox{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.17);padding:7px 10px;border-radius:11px}
+.rolebox span{font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:#d2e5ec;font-weight:800}
+.rolebox select{border:0;background:transparent;color:#fff;outline:none;font-weight:800;font-size:11px}
+.rolebox option{color:var(--ink)}
+.shell{display:grid;grid-template-columns:245px minmax(0,1fr);gap:12px;margin-top:12px}
+.sidebar{position:sticky;top:94px;height:calc(100vh - 106px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:var(--shadow)}
+.role-card{border:1px solid var(--line);background:linear-gradient(180deg,#f9fcfd,#f3f8fa);border-radius:12px;padding:12px;margin-bottom:10px}
+.role-card .eyebrow{font-size:8px;text-transform:uppercase;letter-spacing:.13em;color:#7d8e99;font-weight:900}
+.role-card .role-name{font-size:14px;font-weight:900;color:#17476a;margin-top:3px}
+.role-card .role-desc{font-size:9px;color:var(--muted);line-height:1.45;margin-top:4px}
+.navgroup{font-size:8px;text-transform:uppercase;letter-spacing:.15em;color:#96a6b1;font-weight:900;padding:11px 10px 5px}
+.nav{width:100%;border:0;background:transparent;text-align:left;color:#465d6b;padding:10px;border-radius:10px;display:flex;align-items:center;gap:9px;font-weight:650;font-size:11px;margin:2px 0}
+.nav:hover{background:#f2f7fa}.nav.active{background:linear-gradient(90deg,#eaf5f9,#f9fcfd);color:#164f76;box-shadow:inset 3px 0 0 var(--teal)}
+.ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#f1f7f9;border:1px solid #e0ebf0;color:#216689}
+.count{margin-left:auto;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#edf1f3;color:#61717c;display:grid;place-items:center;font-size:8px;font-weight:900}
+main{min-width:0;padding-bottom:50px}
+.page{display:none}.page.active{display:block}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:12px}
+.pagehead h1{font-size:24px;margin:3px 0 0;letter-spacing:-.03em;color:#153f60}
+.pagehead p{font-size:11px;color:var(--muted);margin:4px 0 0}
+.eyebrow{font-size:9px;text-transform:uppercase;letter-spacing:.14em;font-weight:900;color:#27888f}
+.hero{display:grid;grid-template-columns:1.35fr .65fr;gap:12px;margin-bottom:12px}
+.hero-main{position:relative;overflow:hidden;border-radius:18px;padding:22px;color:#fff;background:radial-gradient(circle at 90% 14%,rgba(57,220,199,.19),transparent 17%),linear-gradient(100deg,#104d79,#176c94 64%,#118089);box-shadow:var(--shadow)}
+.hero-main:after{content:"";position:absolute;right:-80px;bottom:-120px;width:300px;height:300px;border-radius:50%;border:1px solid rgba(255,255,255,.12)}
+.hero-main h1{margin:5px 0 7px;font-size:29px;letter-spacing:-.035em}
+.hero-main p{max-width:780px;margin:0;color:#d7ebf1;font-size:12px;line-height:1.5}
+.hero-side{display:grid;grid-template-rows:1fr 1fr;gap:10px}
+.hero-side .tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:var(--shadow)}
+.tile b{display:block;color:#17496a;font-size:13px}.tile span{display:block;font-size:9px;color:var(--muted);line-height:1.45;margin-top:4px}
+.grid{display:grid;gap:11px}.kpis{grid-template-columns:repeat(5,minmax(0,1fr))}.cols2{grid-template-columns:1.2fr .8fr}.cols3{grid-template-columns:repeat(3,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;box-shadow:0 5px 18px rgba(13,55,86,.045)}
+.card h2{font-size:15px;margin:0 0 11px;color:#17496a;display:flex;align-items:center;gap:8px}
+.card h2:before{content:"";width:10px;height:10px;border-radius:4px;background:linear-gradient(180deg,#35c0af,#198e96);box-shadow:0 0 0 4px #edf8f9}
+.kpi{position:relative;overflow:hidden;padding:16px 14px 15px 70px;min-height:98px;border-top:4px solid var(--c,var(--blue))}
+.kpi:before{content:attr(data-icon);position:absolute;left:14px;top:15px;width:42px;height:42px;border-radius:13px;background:#f2f8fa;border:1px solid #dfebf0;display:grid;place-items:center;color:var(--c,var(--blue));font-weight:900;font-size:17px}
+.klabel{font-size:9px;text-transform:uppercase;letter-spacing:.09em;color:#718592;font-weight:900}
+.kvalue{font-size:25px;font-weight:900;color:#153f60;margin-top:7px}
+.khint{font-size:9px;color:#8d9aa3;margin-top:3px}
+.btn{border:1px solid transparent;border-radius:9px;padding:9px 12px;font-weight:750;font-size:10px;background:linear-gradient(180deg,#2d82c8,#216fae);color:#fff}
+.btn.secondary{background:#fff;color:#174d73;border-color:#cfdee6}.btn.soft{background:#eef6f9;color:#185779;border-color:#d8e7ed}.btn.good{background:linear-gradient(180deg,#37ae6e,#2b925d)}.btn.warn{background:linear-gradient(180deg,#efad38,#d89224)}.btn.danger{background:linear-gradient(180deg,#e66969,#cf5151)}.btn.sm{padding:6px 8px;font-size:9px}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.metric{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:11px}
+.bar{height:8px;background:#e9eff2;border-radius:999px;overflow:hidden}.bar i{height:100%;display:block;background:linear-gradient(90deg,#2c82cb,#29b7ad);border-radius:999px}
+.callout{padding:10px 12px;border-radius:10px;background:#eff8fb;border:1px solid #d4e7ee;border-left:4px solid #28a8a4;color:#415d6e;font-size:10px}
+.callout.warn{background:#fff8eb;border-color:#eed8aa;border-left-color:var(--amber)}.callout.bad{background:#fff2f2;border-color:#efd0d0;border-left-color:var(--red)}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.toolbar input,.toolbar select{border:1px solid #cedce4;border-radius:9px;padding:8px 9px;background:#fff;color:var(--ink)}.grow{flex:1;min-width:180px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;min-width:760px;border-collapse:collapse}th,td{padding:9px 10px;text-align:left;border-bottom:1px solid #e8eef2;vertical-align:top}th{position:sticky;top:0;background:linear-gradient(180deg,#15588a,#104b79);color:#fff;font-size:8px;text-transform:uppercase;letter-spacing:.08em;z-index:1}td{font-size:10px;background:#fff}tbody tr:hover td{background:#f9fbfc}
+.chip{display:inline-block;border-radius:999px;padding:4px 7px;font-size:8px;font-weight:850}.blue{background:#e6f2fa;color:#23698f}.green{background:#e6f5ed;color:#26734f}.amber{background:#fff1d9;color:#956114}.red{background:#fdeaea;color:#a23e3e}.gray{background:#edf1f3;color:#61717c}.purple{background:#eeeaf9;color:#624b96}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.full{grid-column:1/-1}
+label{display:block;font-size:9px;font-weight:850;color:#5c7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+input,select,textarea{width:100%;border:1px solid #cedce4;border-radius:9px;padding:9px 10px;background:#fff;outline:none;color:var(--ink)}
+input:focus,select:focus,textarea:focus{border-color:#6ca9c3;box-shadow:0 0 0 3px rgba(50,137,175,.11)}
+textarea{min-height:76px;resize:vertical}
+.empty{padding:25px;text-align:center;border:1px dashed #d2dee5;border-radius:10px;background:#fafcfd;color:#94a0a8;font-size:10px}
+.stepper{display:flex;align-items:center;gap:5px;overflow:auto;padding:3px 0 8px}.step{white-space:nowrap;padding:6px 9px;border-radius:999px;background:#edf2f5;color:#6b7b86;font-size:8px;font-weight:850}.step.done{background:#e5f5ec;color:#25734e}.step.current{background:#e7f2fb;color:#216991;border:1px solid #bfd9e7}
+.modal{display:none;position:fixed;inset:0;background:rgba(7,26,39,.48);z-index:90;align-items:center;justify-content:center;padding:14px}.modal.show{display:flex}
+.modalcard{background:#fff;border:1px solid var(--line);border-radius:16px;width:100%;max-width:900px;max-height:90vh;overflow:auto;padding:16px;box-shadow:0 24px 65px rgba(8,30,46,.28)}
+.modalhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.modalhead h2{margin:0;font-size:16px;color:#164869}.close{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:32px;color:#5d727f}
+.toast{position:fixed;right:18px;bottom:18px;background:#12384f;color:#fff;padding:10px 13px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.18s;z-index:120;font-size:10px}.toast.show{opacity:1;transform:none}
+.mobilebar{display:none}
+@media(max-width:1200px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){
+ body{padding:8px 8px 76px}.topbar{top:8px;height:auto;min-height:62px;flex-wrap:wrap;padding:10px}.brand small{display:none}.rolebox{margin-left:auto}
+ .shell{grid-template-columns:1fr}.sidebar{display:none}.hero,.cols2,.cols3{grid-template-columns:1fr}.hero-side{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+ .kpis{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr}.pagehead{align-items:flex-start;flex-direction:column}
+ .mobilebar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:8px;right:8px;bottom:8px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);z-index:70;overflow:hidden}
+ .mobilebar button{border:0;background:#fff;padding:8px 2px;color:#6d7c86;font-size:8px}.mobilebar button.active{background:#eef7fa;color:#154e73;font-weight:900}.mobilebar span{display:block;font-size:16px;margin-bottom:1px}
+}
+@media(max-width:560px){.kpis,.hero-side{grid-template-columns:1fr}.hero-main h1{font-size:24px}.kpi{min-height:88px}.rolebox span{display:none}}
+</style></head>
+<body><div class="app"><header class="topbar"><div class="logo">CS</div><div class="brand"><b>NexaHORECA Customer Service / Returns</b><small>Complaints · RMA · Inspection · Replacement · Refund / Credit Note</small></div><div class="spacer"></div><div class="rolebox"><span>Current View</span><select id="roleSelect"></select></div></header>
+<div class="shell"><aside class="sidebar"><div class="role-card"><div class="eyebrow">Role-based prototype</div><div class="role-name" id="roleName"></div><div class="role-desc" id="roleDesc"></div></div><div id="navContainer"></div></aside><main><section class="page active" id="dashboard"></section><section class="page" id="cases"></section><section class="page" id="returns"></section><section class="page" id="inspection"></section><section class="page" id="replacements"></section><section class="page" id="refunds"></section><section class="page" id="sla"></section><section class="page" id="customers"></section><section class="page" id="reports"></section></main></div></div>
+<nav class="mobilebar" id="mobilebar"></nav>
+<div class="modal" id="modal"><div class="modalcard"><div class="modalhead"><h2 id="modalTitle"></h2><button class="close" onclick="closeModal()">×</button></div><div id="modalBody"></div></div></div><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const num=v=>Number(v||0), today=()=>new Date().toISOString().slice(0,10), now=()=>new Date().toISOString();
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(num(n));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+function toastMsg(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800)}
+function chip(s){const t=String(s||'');let c=/Delivered|Paid|Approved|Completed|Closed|Ready|Active|Matched|Resolved|Posted|Onboarded/i.test(t)?'green':/Transit|Open|Submitted|Allocated|Dispatched|In Progress|Pending Review/i.test(t)?'blue':/Pending|Due|Hold|Draft|Waiting|Partially/i.test(t)?'amber':/Failed|Overdue|Rejected|Blocked|Mismatch|Critical/i.test(t)?'red':'gray';return `<span class="chip ${c}">${esc(t)}</span>`}
+function kpi(icon,label,val,hint,c='#2d7fd1'){return `<div class="card kpi" data-icon="${icon}" style="--c:${c}"><div class="klabel">${label}</div><div class="kvalue">${val}</div><div class="khint">${hint}</div></div>`}
+function head(title,sub,actions=''){return `<div class="pagehead"><div><div class="eyebrow">${esc(role)} VIEW</div><h1>${title}</h1><p>${sub}</p></div><div class="row">${actions}</div></div>`}
+function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modal').classList.add('show')}
+function closeModal(){$('modal').classList.remove('show')}
+function dl(name,text,type='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+
+const STORAGE_KEY='nexahoreca_customer_service_v1';
+const roles={
+'Customer Service Agent':{desc:'Open and resolve customer cases, complaints, return requests and replacement requests.',nav:[['dashboard','▦','Service Dashboard'],['cases','◉','Cases'],['returns','↩','Returns / RMA'],['replacements','↻','Replacements'],['sla','◎','SLA Queue'],['customers','◫','Customer History'],['reports','◩','Reports']]},
+'Customer Service Supervisor':{desc:'Supervise SLA, escalations, approvals, repeat issues and service performance.',nav:[['dashboard','▦','Supervisor Cockpit'],['cases','◉','Case Queue'],['returns','↩','Returns'],['refunds','₹','Refund / Credit Note'],['sla','◎','SLA / Escalation'],['reports','◩','Analytics']]},
+'Returns / Warehouse':{desc:'Receive returned material, inspect condition and decide restock, scrap or supplier return.',nav:[['dashboard','▦','Returns Dashboard'],['returns','↩','RMA Receiving'],['inspection','✓','Inspection'],['replacements','↻','Replacement Release'],['reports','◩','Returns Report']]},
+'Finance / Credit Notes':{desc:'Process approved refunds and credit notes arising from service cases and returns.',nav:[['dashboard','▦','Finance Queue'],['refunds','₹','Refund / Credit Note'],['cases','◉','Case Reference'],['reports','◩','Financial Impact']]},
+'Owner':{desc:'Executive view of complaint rate, return cost, service SLA and customer retention risk.',nav:[['dashboard','▦','Owner Cockpit'],['reports','◩','Service Analytics'],['sla','◎','SLA'],['refunds','₹','Credits / Refunds']]}};
+let role=localStorage.getItem(STORAGE_KEY+'_role')||'Customer Service Agent';
+let page='dashboard';
+function buildNav(){const meta=roles[role];$('roleName').textContent=role;$('roleDesc').textContent=meta.desc;$('roleSelect').innerHTML=Object.keys(roles).map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('');$('roleSelect').onchange=e=>{role=e.target.value;localStorage.setItem(STORAGE_KEY+'_role',role);page='dashboard';renderAll()};$('navContainer').innerHTML=meta.nav.map((n,i)=>`${i===0?'':' '}<button class="nav ${page===n[0]?'active':''}" onclick="go('${n[0]}')"><span class="ico">${n[1]}</span>${n[2]}</button>`).join('');$('mobilebar').innerHTML=meta.nav.slice(0,5).map(n=>`<button class="${page===n[0]?'active':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('')}
+function go(id){page=id;renderAll();window.scrollTo({top:0,behavior:'smooth'})}
+function renderAll(){buildNav();document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));renderPage()}
+
+const DEFAULT={
+ cases:[
+  {id:'CS-1001',date:today(),customer:'Royal Biryani House',order:'SO-1042',type:'Short Delivery',priority:'High',status:'Open',owner:'Customer Service Agent',sla:'4 hrs',summary:'2 cartons of FP-750 missing',resolution:''},
+  {id:'CS-1002',date:today(),customer:'Cafe Aroma',order:'SO-1044',type:'Damaged Product',priority:'Normal',status:'Pending Review',owner:'Customer Service Agent',sla:'8 hrs',summary:'1 carton damaged in transit',resolution:''},
+  {id:'CS-0998',date:'2026-09-29',customer:'Urban Bites',order:'SO-1031',type:'Invoice Query',priority:'Normal',status:'Resolved',owner:'Customer Service Agent',sla:'8 hrs',summary:'GST value clarification',resolution:'Invoice explanation sent'}
+ ],
+ returns:[
+  {id:'RMA-501',caseId:'CS-1002',customer:'Cafe Aroma',order:'SO-1044',product:'Aluminium Container 450ml',qty:1,reason:'Damaged Product',status:'Approved',disposition:'Pending Inspection',value:1280},
+  {id:'RMA-498',caseId:'CS-0987',customer:'Bake House',order:'SO-1029',product:'Kitchen Degreaser 5L',qty:2,reason:'Wrong Product',status:'Received',disposition:'Restock',value:1180}
+ ],
+ replacements:[{id:'REP-301',caseId:'CS-1001',customer:'Royal Biryani House',product:'Kraft Food Box 750ml',qty:2,status:'Ready',delivery:'Tomorrow'}],
+ refunds:[{id:'CN-201',caseId:'CS-0987',customer:'Bake House',type:'Credit Note',amount:1180,status:'Approved',reference:'RMA-498'}],
+ inspections:[{id:'INSP-91',rmaId:'RMA-498',condition:'Saleable',acceptedQty:2,rejectedQty:0,disposition:'Restock',status:'Completed'}]
+};
+let db=(()=>{try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||DEFAULT}catch(e){return DEFAULT}})();
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(db));renderAll()}
+function renderPage(){({dashboard:dash,cases:cases,returns:returns,inspection:inspection,replacements:replacements,refunds:refunds,sla:sla,customers:customers,reports:reports}[page]||dash)()}
+function dash(){
+ const open=db.cases.filter(x=>!['Resolved','Closed'].includes(x.status)).length,high=db.cases.filter(x=>x.priority==='High'&&!['Resolved','Closed'].includes(x.status)).length,pendingR=db.returns.filter(x=>!['Closed','Restocked'].includes(x.status)).length,credits=db.refunds.reduce((a,x)=>a+x.amount,0);
+ $('dashboard').innerHTML=`<div class="hero"><div class="hero-main"><div class="eyebrow" style="color:#d4edf2">CUSTOMER SERVICE & RETURNS</div><h1>Complaint → Return → Replacement / Credit → Resolution.</h1><p>Keep the entire post-sale service chain connected to the original customer, order and delivery.</p></div><div class="hero-side"><div class="tile"><b>${open} open cases</b><span>${high} high-priority cases need attention.</span></div><div class="tile"><b>${money(credits)} credits/refunds</b><span>Approved financial impact from service cases.</span></div></div></div>
+ <div class="grid kpis">${kpi('◉','Open Cases',open,'service queue')}${kpi('⚠','High Priority',high,'urgent cases','#db5959')}${kpi('↩','Open RMA',pendingR,'return workflow','#eaa22d')}${kpi('↻','Replacements',db.replacements.filter(x=>x.status!=='Delivered').length,'pending fulfilment')}${kpi('✓','Resolution Rate','92%','rolling SLA','#2e9962')}</div>
+ <div class="grid cols2" style="margin-top:11px"><div class="card"><h2>Action Queue</h2>${db.cases.filter(x=>!['Resolved','Closed'].includes(x.status)).map(c=>`<div class="metric"><span><b>${c.id} · ${esc(c.customer)}</b><div class="mini">${esc(c.type)} · ${esc(c.summary)}</div></span><button class="btn soft sm" onclick="openCase('${c.id}')">Open</button></div>`).join('')}</div><div class="card"><h2>Service Exceptions</h2><div class="callout warn"><b>CS-1001</b><br>High priority short-delivery complaint.</div><div class="callout bad" style="margin-top:7px"><b>RMA-501</b><br>Damaged product awaits warehouse inspection.</div></div></div>`
+}
+function cases(){$('cases').innerHTML=head('Customer Cases','Complaints, order queries and service incidents.',`<button class="btn good" onclick="newCase()">+ New Case</button>`)+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Case</th><th>Date</th><th>Customer</th><th>Order</th><th>Type</th><th>Priority</th><th>SLA</th><th>Status</th><th></th></tr></thead><tbody>${db.cases.slice().reverse().map(c=>`<tr><td><b>${c.id}</b></td><td>${c.date}</td><td>${esc(c.customer)}</td><td>${esc(c.order)}</td><td>${esc(c.type)}</td><td>${chip(c.priority)}</td><td>${esc(c.sla)}</td><td>${chip(c.status)}</td><td><button class="btn soft sm" onclick="openCase('${c.id}')">Open</button></td></tr>`).join('')}</tbody></table></div></div>`}
+function newCase(){openModal('Create Customer Service Case',`<div class="formgrid"><div><label>Customer *</label><input id="ncCustomer"></div><div><label>Sales Order / Invoice</label><input id="ncOrder"></div><div><label>Issue Type</label><select id="ncType"><option>Short Delivery</option><option>Damaged Product</option><option>Wrong Product</option><option>Quality Complaint</option><option>Invoice Query</option><option>Late Delivery</option><option>Other</option></select></div><div><label>Priority</label><select id="ncPriority"><option>Normal</option><option>High</option><option>Critical</option></select></div><div class="full"><label>Issue Summary *</label><textarea id="ncSummary"></textarea></div><div><label>SLA</label><select id="ncSla"><option>4 hrs</option><option>8 hrs</option><option>24 hrs</option></select></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveCase()">Create Case</button>`)}
+function saveCase(){if(!$('ncCustomer').value.trim()||!$('ncSummary').value.trim())return toastMsg('Customer and summary are required');const id='CS-'+String(1003+db.cases.length);db.cases.push({id,date:today(),customer:$('ncCustomer').value.trim(),order:$('ncOrder').value.trim(),type:$('ncType').value,priority:$('ncPriority').value,status:'Open',owner:'Customer Service Agent',sla:$('ncSla').value,summary:$('ncSummary').value.trim(),resolution:''});closeModal();save();toastMsg('Case created')}
+function openCase(id){const c=db.cases.find(x=>x.id===id);openModal(`Case ${id}`,`<div class="stepper"><span class="step done">Logged</span><span class="step current">Investigation</span><span class="step">Return / Replace</span><span class="step">Financial</span><span class="step">Closed</span></div><div class="formgrid"><div><label>Customer</label><input disabled value="${esc(c.customer)}"></div><div><label>Order</label><input disabled value="${esc(c.order)}"></div><div><label>Type</label><input disabled value="${esc(c.type)}"></div><div><label>Status</label><select id="ocStatus"><option>Open</option><option>Pending Review</option><option>Waiting Customer</option><option>Resolved</option><option>Closed</option></select></div><div class="full"><label>Issue</label><textarea disabled>${esc(c.summary)}</textarea></div><div class="full"><label>Resolution</label><textarea id="ocResolution">${esc(c.resolution||'')}</textarea></div></div><div class="row" style="margin-top:10px"><button class="btn good" onclick="updateCase('${id}')">Save</button><button class="btn soft" onclick="createRMAFromCase('${id}')">Create RMA</button><button class="btn soft" onclick="createReplacement('${id}')">Replacement</button><button class="btn warn" onclick="createCredit('${id}')">Credit Note</button></div>`);$('ocStatus').value=c.status}
+function updateCase(id){const c=db.cases.find(x=>x.id===id);c.status=$('ocStatus').value;c.resolution=$('ocResolution').value;closeModal();save();toastMsg('Case updated')}
+function createRMAFromCase(id){const c=db.cases.find(x=>x.id===id);openModal('Create Return / RMA',`<div class="formgrid"><div><label>Case</label><input disabled value="${id}"></div><div><label>Customer</label><input disabled value="${esc(c.customer)}"></div><div><label>Product *</label><input id="rProduct"></div><div><label>Qty *</label><input id="rQty" type="number" value="1"></div><div><label>Reason</label><select id="rReason"><option>Damaged Product</option><option>Wrong Product</option><option>Quality Complaint</option><option>Excess Delivery</option></select></div><div><label>Approx Value ₹</label><input id="rValue" type="number"></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveRMA('${id}')">Create RMA</button>`)}
+function saveRMA(caseId){const c=db.cases.find(x=>x.id===caseId),id='RMA-'+String(502+db.returns.length);db.returns.push({id,caseId,customer:c.customer,order:c.order,product:$('rProduct').value,qty:num($('rQty').value),reason:$('rReason').value,status:'Approved',disposition:'Pending Receipt',value:num($('rValue').value)});c.status='Pending Review';closeModal();save();toastMsg('RMA created')}
+function returns(){$('returns').innerHTML=head('Returns / RMA','Authorize, receive and inspect returned goods.',`<button class="btn good" onclick="toastMsg('Create returns from a customer case')">+ Return</button>`)+`<div class="card"><div class="tablewrap"><table><thead><tr><th>RMA</th><th>Case</th><th>Customer</th><th>Product</th><th>Qty</th><th>Reason</th><th>Value</th><th>Status</th><th>Disposition</th><th></th></tr></thead><tbody>${db.returns.map(r=>`<tr><td><b>${r.id}</b></td><td>${r.caseId}</td><td>${esc(r.customer)}</td><td>${esc(r.product)}</td><td>${r.qty}</td><td>${esc(r.reason)}</td><td>${money(r.value)}</td><td>${chip(r.status)}</td><td>${chip(r.disposition)}</td><td><button class="btn soft sm" onclick="inspectRMA('${r.id}')">Inspect</button></td></tr>`).join('')}</tbody></table></div></div>`}
+function inspectRMA(id){const r=db.returns.find(x=>x.id===id);openModal(`Inspect ${id}`,`<div class="formgrid"><div><label>Received Qty</label><input id="irQty" type="number" value="${r.qty}"></div><div><label>Condition</label><select id="irCondition"><option>Saleable</option><option>Damaged</option><option>Partially Saleable</option></select></div><div><label>Accepted Qty</label><input id="irAccepted" type="number" value="${r.qty}"></div><div><label>Rejected Qty</label><input id="irRejected" type="number" value="0"></div><div><label>Disposition</label><select id="irDisp"><option>Restock</option><option>Scrap</option><option>Supplier Return</option><option>Replacement Pending</option></select></div><div class="full"><label>Inspection Notes</label><textarea id="irNotes"></textarea></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveInspection('${id}')">Complete Inspection</button>`)}
+function saveInspection(rmaId){const r=db.returns.find(x=>x.id===rmaId),id='INSP-'+String(92+db.inspections.length);db.inspections.push({id,rmaId,condition:$('irCondition').value,acceptedQty:num($('irAccepted').value),rejectedQty:num($('irRejected').value),disposition:$('irDisp').value,status:'Completed'});r.status='Received';r.disposition=$('irDisp').value;closeModal();save();toastMsg('Inspection completed')}
+function inspection(){$('inspection').innerHTML=head('Return Inspection','Warehouse inspection and disposition decisions.')+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Inspection</th><th>RMA</th><th>Condition</th><th>Accepted</th><th>Rejected</th><th>Disposition</th><th>Status</th></tr></thead><tbody>${db.inspections.map(x=>`<tr><td><b>${x.id}</b></td><td>${x.rmaId}</td><td>${esc(x.condition)}</td><td>${x.acceptedQty}</td><td>${x.rejectedQty}</td><td>${chip(x.disposition)}</td><td>${chip(x.status)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function createReplacement(caseId){const c=db.cases.find(x=>x.id===caseId);openModal('Create Replacement',`<div class="formgrid"><div><label>Customer</label><input disabled value="${esc(c.customer)}"></div><div><label>Product</label><input id="repProduct"></div><div><label>Qty</label><input id="repQty" type="number" value="1"></div><div><label>Delivery</label><input id="repDate" type="date" value="${today()}"></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveReplacement('${caseId}')">Create Replacement</button>`)}
+function saveReplacement(caseId){const c=db.cases.find(x=>x.id===caseId),id='REP-'+String(302+db.replacements.length);db.replacements.push({id,caseId,customer:c.customer,product:$('repProduct').value,qty:num($('repQty').value),status:'Ready',delivery:$('repDate').value});closeModal();save();toastMsg('Replacement created')}
+function replacements(){$('replacements').innerHTML=head('Replacement Orders','Service replacements released back to Operations / Logistics.')+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Replacement</th><th>Case</th><th>Customer</th><th>Product</th><th>Qty</th><th>Delivery</th><th>Status</th></tr></thead><tbody>${db.replacements.map(x=>`<tr><td><b>${x.id}</b></td><td>${x.caseId}</td><td>${esc(x.customer)}</td><td>${esc(x.product)}</td><td>${x.qty}</td><td>${x.delivery}</td><td>${chip(x.status)}</td></tr>`).join('')}</tbody></table></div></div>`}
+function createCredit(caseId){const c=db.cases.find(x=>x.id===caseId);openModal('Create Refund / Credit Note',`<div class="formgrid"><div><label>Customer</label><input disabled value="${esc(c.customer)}"></div><div><label>Type</label><select id="crType"><option>Credit Note</option><option>Refund</option></select></div><div><label>Amount ₹</label><input id="crAmount" type="number"></div><div><label>Reference</label><input id="crRef" value="${esc(c.order)}"></div><div class="full"><label>Reason</label><textarea id="crReason">${esc(c.summary)}</textarea></div></div><button class="btn good" style="width:100%;margin-top:10px" onclick="saveCredit('${caseId}')">Submit</button>`)}
+function saveCredit(caseId){const c=db.cases.find(x=>x.id===caseId),id='CN-'+String(202+db.refunds.length);db.refunds.push({id,caseId,customer:c.customer,type:$('crType').value,amount:num($('crAmount').value),status:'Pending',reference:$('crRef').value});closeModal();save();toastMsg('Financial request created')}
+function refunds(){$('refunds').innerHTML=head('Refunds / Credit Notes','Approved financial remedies linked back to customer cases.')+`<div class="card"><div class="tablewrap"><table><thead><tr><th>Document</th><th>Case</th><th>Customer</th><th>Type</th><th>Amount</th><th>Reference</th><th>Status</th><th></th></tr></thead><tbody>${db.refunds.map(x=>`<tr><td><b>${x.id}</b></td><td>${x.caseId}</td><td>${esc(x.customer)}</td><td>${x.type}</td><td>${money(x.amount)}</td><td>${esc(x.reference)}</td><td>${chip(x.status)}</td><td>${x.status==='Pending'?`<button class="btn good sm" onclick="approveCredit('${x.id}')">Approve</button>`:'—'}</td></tr>`).join('')}</tbody></table></div></div>`}
+function approveCredit(id){const x=db.refunds.find(r=>r.id===id);x.status='Approved';save();toastMsg('Credit / refund approved')}
+function sla(){$('sla').innerHTML=head('SLA & Escalation','Cases grouped by urgency and service commitment.')+`<div class="grid cols2"><div class="card"><h2>High Priority</h2>${db.cases.filter(x=>x.priority==='High'&&!['Resolved','Closed'].includes(x.status)).map(c=>`<div class="callout warn" style="margin-bottom:7px"><b>${c.id} · ${esc(c.customer)}</b><br>${esc(c.type)} · SLA ${esc(c.sla)}</div>`).join('')||'<div class="empty">None</div>'}</div><div class="card"><h2>Critical</h2>${db.cases.filter(x=>x.priority==='Critical'&&!['Resolved','Closed'].includes(x.status)).map(c=>`<div class="callout bad">${c.id} · ${esc(c.customer)}</div>`).join('')||'<div class="empty">None</div>'}</div></div>`}
+function customers(){$('customers').innerHTML=head('Customer Service History','Case history by customer and order.')+`<div class="card">${db.cases.map(c=>`<div class="metric"><span><b>${esc(c.customer)}</b><div class="mini">${c.id} · ${esc(c.type)} · ${esc(c.order)}</div></span><span>${chip(c.status)}</span></div>`).join('')}</div>`}
+function reports(){$('reports').innerHTML=head('Service Analytics','Complaint rate, returns, credits and SLA performance.')+`<div class="grid kpis">${kpi('◉','Cases',db.cases.length,'total cases')}${kpi('↩','RMA',db.returns.length,'returns')}${kpi('₹','Credits',money(db.refunds.reduce((a,x)=>a+x.amount,0)),'financial impact')}${kpi('✓','Resolved',db.cases.filter(x=>['Resolved','Closed'].includes(x.status)).length,'completed')}${kpi('◎','SLA','92%','within SLA')}</div>`}
+
+renderAll();
+</script></body></html>

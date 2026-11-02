@@ -1,0 +1,1 @@
+"""NexaHORECA API package."""

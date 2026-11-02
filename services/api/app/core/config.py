@@ -1,0 +1,56 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=ROOT / '.env', env_file_encoding='utf-8-sig', extra='ignore')
+    environment: str = 'development'
+    database_url: str
+    jwt_secret: str = Field(min_length=32)
+    jwt_issuer: str = 'nexahoreca'
+    jwt_audience: str = 'nexahoreca-clients'
+    access_token_minutes: int = Field(default=15, ge=1, le=60)
+    refresh_token_days: int = Field(default=14, ge=1, le=90)
+    cors_origins: list[str] = ['http://localhost:4000', 'http://127.0.0.1:4000']
+    bootstrap_admin_email: str = 'owner@nexahoreca.com'
+    bootstrap_admin_password: str = ''
+    bootstrap_company_name: str = 'NexaHORECA'
+    data_encryption_key: str = ''
+    upload_dir: Path = ROOT / 'var' / 'uploads'
+    repeat_scheduler_enabled: bool = True
+    repeat_scheduler_interval_seconds: int = Field(default=300, ge=30, le=3600)
+    mail_enabled: bool = False
+    mail_host: str = 'smtp.resend.com'
+    mail_port: int = Field(default=465,ge=1,le=65535)
+    mail_username: str = 'resend'
+    mail_password: str = ''
+    mail_from_email: str = ''
+    mail_from_name: str = 'NexaHORECA Customer Service'
+    mail_use_starttls: bool = False
+    mail_use_ssl: bool = True
+    mail_timeout_seconds: int = Field(default=20,ge=1,le=60)
+    frontend_base_url: str = 'http://127.0.0.1:4000'
+    service_scheduler_enabled: bool = True
+
+    @model_validator(mode='after')
+    def validate_database(self):
+        if self.mail_enabled and (not self.mail_password or not self.mail_from_email or not self.mail_host):
+            raise ValueError('Enabled mail requires a host, sender and local credential.')
+        if self.mail_enabled and self.mail_use_ssl == self.mail_use_starttls:
+            raise ValueError('Choose exactly one secure mail transport: SSL or STARTTLS.')
+        if not self.database_url.startswith('postgresql+psycopg://'):
+            raise ValueError('DATABASE_URL must use PostgreSQL with psycopg')
+        if self.environment == 'production' and any(origin.startswith('http://') for origin in self.cors_origins):
+            raise ValueError('Production CORS origins must use HTTPS')
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+

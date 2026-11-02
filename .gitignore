@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Next.js / Node
+node_modules/
+.next/
+.next-e2e/
+out/
+*.tsbuildinfo
+.expo/
+apps/mobile/dist/
+playwright-report/
+test-results/
+artifacts/
+var/uploads/
+var/demo-india-v1/
+
+# Local configuration and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Editors / OS
+.DS_Store
+Thumbs.db

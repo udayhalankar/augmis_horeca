@@ -1,0 +1,713 @@
+HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
+0. Step 1 — platform foundation
+    Step 1A — Repository structure
+    Step 1B — FastAPI app
+    Step 1C — PostgreSQL connection
+    Step 1D — SQLAlchemy + Alembic
+    Step 1E — User / Role / Permission
+    Step 1F — JWT Login / Refresh
+    Step 1G — Next.js TypeScript application
+    Step 1H — NexaHORECA AppShell
+    Step 1I — Login + Role-based navigation
+    Step 1J — API health/auth test
+1. Step 2 — Master Data & Administration
+   - 2.1 Product Master
+     - Product/SKU code
+     - Product name and description
+     - Category/subcategory
+     - UOM
+     - HSN/SAC
+     - GST %
+     - purchase UOM / sales UOM
+     - conversion factor
+     - standard cost
+     - standard selling price
+     - minimum margin
+     - reorder level / safety stock
+     - active/inactive
+     - publish to e-commerce
+     - product images/documents
+   - 2.2 Customer Master
+     - customer/business code
+     - legal/business name
+     - restaurant/café/hotel/caterer classification
+     - GSTIN
+     - billing address
+     - multiple delivery addresses
+     - contact people
+     - territory
+     - assigned sales executive
+     - customer class A/B/C/D
+     - credit limit
+     - payment terms
+     - price list
+     - tax status
+     - active/blocked
+   - 2.3 Supplier Master
+     - supplier code
+     - business/legal details
+     - GSTIN/PAN
+     - address/contact
+     - supplied categories
+     - payment terms
+     - lead time
+     - bank details
+     - onboarding status
+     - approved/blocked
+   - 2.4 Warehouse Master
+     - warehouse
+     - zones
+     - racks
+     - bins
+     - receiving area
+     - dispatch area
+     - returns/hold/damage area
+   - 2.5 Supporting Masters
+     - UOM
+     - tax codes
+     - payment terms
+     - territories
+     - customer types
+     - supplier categories
+     - product categories
+     - warehouses/bins
+     - vehicles
+     - drivers
+     - transporter
+   - 2.6 Numbering / Sequences
+     - CUSTOMER
+     - SUPPLIER
+     - QUOTATION
+     - SO
+     - RFQ
+     - PO
+     - GRN
+     - DELIVERY
+     - INVOICE
+     - RECEIPT
+     - RMA
+     - CREDIT NOTE
+   - 2.7 Admin Controls
+     - roles
+     - permissions
+     - company settings
+     - tax settings
+     - financial year
+     - audit history
+   - Exit criterion: All other modules use these shared masters; no duplicated Product, Customer or Supplier data.
+2. Step 3 — Pricing & Commercial Engine
+   - 3.1 Price Lists
+     - standard HORECA price
+     - wholesale price
+     - key-account price
+     - e-commerce price
+   - 3.2 Customer-Specific Pricing
+     - customer/product price
+     - customer/category discount
+     - effective-from/to dates
+   - 3.3 Quantity Slabs
+     - 1–5 cartons
+     - 6–20
+     - 21+
+     - configurable slabs
+   - 3.4 Commercial Rules
+     - minimum margin
+     - maximum salesperson discount
+     - approval threshold
+     - quote validity
+     - minimum order
+     - free-delivery threshold
+   - 3.5 Promotions
+     - product discount
+     - category discount
+     - date-limited promotion
+     - customer-specific promotion
+   - 3.6 Pricing API
+     - given Customer + Product + Qty → return final price
+     - applicable tax
+     - discount
+     - margin
+     - approval requirement
+   - Exit criterion: CRM, E-Commerce and Sales Orders all calculate prices from the same pricing service.
+3. Step 4 — CRM & Field Sales
+   - 4.1 Prospect Directory
+     - prospect master
+     - restaurant directory CSV import
+     - duplicate detection
+     - prospect scoring
+   - 4.2 Territory Allocation
+     - area/territory
+     - executive allocation
+     - prospect reassignment
+   - 4.3 Daily Work Plan
+     - planned visits
+     - route sequence
+     - follow-ups
+     - repeat-order calls
+   - 4.4 Attendance
+     - Start Day
+     - End Day
+     - timestamp
+     - geolocation
+     - working hours
+   - 4.5 Verified Customer Visit
+     - GPS check-in
+     - customer coordinates
+     - distance validation
+     - start/end time
+     - visit notes
+     - outcome
+     - next action
+   - 4.6 Sampling
+     - product
+     - quantity
+     - sample cost
+     - prospect/customer
+     - outcome
+     - conversion
+   - 4.7 Sales Expenses
+     - travel
+     - sampling
+     - meals/other
+     - attachment
+     - manager approval
+   - 4.8 Targets
+     - executive target
+     - territory target
+     - sales target
+     - collection target
+     - new-account target
+     - visits
+     - target vs achievement
+   - 4.9 CRM Manager Dashboard
+     - executive performance
+     - conversion
+     - visits
+     - sales
+     - collections
+     - pipeline
+   - Exit criterion: Executive can manage prospect → visit → opportunity without LocalStorage.
+4. Step 5 — Quotation & Sales Order Management
+   - 5.1 Quotation
+     - customer
+     - items
+     - quantity
+     - pricing
+     - discount
+     - tax
+     - delivery
+     - payment terms
+     - validity
+   - 5.2 Quotation Approval
+     - margin check
+     - discount limit
+     - approval workflow
+   - 5.3 Quote Revision
+     - version 1/2/3
+     - audit history
+   - 5.4 Quote → Sales Order Conversion
+   - 5.5 Direct Sales Order
+     - CRM order
+     - e-commerce order
+     - manual order
+   - 5.6 Credit Check
+     - credit limit
+     - outstanding
+     - overdue
+     - order exposure
+     - hold/approval
+   - 5.7 SO Lifecycle
+     - Draft
+     - Confirmed
+     - Credit Approved
+     - Allocated
+     - Picking
+     - Packed
+     - Dispatched
+     - Delivered
+     - Closed
+     - Cancelled
+   - 5.8 Repeat-Order Engine
+     - estimated consumption cycle
+     - last-order date
+     - expected reorder date
+     - reminder
+     - executive task
+   - Exit criterion: A confirmed Sales Order becomes the central demand document.
+5. Step 6 — Customer E-Commerce
+   - 6.1 Public Catalogue
+     - categories
+     - search
+     - product images
+     - stock indicator
+   - 6.2 Business Customer Login
+   - 6.3 Customer-Specific Pricing
+   - 6.4 Cart
+   - 6.5 Checkout
+     - delivery address
+     - PO/reference
+     - payment terms
+   - 6.6 Online Order Creation
+     - creates same Sales Order used internally
+   - 6.7 My Orders
+     - order status
+     - delivery status
+     - invoices
+   - 6.8 Repeat Order
+     - reorder previous cart/order
+   - 6.9 Custom Packaging Enquiry
+     - branding requirements
+     - quantity
+     - attachments
+     - quotation request
+   - 6.10 Customer Account
+     - outstanding invoices
+     - credit limit
+     - statements
+     - deliveries
+   - Exit criterion: No separate e-commerce order database. Checkout creates standard NexaHORECA Sales Orders, matching your existing integrated storefront concept. nexahoreca_commerce_suite_v6_in…
+6. Step 7 — Inventory & Operations / WMS
+   - 7.1 Inventory Ledger
+     - every stock movement
+     - document reference
+     - quantity in/out
+     - warehouse/bin
+   - 7.2 Stock Balances
+     - On Hand
+     - Reserved
+     - Available
+     - Hold/Damage
+   - 7.3 Sales Order Reservation
+   - 7.4 Stock Shortage Detection
+   - 7.5 Picking
+     - pick list
+     - bin
+     - quantity
+     - picker
+   - 7.6 Packing
+     - cartons
+     - weight
+     - packing status
+   - 7.7 Receiving / GRN
+     - supplier PO reference
+     - quantity
+     - shortage
+     - damage
+   - 7.8 QC / Acceptance
+     - accepted quantity
+     - rejected quantity
+     - hold
+   - 7.9 Putaway
+   - 7.10 Bin Transfer
+   - 7.11 Stock Transfer
+     - warehouse-to-warehouse
+   - 7.12 Cycle Count
+   - 7.13 Stock Adjustment
+     - approval required
+   - 7.14 Damaged/Hold Stock
+   - 7.15 Reorder Detection
+     - available < reorder level
+     - create procurement requirement
+   - Exit criterion: Every physical stock change creates an auditable Inventory Ledger transaction.
+7. Step 8 — SRM / Procurement
+   - 8.1 Purchase Requirement
+     - manual
+     - generated from shortage/reorder
+   - 8.2 Purchase Requisition
+   - 8.3 RFQ Creation
+   - 8.4 Supplier Selection
+   - 8.5 RFQ Distribution
+   - 8.6 Supplier Portal
+     - receive RFQ
+     - quote online
+   - 8.7 Supplier Quotations
+   - 8.8 Commercial Comparison
+     - price
+     - delivery
+     - terms
+     - landed cost
+   - 8.9 Award Recommendation
+   - 8.10 Approval
+   - 8.11 Purchase Order
+   - 8.12 PO Approval
+   - 8.13 Supplier Acknowledgement
+   - 8.14 ASN / Dispatch Advice
+   - 8.15 Inbound Tracking
+   - 8.16 GRN Integration
+   - 8.17 Supplier Invoice
+   - 8.18 Three-Way Match
+     - PO
+     - GRN
+     - Invoice
+   - 8.19 Supplier Performance
+     - quality
+     - delivery
+     - price
+     - rejection
+   - Exit criterion: Complete requirement → RFQ → quotation → PO → ASN → GRN → invoice → payment chain, matching the procurement process already defined.    horeca
+8. Step 9 — Supplier Registration & Onboarding
+   - 9.1 Public Supplier Registration
+   - 9.2 Company Details
+   - 9.3 GST/PAN/registration
+   - 9.4 Bank Details
+   - 9.5 Product Categories
+   - 9.6 Compliance Documents
+   - 9.7 Document Verification
+   - 9.8 Procurement Review
+   - 9.9 Finance Validation
+   - 9.10 Approval
+   - 9.11 Supplier Activation
+   - 9.12 Revalidation / Expiry Alerts
+   - Exit criterion: Only approved suppliers can receive production RFQs/POs.
+9. Step 10 — Logistics
+   - 10.1 Delivery Creation
+     - from Packed Sales Order
+   - 10.2 Delivery Run
+   - 10.3 Route Planning
+   - 10.4 Stop Sequencing
+   - 10.5 Driver Assignment
+   - 10.6 Vehicle Assignment
+   - 10.7 Driver Interface
+     - today's route
+     - navigation
+     - customer details
+   - 10.8 Start Delivery
+   - 10.9 GPS Verification
+   - 10.10 POD
+     - delivered quantity
+     - receiver
+     - signature/photo
+     - GPS
+     - timestamp
+   - 10.11 COD Collection
+   - 10.12 Partial Delivery
+   - 10.13 Failed Delivery
+   - 10.14 Rescheduling
+   - 10.15 Return to Warehouse
+   - 10.16 Transporter / 3PL
+   - 10.17 Freight Billing
+   - 10.18 Delivery KPIs
+     - OTIF
+     - fill rate
+     - cost/delivery
+   - Exit criterion: Delivered orders generate POD and can trigger invoicing/collection.
+10. Step 11 — Finance
+    - 11.1 Accounts Receivable
+      - customer invoice
+      - outstanding
+      - aging
+    - 11.2 Customer Receipt
+    - 11.3 Receipt Allocation
+    - 11.4 Customer Statement
+    - 11.5 Credit Control
+      - limit
+      - overdue
+      - hold
+    - 11.6 Credit Note
+    - 11.7 Customer Refund
+    - 11.8 Accounts Payable
+      - supplier invoice
+      - matched invoices
+      - due payments
+    - 11.9 Supplier Payment Voucher
+    - 11.10 Supplier Statement
+    - 11.11 Debit Note
+    - 11.12 Cash & Bank
+    - 11.13 Bank Reconciliation
+    - 11.14 GST
+      - sales register
+      - purchase register
+      - input/output tax
+    - 11.15 Working Capital Dashboard
+      - AR
+      - AP
+      - stock
+      - cash
+    - Exit criterion: Sales, purchasing, inventory and collections automatically feed Finance; do not duplicate transactions manually.
+11. Step 12 — Customer Service & Returns
+    - 12.1 Customer Case
+    - 12.2 Complaint
+      - wrong item
+      - short delivery
+      - damage
+      - quality
+      - billing
+      - late delivery
+    - 12.3 SLA
+    - 12.4 RMA / Return Authorization
+    - 12.5 Return Receiving
+    - 12.6 Inspection
+    - 12.7 Disposition
+      - Restock
+      - Scrap
+      - Supplier Return
+      - Hold
+    - 12.8 Replacement Order
+    - 12.9 Refund
+    - 12.10 Credit Note
+    - 12.11 Root Cause
+    - 12.12 Customer History
+    - Exit criterion: Case → RMA → warehouse → replacement/refund/credit → closure remains one traceable transaction chain.
+12. Step 13 — Central Approval Engine
+    - 13.1 Generic Approval Request
+    - 13.2 Approval Types
+      - discount
+      - price
+      - credit limit
+      - expense
+      - supplier onboarding
+      - PO
+      - stock adjustment
+      - credit note
+      - refund
+      - payment
+    - 13.3 Approval Matrix
+      - module
+      - amount
+      - percentage
+      - role
+      - territory/company
+    - 13.4 Multi-Level Approval
+    - 13.5 Approve
+    - 13.6 Reject
+    - 13.7 Return for Clarification
+    - 13.8 Delegation
+    - 13.9 Escalation
+    - 13.10 Approval History
+    - 13.11 My Approval Inbox
+    - Exit criterion: Managers use one common approval inbox rather than separate approval engines per module. This is consistent with the common approval centre already planned for CRM, SRM, WMS, Finance and Logistics.    horeca
+13. Step 14 — Notifications, Tasks & Exceptions
+    - 14.1 Notification Engine
+    - 14.2 In-App Notification
+    - 14.3 Email-ready notification
+    - 14.4 Task Creation
+    - 14.5 Assignment
+    - 14.6 Due Date
+    - 14.7 Escalation
+    - 14.8 Exception Rules
+      - low inventory
+      - overdue invoice
+      - missed repeat order
+      - late PO
+      - failed delivery
+      - margin below floor
+      - credit exceeded
+      - document expiry
+      - unmatched invoice
+    - 14.9 Common Exception Centre
+    - Exit criterion: Operational exceptions proactively create actionable tasks instead of depending on someone noticing a dashboard.
+14. Step 15 — Document Management
+    - 15.1 Attachment Service
+    - 15.2 Document Metadata
+    - 15.3 Upload / Download
+    - 15.4 Document Categories
+    - 15.5 Versioning
+    - 15.6 Link documents to
+      - Customer
+      - Supplier
+      - Quotation
+      - SO
+      - RFQ
+      - PO
+      - GRN
+      - Invoice
+      - POD
+      - RMA
+    - 15.7 Supplier Certificates
+    - 15.8 Customer Agreements
+    - 15.9 Expiry Management
+    - 15.10 Access Control
+    - Exit criterion: No business document exists only as an uncontrolled file outside its related transaction.
+15. Step 16 — Owner / Executive Control Tower
+    - 16.1 Commercial Dashboard
+      - revenue
+      - orders
+      - customers
+      - margin
+    - 16.2 Sales Performance
+      - territory
+      - executive
+      - customer
+      - product/category
+    - 16.3 Inventory
+      - stock value
+      - stock aging
+      - inventory days
+      - slow moving
+      - shortages
+    - 16.4 Procurement
+      - open PO
+      - supplier performance
+      - savings
+      - late deliveries
+    - 16.5 Logistics
+      - OTIF
+      - fill rate
+      - failed deliveries
+      - logistics cost
+    - 16.6 Finance
+      - AR
+      - AP
+      - cash
+      - working capital
+      - overdue
+    - 16.7 Customer Service
+      - complaint rate
+      - returns
+      - credit notes
+      - SLA
+    - 16.8 Drill-Down
+      - KPI → territory → customer → transaction
+    - 16.9 Executive Exceptions
+    - Exit criterion: Every KPI is derived from actual transactions rather than hard-coded dashboard values.
+16. Step 17 — Reporting & Analytics
+    - 17.1 Common Reporting Framework
+    - 17.2 Filters
+      - dates
+      - territory
+      - role
+      - customer
+      - supplier
+      - product
+    - 17.3 Sales Reports
+    - 17.4 CRM Reports
+    - 17.5 Inventory Reports
+    - 17.6 Procurement Reports
+    - 17.7 Logistics Reports
+    - 17.8 Finance Reports
+    - 17.9 Service Reports
+    - 17.10 Excel/CSV Export
+    - 17.11 PDF/print-ready output later
+    - 17.12 Scheduled reports later
+    - Exit criterion: Management reporting comes from a consistent reporting layer rather than individual screens calculating figures independently.
+17. Step 18 — Audit, Security & Business Controls
+    - 18.1 Audit Log
+      - Create
+      - Update
+      - Delete/Deactivate
+      - Approve
+      - Status change
+    - 18.2 Before / After Values
+    - 18.3 User / Role / Date / IP
+    - 18.4 No Hard Delete for Transactions
+    - 18.5 Soft Delete / Archive
+    - 18.6 Record Locking
+    - 18.7 Permission Enforcement Backend + Frontend
+    - 18.8 API authorization
+    - 18.9 Rate limiting where appropriate
+    - 18.10 Password/security policies
+    - 18.11 Database backup
+    - 18.12 Session/token controls
+    - Exit criterion: Security is enforced by FastAPI, never just by hiding a frontend button.
+18. Step 19 — Cross-Module Business Events
+    - 19.1 Event/Outbox Table
+    - 19.2 sales_order.confirmed
+      - reserve inventory
+    - 19.3 inventory.shortage
+      - create procurement requirement
+    - 19.4 po.approved
+      - notify supplier
+    - 19.5 grn.accepted
+      - increase stock
+    - 19.6 pick.completed
+      - enable packing
+    - 19.7 packing.completed
+      - create delivery
+    - 19.8 delivery.completed
+      - create/confirm AR event
+    - 19.9 receipt.posted
+      - update customer exposure
+    - 19.10 order.delivered
+      - calculate repeat-order reminder
+    - 19.11 rma.accepted
+      - inventory/credit/replacement event
+    - Exit criterion: Modules integrate through controlled business services/events rather than directly modifying each other's tables.
+19. Step 20 — Data Migration / Seed Data
+    - 20.1 Product import
+    - 20.2 Customer import
+    - 20.3 Restaurant prospect import
+    - 20.4 Supplier import
+    - 20.5 Opening stock
+    - 20.6 Opening AR
+    - 20.7 Opening AP
+    - 20.8 Price lists
+    - 20.9 Territories
+    - 20.10 User/role assignments
+    - 20.11 Validation reports
+    - Exit criterion: Opening data reconciles before production transactions begin.
+20. Step 21 — Testing & UAT
+    - 21.1 Backend Unit Tests
+    - 21.2 Service Tests
+    - 21.3 API Integration Tests
+    - 21.4 Frontend Component Tests
+    - 21.5 End-to-End Tests
+    - 21.6 Role Permission Tests
+    - 21.7 Workflow Tests
+    - 21.8 Financial Calculation Tests
+    - 21.9 Stock Reconciliation Tests
+    - 21.10 Concurrency Tests
+    - 21.11 Performance Tests
+    - 21.12 Browser/mobile tests
+    - 21.13 User Acceptance Testing
+    - 21.14 Defect fixing
+    - 21.15 UAT sign-off
+    - Critical end-to-end scenarios:
+      - E-Commerce → SO → Pick → Delivery → Invoice → Collection
+      - CRM Quote → SO → Delivery
+      - Stock shortage → PR → RFQ → PO → GRN → Stock
+      - PO → GRN → Supplier Invoice → 3-Way Match → Payment
+      - Complaint → RMA → Return → Credit/Replacement
+    - Exit criterion: Core business chains pass end-to-end, not merely individual screens.
+21. Step 22 — Deployment & Production Operations
+    - 22.1 Development environment
+    - 22.2 Test/UAT environment
+    - 22.3 Production environment
+    - 22.4 Docker containers
+    - 22.5 PostgreSQL production configuration
+    - 22.6 Secrets/environment variables
+    - 22.7 HTTPS
+    - 22.8 Domain
+    - 22.9 Database backups
+    - 22.10 Application logs
+    - 22.11 Error monitoring
+    - 22.12 Health monitoring
+    - 22.13 CI/CD
+    - 22.14 Alembic migration deployment
+    - 22.15 Rollback procedure
+    - Exit criterion: New releases can be deployed safely without manually modifying production files/databases.
+22. Step 23 — Go-Live
+    - 23.1 Freeze configuration
+    - 23.2 Load masters
+    - 23.3 Load opening balances/stock
+    - 23.4 Create production users
+    - 23.5 Assign roles
+    - 23.6 User training
+    - 23.7 Pilot
+      - small executive/customer/supplier group
+    - 23.8 Parallel verification
+    - 23.9 Production go-live
+    - 23.10 Hypercare
+    - 23.11 Review errors/exceptions
+    - 23.12 Stabilization
+    - Exit criterion: Normal transactions are being processed end-to-end in NexaHORECA.
+23. Step 24 — Later Enhancements
+    - Barcode / QR scanning
+    - advanced route optimization
+    - WhatsApp notifications
+    - payment gateway
+    - supplier/customer mobile PWA
+    - advanced demand forecasting
+    - AI reorder recommendations
+    - automatic purchasing recommendations
+    - advanced BI
+    - multi-company SaaS capability
+    - API integrations with accounting/tax platforms
+    - Manufacturing/MRP if you begin manufacturing:
+      - BOM
+      - raw materials
+      - production orders
+      - production planning
+      - QC
+      - finished goods
+      - production costing
+23. Step 24 — Reverse Auction Module
