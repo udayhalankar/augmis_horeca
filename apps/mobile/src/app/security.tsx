@@ -1,0 +1,19 @@
+import {useEffect,useState} from 'react';
+import {Redirect} from 'expo-router';
+import {ScrollView,View,Text,TextInput,ActivityIndicator} from 'react-native';
+import type {SecurityPolicy,ActiveSession} from '@nexahoreca/api-client';
+import {api,useSession} from '../session';
+import {Button,styles} from '../components/ui';
+export default function Security(){
+ const {user,loading,signOut}=useSession();
+ const [policy,setPolicy]=useState<SecurityPolicy|null>(null),[sessions,setSessions]=useState<ActiveSession[]>([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[editing,setEditing]=useState(false),[current,setCurrent]=useState(''),[next,setNext]=useState(''),[busy,setBusy]=useState(false);
+ async function load(){try{const [p,s]=await Promise.all([api.request<SecurityPolicy>('/security/policy'),api.request<ActiveSession[]>('/security/sessions')]);setPolicy(p);setSessions(s);}catch(e){setError(e instanceof Error?e.message:'Cannot load security controls.');}}
+ useEffect(()=>{let active=true;if(user)void Promise.all([api.request<SecurityPolicy>('/security/policy'),api.request<ActiveSession[]>('/security/sessions')]).then(([p,s])=>{if(active){setPolicy(p);setSessions(s);}}).catch(e=>{if(active)setError(e instanceof Error?e.message:'Cannot load security controls.');});return()=>{active=false;};},[user]);
+ async function revoke(id:string){setBusy(true);setError('');try{await api.request('/security/sessions/'+id+'/revoke','POST',{});setNotice('Session revoked. The device must sign in again.');await load();}catch(e){setError(e instanceof Error?e.message:'Cannot revoke session.');}finally{setBusy(false);}}
+ async function change(){setBusy(true);setError('');try{await api.request('/security/password','POST',{current_password:current,new_password:next});setCurrent('');setNext('');await signOut();}catch(e){setError(e instanceof Error?e.message:'Cannot change password.');}finally{setBusy(false);}}
+ if(loading)return <ActivityIndicator/>;if(!user)return <Redirect href="/login"/>;
+ return <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled"><Text style={styles.title}>Security & sessions</Text>{error?<Text style={styles.error}>{error}</Text>:null}{notice?<Text>{notice}</Text>:null}
+ <View style={styles.card}><Text style={styles.heading}>Password & session policy</Text>{policy&&<Text>Passphrases: {policy.password_min_length}–{policy.password_max_length} characters. Idle timeout: {policy.idle_minutes} minutes. Maximum session: {policy.absolute_days} days.</Text>}<Button title={editing?'Close password form':'Change password'} secondary onPress={()=>{setEditing(!editing);setCurrent('');setNext('');}}/>
+ {editing&&<><Text style={styles.label}>Current password *</Text><TextInput style={styles.input} accessibilityLabel="Current password" secureTextEntry autoCapitalize="none" autoComplete="current-password" value={current} onChangeText={setCurrent}/><Text style={styles.label}>New passphrase *</Text><TextInput style={styles.input} accessibilityLabel="New passphrase" secureTextEntry autoCapitalize="none" autoComplete="new-password" maxLength={128} value={next} onChangeText={setNext}/><Text>Changing your password signs out all devices.</Text><Button title="Change password & sign out" disabled={busy||!current||next.length<(policy?.password_min_length||15)} onPress={()=>void change()}/></>}</View>
+ <View style={styles.card}><Text style={styles.heading}>Your active sessions</Text><Button title="Refresh sessions" secondary onPress={()=>void load()}/>{sessions.map(s=><View key={s.id} style={{gap:8}}><Text style={styles.label}>{s.client_name}</Text><Text>Last active: {new Date(s.last_seen_at).toLocaleString()}</Text><Text>Expires: {new Date(s.expires_at).toLocaleString()}</Text><Button title="Revoke session" secondary disabled={busy} onPress={()=>void revoke(s.id)}/></View>)}</View></ScrollView>;
+}

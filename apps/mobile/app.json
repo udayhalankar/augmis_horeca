@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "NexaHORECA",
+    "slug": "nexahoreca",
+    "scheme": "nexahoreca",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nexahoreca.app"
+    },
+    "android": {
+      "package": "com.nexahoreca.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#16364e",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow NexaHORECA to capture work photos and scan barcodes.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow NexaHORECA to verify your location when you check in.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      "expo-notifications",
+      "expo-sharing"
+    ]
+  }
+}
