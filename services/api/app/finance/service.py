@@ -1,3 +1,4 @@
+from app.approvals.service import bridge as approval_bridge
 import re,uuid
 from datetime import timedelta
 from decimal import Decimal as D
@@ -137,6 +138,7 @@ def post(db,row,user):
     return row
 
 
+@approval_bridge('finance')
 def review(db,row,data,user):
     check_version(row,data.version)
     if row.status!='pending_approval':fail(409,'finance_review_state','Review a document awaiting approval.')
@@ -308,6 +310,8 @@ def tax_review(db,row,data,user):
 
 def credit_control(db,data,user):
     f.control(db,user);subject=f.own(db,master.Customer,data.customer_id,user);check_version(subject,data.version);f.exact(db,user,data.credit_limit)
+    from app.approvals.service import guard_master_change
+    guard_master_change(db,subject,'credit_limit',data.credit_limit)
     before={'credit_limit':subject.credit_limit,'status':subject.status,'version':subject.version}
     subject.credit_limit=data.credit_limit;subject.status=data.status;subject.version+=1;db.flush()
     f.event(db,user,'customer.credit_control',data={'customer_id':subject.id,'before':before,'after':{'credit_limit':subject.credit_limit,'status':subject.status,'version':subject.version},'reference':data.reference,'note':data.note})

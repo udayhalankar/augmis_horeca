@@ -101,3 +101,43 @@ def test_controls_mismatch_blocks_review_and_old_operational_data(db,sales,accou
     assert not v.reconciliation(db,p,user)[0]['ready']
     with pytest.raises(Exception) as exc:v.submit(db,p,s.Decision(command_id=uuid.uuid4(),version=p.version,reference='Unchecked'),user)
     assert exc.value.status_code==409
+
+
+@pytest.mark.parametrize('content',[b'source_key,code,name\nA,T1\n',b'source_key,code,name\nA,T1,Territory,extra\n'])
+def test_csv_column_mismatch_has_line_error_and_creates_no_batch(client,db,sales,accounts,content):
+    user,day=setup(db,sales,accounts);p=project(db,user,day);db.commit()
+    response=client.post(f'/api/v1/migration/projects/{p.id}/preview/territories',headers=sales['owner'],files={'file':('territories.csv',content,'text/csv')})
+    assert response.status_code==422 and 'CSV line 2' in response.text
+    assert not db.scalar(select(m.Batch.id).where(m.Batch.project_id==p.id))
+
+
+def test_csv_explicit_empty_cells_and_streamed_row_limit():
+    from app.migration.importer import parse_csv
+    from fastapi import HTTPException
+    assert parse_csv(b'source_key,code,name\nA,T1,\n')==[{'source_key':'A','code':'T1'}]
+    with pytest.raises(HTTPException) as error:parse_csv(('source_key\n'+'row\n'*2001).encode())
+    assert error.value.status_code==413
+
+
+@pytest.mark.parametrize('status',['draft','in_review'])
+def test_migration_freezes_logistics_and_event_dispatch_then_resumes(client,db,sales,accounts,status):
+    from app.business_events import models as em,service as events
+    from app.procurement.models import Requirement
+    user,day=setup(db,sales,accounts);p=project(db,user,day)
+    if status=='in_review':v.submit(db,p,s.Decision(command_id=uuid.uuid4(),version=p.version,reference='Review zero opening totals'),user)
+    warehouse=master.Warehouse(company_id=user.company_id,code='MIG-PAUSED',name='Migration freeze warehouse');db.add(warehouse);db.flush()
+    source=events.emit(db,user,'inventory.shortage','product',sales['product'].id,{'warehouse_id':warehouse.id,'product_id':sales['product'].id,'quantity':5},'migration-pause-test')
+    db.commit()
+    response=client.post('/api/v1/logistics/deliveries',headers=sales['owner'],json=cmd(order_id=str(uuid.uuid4()),planned_date=str(day)))
+    assert response.status_code==409 and 'migration_in_progress' in response.text
+    assert v.opening_in_progress(db,user.company_id) and not v.opening_in_progress(db,accounts['other'].company_id)
+    assert events.dispatch_company(db,user.company_id)==0
+    delivery=db.scalar(select(em.Delivery).where(em.Delivery.event_id==source.id))
+    assert delivery.status=='pending' and delivery.attempts==0
+    assert not db.scalar(select(Requirement.id).where(Requirement.company_id==user.company_id))
+    assert any('business events' in message for message in v.reconciliation(db,p,user)[0]['issues'])
+    if status=='in_review':v.return_project(db,p,s.Decision(command_id=uuid.uuid4(),version=p.version,reference='Review',note='Return before abandoning'),user)
+    v.abandon(db,p,s.Decision(command_id=uuid.uuid4(),version=p.version,reference='Cancel',note='Existing operational handoff requires normal processing'),user);db.commit()
+    assert events.dispatch_company(db,user.company_id)==1
+    db.refresh(delivery);assert delivery.status=='processed' and delivery.attempts==1
+    assert db.scalar(select(Requirement.quantity).where(Requirement.company_id==user.company_id))==5

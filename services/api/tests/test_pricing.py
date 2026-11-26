@@ -356,12 +356,8 @@ def committed_pricing_company(engine):
         uom_id, list_id = uom.id, price_list.id
     yield {'company_id': company_id, 'actor_id': actor_id, 'product_id': product_id, 'customer_id': customer_id,
            'uom_id': uom_id, 'price_list_id': list_id}
-    from app.pricing.models import PriceListItem
     with Session(engine) as db:
-        for model in (AuditEvent, PriceListItem, Product, Customer, CommercialPolicy, CompanySettings,
-                      DocumentSequence, CustomerType, PaymentTerm, PriceList, Uom, User):
-            db.execute(delete(model).where(model.company_id == company_id))
-        db.execute(delete(Company).where(Company.id == company_id))
+        db.get(Company,company_id).is_active=False
         db.commit()
 
 

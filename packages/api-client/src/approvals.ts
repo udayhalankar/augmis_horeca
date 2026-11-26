@@ -1,0 +1,8 @@
+export type ApprovalStep={role:string;hours:number;escalation_role:string};
+export type ApprovalAction='approve'|'reject'|'clarify'|'respond'|'escalate';
+export type ApprovalRequest={id:string;source:string;source_id:string;source_version:number;code:string;approval_type:string;module:string;context:{amount:string;currency:string;percentage:string;territory_id:string|null;summary:Record<string,unknown>;matrix_id:string|null;matrix_version:number|null};steps:ApprovalStep[];level:number;status:string;version:number;due_at:string;escalated:boolean;created_at:string;requested_by:string;actions:ApprovalAction[];delegated:boolean;source_path?:string;history?:{id:string;action:string;note:string;data:Record<string,unknown>;created_at:string;actor:string}[]};
+export type ApprovalMatrix={id:string;version:number;name:string;priority:number;is_active:boolean;module:string;approval_type:string;minimum_amount:string;maximum_amount:string|null;minimum_percentage:string;maximum_percentage:string;territory_id:string|null;steps:ApprovalStep[]};
+export type ApprovalDelegation={id:string;version:number;from:string;to:string;approval_type:string;starts_at:string;ends_at:string;is_active:boolean;can_revoke:boolean;note:string};
+export type ApprovalCatalog={types:string[];modules:string[];can_configure:boolean;can_propose_price:boolean;can_propose_credit:boolean};
+export type ApprovalDashboard={pending:number;my_inbox:number;clarification:number;overdue:number;approved:number;rejected:number;by_module:Record<string,number>};
+export const approvalActionLabels:Record<ApprovalAction,string>={approve:'Approve',reject:'Reject',clarify:'Return for clarification',respond:'Respond and resubmit',escalate:'Escalate'};

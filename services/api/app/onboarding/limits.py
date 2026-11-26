@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 class SupplierUploadLimit:
     def __init__(self,app):self.app = app
     async def __call__(self,scope,receive,send):
-        if scope['type'] != 'http' or scope['method'] != 'POST' or not re.fullmatch(r'/api/v1/(?:service/cases/[^/]+/attachments|public/suppliers/[^/]+/documents|logistics/deliveries/[^/]+/evidence|migration/projects/[^/]+/preview/[a-z-]+)',scope['path']):
+        if scope['type'] != 'http' or scope['method'] != 'POST' or not re.fullmatch(r'/api/v1/(?:documents/(?:upload|records/[^/]+/versions)|service/cases/[^/]+/attachments|public/suppliers/[^/]+/documents|logistics/deliveries/[^/]+/evidence|migration/projects/[^/]+/preview/[a-z-]+)',scope['path']):
             return await self.app(scope,receive,send)
         limit = (6 if '/logistics/' in scope['path'] else 11)*1024*1024
         detail = {'code':'request_too_large','message':'The submitted document upload is too large.'}

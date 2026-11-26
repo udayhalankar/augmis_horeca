@@ -10,6 +10,8 @@ from . import common as p, models as m
 
 
 def po_ancestry(db,line):
+    if line.data.get('auction_pr_line_id'):
+        return db.get(m.Line,uuid.UUID(line.data['auction_pr_line_id']))
     quote_line = db.get(m.Line,line.source_line_id) if line.source_line_id else None
     rfq_line = db.get(m.Line,quote_line.source_line_id) if quote_line and quote_line.source_line_id else None
     return db.get(m.Line,rfq_line.source_line_id) if rfq_line and rfq_line.source_line_id else None
@@ -82,7 +84,9 @@ def submit(db,item,data,user):
 
 
 def rfq(db,data,user):
+    from app.auctions.service import active_for
     parent = p.doc(db,data.requisition_id,user,'requisition')
+    if active_for(db,parent.id):fail(409,'auction_source_claimed','This requisition is being sourced through an auction. Resolve that auction first.')
     if parent.status not in ('approved','sourcing','awarded','ordered'):fail(409,'requisition_not_approved','Approve the requisition before sourcing.')
     if p.children(db,parent,'rfq'):fail(409,'rfq_already_open','Cancel the existing RFQ and its unfulfilled documents before starting another sourcing round.')
     if data.closes_on < p.day(db,user) or data.closes_on > parent.due_on:fail(422,'rfq_dates','RFQ closing must be from today through the required delivery date.')
@@ -161,6 +165,10 @@ def comparison(db,rfq,user):
 
 
 def award(db,data,user):
+    from app.auctions.service import active_for
+    quote = p.doc(db,data.quotation_id,user,'quotation')
+    rfq = p.doc(db,quote.parent_id,user,'rfq')
+    if active_for(db,rfq.parent_id):fail(409,'auction_source_claimed','Use the auction award workflow for this demand, or cancel its auction first.')
     p.note(data);quote = p.doc(db,data.quotation_id,user,'quotation');rfq = p.doc(db,quote.parent_id,user,'rfq')
     if rfq.status not in ('published','evaluation') or quote.status != 'submitted':fail(409,'award_state','Recommend a submitted quotation on an active RFQ.')
     if p.children(db,rfq,'award'):fail(409,'award_exists','Review the existing award recommendation first.')

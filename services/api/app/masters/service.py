@@ -258,6 +258,10 @@ def _save(db, resource, payload, user, request_id, record_id=None):
             if changed and db.scalar(stmt): fail(409,'inventory_location_in_use','Stock history fixes this bin hierarchy and area. Create a new location instead.')
             if not data['is_active'] and item.is_active and db.scalar(stmt.where((Balance.quantity > 0) | (Balance.reserved > 0))):
                 fail(409,'inventory_location_has_stock','Move or resolve all stock before deactivating this location.')
+    if item and resource.key in ('customers','products'):
+        from app.approvals.service import guard_master_change
+        kind='credit_limit' if resource.key=='customers' else 'price'
+        guard_master_change(db,item,kind,data['credit_limit' if kind=='credit_limit' else 'standard_selling_price'])
     if resource.key == 'customers' and not 'sales.credit.manage' in permission_codes(user):
         old_limit = item.credit_limit if item else Decimal(0)
         if data['credit_limit'] != old_limit:

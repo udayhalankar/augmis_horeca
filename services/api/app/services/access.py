@@ -2,6 +2,7 @@ from app.api.schemas import UserInfo
 from app.db.models import User
 
 MODULES = [
+    {'id': 'reports', 'name': 'Reports & Analytics', 'description': 'Shared business reports, analysis and Excel/CSV exports.', 'permission': 'reports.view'},
     {'id': 'masters', 'name': 'Master Data', 'description': 'Products, customers, suppliers and warehouse configuration.', 'permission': 'masters.view'},
     {'id': 'crm', 'name': 'Sales CRM', 'description': 'Territories, visits, attendance and sales opportunities.', 'permission': 'crm.view'},
     {'id': 'sales', 'name': 'Sales Orders', 'description': 'Quotations, pricing, credit checks and order fulfilment.', 'permission': 'sales.view'},
@@ -12,6 +13,8 @@ MODULES = [
     {'id': 'finance', 'name': 'Finance', 'description': 'Receivables, payables, credit and collections.', 'permission': 'finance.view'},
     {'id': 'service', 'name': 'Customer Service', 'description': 'Complaints, returns, replacements and resolution.', 'permission': 'service.view'},
     {'id': 'approvals', 'name': 'Approvals', 'description': 'A shared approval inbox across the business.', 'permission': 'approvals.view'},
+    {'id': 'documents', 'name': 'Documents', 'description': 'Controlled business attachments, versions and expiry.', 'permission': 'documents.view'},
+    {'id': 'work', 'name': 'Tasks & Exceptions', 'description': 'Assigned work, notifications and proactive operational exceptions.', 'permission': 'work.view'},
     {'id': 'owner', 'name': 'Control Tower', 'description': 'Business performance and management exceptions.', 'permission': 'owner.view'},
 ]
 
@@ -241,3 +244,56 @@ extend('sales_manager',{'service.view','service.write','service.approve'})
 extend('operations',{'service.view','service.warehouse','service.disposition.approve'})
 extend('warehouse',{'service.view','service.warehouse'})
 extend('finance',{'service.view','service.approve'})
+
+# Step 13: route administration is separate from business approval authority.
+PERMISSIONS.update({'approvals.manage':'Configure company approval matrices'})
+for role in ('owner','system_admin'):extend(role,{'approvals.view','approvals.manage'})
+for role in ('operations','customer_service','warehouse','buyer','sales_executive','catalog_admin'):extend(role,{'approvals.view'})
+
+PERMISSIONS.update({'work.write':'Create and progress assigned tasks', 'work.view':'View personal tasks and notifications', 'work.manage':'Assign and manage company work within existing business permissions', 'work.configure':'Configure exception routing and email retries'})
+for role in ('owner','system_admin'):extend(role,{'work.view','work.manage','work.configure'})
+for role in ('sales_manager','procurement_manager','operations','logistics_manager','finance'):extend(role,{'work.view','work.manage'})
+for role in ('sales_executive','buyer','warehouse','customer_service','catalog_admin','auditor'):extend(role,{'work.view'})
+
+for role in ('owner','system_admin','sales_manager','procurement_manager','operations','logistics_manager','finance','sales_executive','buyer','warehouse','customer_service','catalog_admin'):extend(role,{'work.write'})
+
+PERMISSIONS.update({'documents.view':'View documents within source-record access', 'documents.write':'Upload and maintain controlled documents', 'documents.manage':'Manage document categories and archive evidence', 'documents.restricted':'Access restricted documents within existing business scope', 'documents.share':'Explicitly share current standard documents with source participants'})
+for role in ('owner','system_admin'):extend(role,{'documents.view','documents.write','documents.manage','documents.restricted','documents.share'})
+for role in ('sales_manager','procurement_manager','finance'):extend(role,{'documents.view','documents.write','documents.restricted','documents.share'})
+for role in ('sales_executive','buyer','warehouse','operations','logistics_manager','customer_service','catalog_admin'):extend(role,{'documents.view','documents.write'})
+for role in ('customer','supplier','driver','auditor'):extend(role,{'documents.view'})
+
+# Step 17: reporting grants supplement existing source-module permissions.
+REPORT_PERMISSIONS={'reports.view':'Access the common reporting workspace',**{f'reports.{module}.view':f'Run and export {module} reports within source scope' for module in ('sales','crm','inventory','procurement','logistics','finance','service')}}
+PERMISSIONS.update(REPORT_PERMISSIONS)
+for role in ('owner','auditor'):extend(role,REPORT_PERMISSIONS)
+for role,modules in [('sales_executive',('sales','crm')),('sales_manager',('sales','crm','service')),('buyer',('procurement',)),('procurement_manager',('procurement',)),('warehouse',('inventory',)),('operations',('sales','inventory','logistics','service')),('logistics_manager',('logistics',)),('finance',('finance','procurement','logistics','service')),('customer_service',('service',))]:
+    extend(role,{'reports.view',*(f'reports.{module}.view' for module in modules)})
+
+# Administration alone does not grant business reporting.
+_admin_name,_admin_grants=ROLE_DEFINITIONS['system_admin']
+ROLE_DEFINITIONS['system_admin']=(_admin_name,_admin_grants-{'reports.view'})
+
+
+PERMISSIONS.update({'events.view':'View company cross-module business handoffs','events.manage':'Retry handoffs and configure business-event automation'})
+extend('owner',{'events.view','events.manage'})
+extend('auditor',{'events.view'})
+
+# Reverse auction foundation: operational authority is separate from account administration.
+AUCTION_PERMISSIONS = {'auctions.view':'View internal auction configurations and history',
+    'auctions.write':'Prepare and submit auction configurations',
+    'auctions.approve':'Independently approve auction configurations',
+    'auctions.publish':'Publish approved auction configurations',
+    'auctions.manage':'Manage qualification, clarifications, auction revisions and live pause/resume/cancellation',
+    'auctions.bid':'Access designated supplier auction invitations and bidder eligibility',
+    'auctions.award':'Recommend closed auction awards',
+    'auctions.export':'Export internal auction history, comparisons and awards',
+    'auctions.award.approve':'Independently approve auction awards and create standard draft POs'}
+PERMISSIONS.update(AUCTION_PERMISSIONS)
+extend('owner',set(AUCTION_PERMISSIONS)-{'auctions.bid'})
+extend('buyer',{'auctions.view','auctions.write','auctions.award','auctions.export'})
+extend('procurement_manager',set(AUCTION_PERMISSIONS)-{'auctions.bid'})
+extend('auditor',{'auctions.view','auctions.export'})
+extend('supplier',{'auctions.bid'})
+ROLE_DEFINITIONS['auction_manager']=('Auction Manager',BASE|{'auctions.view','auctions.write','auctions.publish','auctions.manage','auctions.award','work.view','approvals.view','documents.view','documents.write','documents.share'})
+ROLE_DEFINITIONS['auction_approver']=('Auction Approver',BASE|{'auctions.view','auctions.approve','auctions.award.approve','approvals.view','work.view','documents.view'})

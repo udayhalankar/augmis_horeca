@@ -539,3 +539,344 @@ Illustrative hostnames (replace with the organization's owned domain during depl
 Technical feasibility reference for route cost objectives: Google Route Optimization supports distance, travel-hour and overall-route-hour cost components. Application-level objective selection and comparable-plan reporting remain NexaHORECA implementation work: https://developers.google.com/maps/documentation/route-optimization/reference/rest/v1/ShipmentModel
 
 Scope boundary: this entry appends approved target behaviour and supersession statements only. Mandatory duplicate checks, two-stage master-data governance, route alternatives and external subdomain separation must be implemented and accepted before being described as delivered.
+
+## ES-030 — Reverse Auction Foundation and revised milestone sequencing (24 November 2026)
+
+The user has deferred Step 22 Deployment & Production Operations, Step 23 Go-Live and the earlier Step 24 Later Enhancements. That earlier Step 24 label is obsolete for the current implementation sequence; its enhancement scope remains deferred rather than deleted. Step 24 now refers to Reverse Auction Module — Auction Foundation & Configuration. This entry supersedes the numbering only and leaves the original development milestone document unchanged.
+
+Reverse auctions belong under Supply Chain → SRM & Sourcing and reuse approved requisitions/RFQs, canonical product/UOM/warehouse/payment masters, the common approval engine, notifications, audit controls and existing PO processing. Foundation covers configuration, source-linked items/lots, fixed INR commercial terms, timezone-aware scheduling, reduction/participation/tie/extension rules, independent approval, frozen published snapshots, controlled revisions and cancellation. Its exit criterion is buyer configuration followed by independent approval before publication.
+
+Supplier qualification/invitations, live bidding, evaluation/award-to-PO integration and auction dashboards/UAT remain the subsequent four auction milestones. Foundation publication alone must not be described as enabling supplier bidding. No deployment, public subdomain publication, external supplier invitation or go-live is authorized by this implementation step. The implementation and verification guide is docs/STEP-24-REVERSE-AUCTION-FOUNDATION.md.
+
+## ES-031 — Reverse Auction Supplier Qualification & Invitations (25 November 2026)
+
+Step 25 extends the approved auction foundation with canonical supplier selection, designated-contact portal invitations, technical qualification, explicit product-category-to-supplier-capability coverage, revision-bound terms acceptance, participation confirmation/decline, common pre-bid clarifications and durable invitation/reminder notices. This entry supersedes the ES-030 statement that supplier qualification/invitations are future work; live bidding and subsequent auction milestones remain deferred to their own steps.
+
+Qualification and invitation activity must occur after publication and before the opening instant. Active/approved Supplier Master status, completed onboarding, current enrollment and verified compliance evidence, certificate expiry, supplied category coverage and contact access are checked on the server. Shared attachments use Document Management and the same invited-contact authorization. An approved publication freezes attachment changes; material changes use a controlled revision, fresh approval, new invitations and new acceptance.
+
+A supplier can access only invitations addressed to their active linked bidder login. Unanswered private questions remain private; published common clarifications are available consistently to eligible invited participants without exposing competitor identities or private technical evidence. Technical decision changes reset confirmation and terms acceptance. Withdrawn invitations and superseded revisions retain audit history but cannot authorize bidding or current attachment downloads. The future bid service must recheck these controls inside its serialized transaction and count distinct eligible suppliers for minimum participation.
+
+Buyer participant tables use the shared table/create-button/modal behaviour; reference fields use the shared single-input search control. Supplier invitations and notifications are available in the existing local supplier portal at /supplier/auctions. One deduplicated participation reminder is queued within 24 hours of opening. Existing SMTP/Resend configuration and notification outbox are reused. External subdomain deployment, Step 22 operations, Step 23 go-live and the earlier later-enhancement scope remain deferred.
+
+## ES-032 — Product Catalogue and E-Commerce Field-Master Delta (25 November 2026)
+
+Status: Approved backlog documentation; implementation is deferred until the remaining Reverse Auction steps, including evaluation/award integration and auction dashboards/testing, are completed. This entry does not start product/catalogue development or change the hold on deployment and go-live.
+
+Authority: User requested that the gaps identified against the supplied "Complete E-Commerce Product Field Master" be recorded only where not already covered by extended scope, and addressed after Reverse Auctions. The supplied document's AUGMIS/marketplace examples are reference material; this entry applies to NexaHORECA in this project.
+
+This is an additive delta. No previous entry is deleted, edited or superseded. Existing completed features and previously recorded future requirements are not being reclassified as new development. Marketplace and non-physical commercial models below are recorded as conditional later capabilities, not enabled by this documentation.
+
+### ES-032.1 — Existing scope to reuse, not duplicate
+
+| Already covered | Existing reference / implementation boundary |
+| --- | --- |
+| Canonical catalogue, stock/non-stock/service classification, internal approval versus public publication, high-level product families/variants | ES-005; structured variant/attribute details absent from that entry are added below |
+| Warehouse replenishment defaults/overrides, reorder thresholds, order-up-to targets, purchase pack rounding/MOQ, supplier lead time, net PR/PO/inbound coverage and automatic approved-process requisitions | ES-003; do not introduce a second replenishment engine |
+| Non-catalogue goods/services and service acceptance | ES-004 |
+| Storage dimensions/capacity and SKU/location drill-through | ES-009; shipping and parcel semantics below extend, rather than replace, these measurements |
+| Incoming/outgoing stock views, linked supply/demand and order progress | ES-006 and ES-008 |
+| Catalogue eligibility, hide/unavailable/backorder policies, split fulfilment and server checkout checks | ES-012; preorder is a distinct new capability below |
+| Shared forms/tables/tabs/modals, autocomplete, API contracts, reporting and migration principles | ES-013 |
+| Duplicate checking, independent two-stage master create/change approval, reviewed revisions and governed imports | ES-026 and ES-027; catalogue publication controls below reuse this governance |
+| Existing prices/customer agreements, percentage promotions/slabs, UOM/tax, inventory ledgers, document versioning/expiry, RMA/refund/credit and audit/import provenance | Reuse the current domain services; their existence does not imply that every product-specific field or policy below is implemented |
+
+The current sample catalogue represents size/material alternatives as separate canonical sellable products. Family, size and material text in descriptions/demo metadata is not a structured variant model. Existing IDs, stock, prices and transaction references must survive the future transition.
+
+### ES-032.2 — Product identity, classification and descriptive content (specification A-C)
+
+Add the missing structured identity and merchandising fields:
+
+- Brand and manufacturer references, manufacturer part number, model number and business/model revision. Keep business/model revision distinct from the optimistic-lock version counter.
+- Barcode and standard identifier records (GTIN/EAN/UPC/ISBN as applicable), including identifier type, validation, uniqueness policy and scan lookup. Product/SKU codes retain their existing canonical meaning and company uniqueness; an external identifier is not a replacement for the internal ID.
+- Product-specific URL slug and stable public product route. Storefront slug and product slug are separate concepts; apply appropriate company/store/channel uniqueness rules.
+- Structured product family/category hierarchy presentation, curated collections, tags, industry, customer segment (B2B/B2C/both) and country of origin. Do not duplicate the existing category master or infer these values only from names/descriptions.
+- Short description, full description, key features, technical specifications, benefits, package contents, usage instructions, care/storage instructions, safety instructions, ingredients/materials, product FAQs and product-specific terms. Support appropriate content validation, safe rendering and controlled translations if localization is subsequently selected.
+- Define mandatory and conditional rules by product type, category and publication channel. Require an approved category and complete sellable identity before publication; do not silently invalidate or publish existing legacy records when tightening rules.
+
+### ES-032.3 — Category attributes and formal product variants (specification D)
+
+Extend ES-005's family/variant requirement with a Category Attribute Master and governed values:
+
+- Attribute definitions by category with data type, unit, allowed values, required/optional rule, validation range, display/search order, variant-defining flag and inheritance/override rules. Examples include size, capacity, dimensions, colour, material, thickness and pack configuration.
+- Parent/family-to-sellable-SKU relationships, variant attribute values and uniqueness of valid combinations. Prevent accidental duplicate combinations or invalid mixes of category attributes.
+- Variant-specific identifiers/barcodes, images, weight, cost, prices, active/discontinued/preorder state, display order and default selection. Reuse canonical SKU pricing, UOM and stock references instead of introducing another stock or price ledger.
+- Category-aware product/variant editing and storefront selectors; filters/search must operate on structured attributes. Family-level availability and price summaries must be derived from eligible variants.
+- Preserve current independent SKU IDs when grouping existing products. Use reviewed migration/mapping and duplicate checks; never recreate historic order, invoice, inventory or procurement lines merely to introduce a parent product.
+
+### ES-032.4 — Additional pricing and order constraints (specification E)
+
+Extend the existing shared pricing service with the missing commercial concepts:
+
+- Explicit MRP/reference retail price, kept distinct from negotiated or price-list selling prices; document applicable validation and display rules.
+- Fixed-amount as well as percentage discount definitions, with scope, currency/UOM basis, priority, stacking/exclusivity, effective dates, rounding, margin checks and approvals. Do not bypass the common pricing engine through storefront-only calculations.
+- Product/variant-level minimum and maximum sales order quantities and ordering multiples, with clear UOM and channel/customer applicability. These are distinct from the existing minimum basket value, supplier quotation MOQ and ES-003 purchase replenishment MOQ.
+- Configurable tax-inclusive input/display behaviour while preserving one consistent net/tax/gross calculation and auditable transaction snapshots. Preserve the current tax-exclusive interpretation of existing prices during migration.
+- Refundable/returnable deposits, deposit eligibility and amounts, return/forfeit/refund rules, tax/accounting classification and links to Finance. Avoid treating a refundable liability as ordinary product revenue.
+- Record the single-company-currency constraint explicitly. If multi-currency selling is enabled later, define supported currencies, exchange-rate source/date, conversion/rounding and Finance reconciliation before allowing offers in another currency. Existing price-list currency fields alone do not provide FX support.
+
+Subscription pricing and billing intervals belong to the conditional subscription capability in ES-032.12, not an unused standalone field on physical products.
+
+### ES-032.5 — Additional stock traceability and availability controls (specification F)
+
+Reuse the stock/non-stock classification, replenishment and backorder scope already referenced above. Add only these missing controls:
+
+- Batch/lot and serial tracking policies with mandatory identifiers at applicable receipts, transfers, allocation, pick/dispatch, returns, adjustments and counts. Retain warehouse/bin and source-document lineage for every movement.
+- Manufacturing date, expiry/best-before date where applicable, lot-level available/hold/recalled/expired restrictions, expiry alerts and configurable allocation/FEFO rules. Product-level dates must not substitute for dates of individual stock lots.
+- A controlled migration/opening allocation for existing balances when lot/serial tracking becomes mandatory, with quantity/value reconciliation and no invented historical traceability.
+- Preorder eligibility, release/availability date, quantity limits, promised-date policy, payment/credit treatment and customer disclosures. Distinguish an upcoming release from an ordinary backorder and from physical stock already received.
+- Discontinued/end-of-sale state and handling of remaining stock, open orders, replacements and alternative products.
+- A hard maximum-stock constraint where needed, distinct from ES-003's replenishment target, with overrides/exceptions governed explicitly.
+- A consistent per-SKU/location incoming-quantity projection derived from existing PO/ASN/transfer sources, remaining accepted/receivable quantities, cancellations and dates. Reuse ES-008 sources and ES-003 net coverage; projected incoming stock must never inflate physical on-hand.
+
+### ES-032.6 — Rich media and product documentation (specification G)
+
+- Explicit primary image, gallery ordering, thumbnails/renditions and editable per-media alt text. The current product-name fallback for image alt text is not a complete media metadata editor.
+- Parent/variant media inheritance and overrides without copying uncontrolled files or losing source/version references.
+- Product video and 360-degree media presentation, including supported formats, access, upload limits and safe delivery. These require actual viewer behaviour, not only a file URL field.
+- Product-specific document purposes and presentation: manual, technical specification, warranty document, certification, installation guide and safety data sheet. Reuse the controlled document service, categories, permissions, versioning and expiry management.
+- Define what may be published publicly versus available only to customers/internal users. Restrict/archive/revise media through controlled actions and preserve transaction evidence.
+
+### ES-032.7 — Product shipping and fulfilment rules (specification H)
+
+Extend ES-009's dimension/packing data and the existing Logistics service with:
+
+- Requires-shipping flag; fulfilment method/owner; product and packaged shipping weight; weight/dimension units; package length/width/height and package count. Distinguish base-item, sales pack, purchase carton and final shipment measurements.
+- Derived volumetric weight using the applicable carrier/service divisor and the correct packaging configuration. Packing actuals must remain distinct from master estimates.
+- Shipping class, fragile, hazardous and temperature-controlled handling; dispatch/processing lead time; allowed delivery regions and shipping restrictions.
+- Product/channel eligibility for free shipping, local pickup, COD and installation. Reuse company delivery thresholds and current Logistics/Finance controls rather than overwriting them with isolated product flags.
+- Enforce restrictions during quote/cart/checkout, allocation, packing and dispatch where applicable; show customers the resulting availability/fulfilment conditions before confirmation.
+- Third-party fulfilment must reference the existing transporter/3PL and authoritative stock/dispatch records; seller-owned fulfilment is conditional on ES-032.13.
+
+### ES-032.8 — Product return, warranty and after-sales policies (specification I)
+
+Extend the existing Customer Service/RMA chain with configurable product/variant policies:
+
+- Return eligibility, return window and its date basis, permitted conditions/reasons, exchange eligibility, cancellation eligibility and status-dependent limits.
+- Warranty availability, duration/unit, provider (manufacturer/company/seller where applicable), coverage/exclusions, claim evidence and applicable terms/version.
+- Installation/support/repair availability, spare-parts relationships and support contact/service reference. A service booking, replacement order, refund or credit remains linked to its existing authoritative workflow.
+- Preserve the policy applicable at sale; define authorized exceptions and approval reasons. Later master-policy changes must not silently rewrite the customer's original entitlement.
+- Enforce these policies in customer intake and internal case/RMA handling, while retaining a governed complaint/exception path rather than simply blocking a customer from reporting a problem.
+
+### ES-032.9 — Product SEO, search and public discovery (specification J)
+
+- SEO title, meta description, product search metadata/keywords, search synonyms and editable image alt text, integrated with the new public product route and structured attributes.
+- Canonical URL, index/noindex controls and old-to-new URL redirects, including slug changes, delisting and duplicate variant/family URL policy.
+- Structured product/offer/availability data derived only from current authorized published content. Do not expose confidential customer-specific B2B prices, internal quantities or unpublished product details in public metadata.
+- Consistent browser/mobile/storefront search and filters, with normalized keyword/synonym matching and category-aware facets. Free-text descriptions alone do not satisfy attribute search.
+
+### ES-032.10 — Merchandising, relationships and publication (specification K)
+
+- Featured, bestseller, new-arrival and recommended product presentation, badges and display priority. Define whether a label is manually curated or transaction-derived, its validity and its permission/audit requirements.
+- Related, complementary, upsell, cross-sell and frequently-bought-together relationships. Prevent invalid/self/cyclic references where relevant and respect active/publication/stock eligibility.
+- Curated campaign assignments and channel-specific product publications (website/mobile/B2B as configured), with launch/unpublish schedules, explicit timezone and retry-safe jobs. Reuse existing promotions and effective dates rather than duplicate discount rules.
+- Product ratings/reviews, with customer/order linkage where required, moderation/publication rules, abuse controls, aggregate rating derivation and access/privacy handling. This is missing from the current implementation and was listed in the supplied recommended table structure.
+- Bundle membership links into ES-032.12's bundle rules; a marketing relationship alone must not create stock or change order pricing.
+
+### ES-032.11 — Product regulatory data, safety and recalls (specification M)
+
+Extend current tax classification and controlled certificates/documents with:
+
+- Structured country of origin, regulatory category, certification identifiers/issuer/validity, manufacturing licence and food/drug licence references where relevant to the product type/category.
+- Import/export/geographic restrictions, age restrictions, hazardous-goods classification, traceability requirement and legal disclaimers. Applicable mandatory fields and validation must follow approved jurisdiction/category rules rather than require irrelevant fields for every product.
+- Safety data sheet and related evidence linked through ES-032.6's controlled document purposes; expiry/version management remains in the common document service.
+- Product recall status, reason, affected SKU/lots/serials and dates, supporting evidence and authorized release/closure. Link recalls to receiving blocks, holds, reservation/dispatch restrictions, delivered-customer traceability, notifications and the existing returns/service process.
+- Publication and trading gates for required expired/missing compliance evidence, with explicit exception authority and audit. A stored PDF alone must not imply verified compliance or automatic eligibility.
+
+### ES-032.12 — Conditional additional product/commercial models (specification N)
+
+Record these separately in the post-auction backlog. Define their business applicability and acceptance before implementation; physical-product checkout must not be assumed to support them merely because a product-type value can be selected.
+
+| Capability | Additional delta beyond existing scope |
+| --- | --- |
+| Digital products | Controlled download/delivery entitlement, licence-key policy, download and activation limits, access expiry, versioning, revocation and refund effects |
+| Software | Platform/OS compatibility, supported versions, seats, licensing model and entitlement/activation linkage |
+| Customer-facing services | Duration, service location, provider, delivery method, appointment/capacity scheduling and booking/rescheduling/cancellation; reuse ES-004 service acceptance and ES-012's no-fictitious-stock principle |
+| Subscriptions | Recurring price/currency, billing interval, renewal/cancellation policy, trial period, setup fee, customer consent, invoice/payment scheduling, failed-renewal handling and Finance reconciliation |
+| Bundles/kits | Included canonical SKUs/quantities, fixed/dynamic pricing rule, component availability, reservation/pick/return allocation and stock-versus-virtual-kit accounting rules; prevent double stock/revenue counting |
+| Custom/made-to-order | Structured configurable options, customization instructions, production lead time, artwork/proof revisions and customer approval before production/dispatch; retain links to the existing packaging enquiry, quotation and canonical Sales Order |
+
+### ES-032.13 — Conditional multi-seller marketplace (specification L)
+
+The current approved Supplier Master and supplier procurement portal do not constitute a marketplace seller/offer system. Record the following as a distinct later commercial capability if NexaHORECA adopts multi-merchant selling:
+
+- Explicit global-versus-company catalogue ownership and access rules, approved seller identity, seller product reference/SKU and canonical product/variant-to-seller-offer relationship. No merchant may overwrite another merchant's protected data.
+- Seller price/currency, inventory/fulfilment source, dispatch lead time, return policy and warranty terms, with offer status, approval, suspension, effective dates and customer disclosures.
+- Commission plans and calculations, secure settlement account references, seller payable/settlement reconciliation, refunds/chargebacks and payout approval. Reuse Finance controls; banking credentials must not be copied onto public product/offer records.
+- Seller-specific stock ownership, fulfilment and availability without a duplicate uncontrolled inventory ledger; define multi-seller cart/order splitting, taxes, fulfilment, cancellations, returns and customer-service responsibility before enabling checkout.
+- Catalogue -> SKU/variant -> seller-offer separation only where this business model is selected. Preserve current company-scoped canonical product IDs and do not create a separate storefront product database.
+
+### ES-032.14 — Product editor, publication lifecycle and data provenance (specification O and recommended screen)
+
+Reuse ES-027's master-data approvals and existing audit/import provenance. Add the missing product-specific presentation and publication controls:
+
+- A category/type-aware product workspace with Basic Information, Variants/Attributes, Pricing, Inventory, Media, Shipping, SEO/Marketing, Compliance and Audit tabs; show applicable sections and completeness errors without one oversized flat form. Reuse shared components and table/action/modal behaviour already required by ES-013.
+- Product-field edit/view permissions for sensitive costs, commercial terms, compliance and publication, enforced by FastAPI as well as the UI. Dependent references and attribute requirements must be validated consistently across browser, mobile and imports.
+- Explicit draft/submitted/approved/rejected product revision presentation integrated with ES-027, and a distinct channel publication lifecycle with published/unpublished/scheduled/archived timestamps, actor and reason. Master approval does not itself publish to all channels.
+- Expose creator/editor, submitter/approvers and decisions, creation/update/publication/archive timestamps, data version and meaningful field-level history through the shared audit/governance sources. Do not introduce an unrelated second approval or audit engine.
+- Preserve import batch/source/external ID references already available in migration links. Add an ongoing external ERP reference/mapping and synchronization contract only when selected: source ownership, idempotency, change/conflict handling, error queues and reconciliation. An import source key alone is not a bidirectional ERP integration.
+
+### ES-032.15 — Post-auction implementation boundary and acceptance
+
+After Reverse Auctions are completed, plan this delta together with its existing ES-003/005/009/012/013/027 dependencies in reviewable increments. Establish the exact field dictionary, relationships, mandatory/conditional rules, permissions and backfill strategy before changing the schema or forms. Conditional marketplace, digital/software, service-selling and subscription capabilities remain separately identifiable backlog items, not prerequisites for a physical HORECA catalogue improvement.
+
+Minimum acceptance for the applicable increments:
+
+1. Group existing cup/box size and material SKUs into a governed family without changing their IDs, historical references, stock totals, prices or financial values. Select/search actual variant attributes in browser/mobile/storefront, with no duplicate valid combinations.
+2. Demonstrate draft/review/approved product handling and independent scheduled publication. Incomplete/unapproved/ineligible products cannot be published or ordered by bypassing the UI or importing another payload.
+3. Reconcile MRP/negotiated prices, quantity constraints, fixed/percentage discounts, inclusive/exclusive tax and deposits through the same pricing/Finance services. Preserve existing price meaning and approved transaction snapshots.
+4. Trace a lot/serial through receiving, stock movement, dispatch and return; expire/recall it and block affected stock appropriately. Reconcile migrated opening quantities/value and retain a documented limit on pre-existing traceability.
+5. Enforce applicable shipping, preorder, return and warranty policies, retaining the policy version agreed at sale and governed exception handling. Verify shared media/document access and publication restrictions.
+6. Verify public product routes, redirects, metadata, structured data, search/filter behaviour, merchandising and review moderation without leaking internal or customer-specific information.
+7. Extend realistic India sample data, import validation, API/component/browser/mobile tests and role/concurrency/workflow tests for the selected increments. Conditional commercial models need their own complete transaction and reconciliation acceptance, not merely new product fields.
+
+Scope boundary: this entry documents the uncovered field-master delta only. Existing replenishment, backorder, governance, shared UI and domain integration requirements remain owned by their earlier entries. No new product feature, migration, database change, deployment or implementation milestone is marked completed by this append.
+
+## ES-033 — Reverse Auction Live Bidding & Controls (25 November 2026)
+
+Step 26 implements live supplier bidding, the internal buyer console, database-clock opening/closing, immutable accepted offers and durable accepted/rejected acknowledgements. This entry supersedes ES-030/ES-031 statements only insofar as they defer live bidding; evaluation/award-to-PO integration and auction analytics/UAT remain later auction steps. ES-032 product/catalogue delta remains deferred until the Reverse Auction steps are completed. Deployment and go-live remain on hold.
+
+Newly saved configurations explicitly publish all-lot coverage, reduction against the supplier's own previous lot amount (starting amount for the first bid), and technical pause/resume preserving remaining duration. These rules are included in independent approval and revision-bound supplier acceptance. Legacy publications lacking them remain blocked until a controlled revision, fresh independent approval and fresh invitations/acceptance; they are not silently enabled.
+
+Bids are net delivered INR lot totals excluding GST on fixed approved terms. Require all lots exactly once, positive amounts at paise precision, the published absolute/percentage reduction and a fresh room sequence. Rank the latest eligible full-basket offer per canonical supplier, with first server-accepted sequence breaking ties. Suppliers receive only their own amounts/history/rank and server status; buyer-only identities, competitor prices and offers remain protected by backend authorization.
+
+Company serialization covers concurrent bid admission, state/control changes and closure. PostgreSQL server time is checked after locking and after validation, so waiting in a queue before the deadline cannot authorize a late bid. Exact UUID/body retries return the original immutable acknowledgement and acceptance timestamp; changed bodies conflict. Browser recovery preserves an uncertain submission across reload, explicitly retries that identity and disables new bids when offline or when the room/rank is stale. Offline bids and automatic repricing/resubmission are not introduced.
+
+At opening, require the published minimum number of distinct currently invited, technically qualified, confirmed, terms-accepted eligible suppliers. Insufficient participation closes the round; later eligibility loss pauses it. Closing also requires accepted offers from the minimum distinct eligible suppliers to record normal completion. Insufficient rounds may obtain a new controlled approved revision while preserving all earlier accepted bids. Rank/closure never constitutes an award or creates a PO/payment.
+
+Any accepted bid within the extension window adds the published duration to the current effective closing deadline, up to the maximum extension count. Replays/rejections never extend it. Authorized technical pause/resume/cancellation require a reason and current version/sequence, retain accepted history and notify participants. Resume cannot exceed the approved delivery date including remaining extension budget. Clients and the dedicated clock worker reconcile to server time after disconnection/restart; no browser needs to remain open for closure, and a recovered server cannot retrospectively accept late bids or invent an extension.
+
+Implementation guide and evidence: docs/STEP-26-REVERSE-AUCTION-LIVE-BIDDING.md. Shared components, supplier qualification, controlled documents, company isolation, audit and notification outbox remain canonical. Browser/mobile contracts are shared; the delivered room is responsive web. Real concurrency, duplicate/rejected acknowledgements, deadline/extension boundaries, worker closure, insufficient participation, immutable history, legacy revisions and reconnection are acceptance requirements; physical-device/business-user sign-off remains distinct from automated evidence.
+
+## ES-034 — Reverse Auction Review: Remaining Business Rules, Data Relationships and Acceptance (25 November 2026)
+
+Status: Reviewed scope delta only; no application, database or auction rules are changed by this entry. Incorporate applicable gaps into the remaining Step 27 Evaluation/Approval/PO and Step 28 Dashboards/Testing/UAT work. Completed Steps 24–26 are not being rebuilt or declared incomplete wholesale. Deployment/go-live remain on hold and ES-032 remains deferred until the auction steps are completed.
+
+Source: User-supplied "Reverse Auction Module — Scope Review & Recommended Database Tables", reviewed against the current auction models, configuration schemas, bidding services, screens and ES-030/031/033. The attachment describes Step 26 as future work; that status is obsolete because Step 26 is now implemented. Its suggested 21 tables are a logical reference, not an instruction to create 21 new tables or rename the existing schema. Its external procurement-guidance references are not independently verified by this documentation review and are not asserted as legal/compliance certification.
+
+### ES-034.1 — Already covered; retain the existing services
+
+- Approved PR/RFQ linkage, frozen source/specification/rule snapshots, independent publication approval, controlled revisions and fresh revision-bound supplier acceptance: ES-030/031 and the existing auction service.
+- Server-side designated-contact, supplier/onboarding/category/document eligibility; distinct-supplier participation counting; own-bid/rank confidentiality and source-controlled attachments: ES-031/033.
+- Atomic serialized admission, durable accepted/rejected acknowledgements, exact retry recovery, immutable accepted bids, decimal money, effective deadlines, extensions, technical pause/resume/cancel and insufficient-participation outcomes: ES-033. These are not new missing features.
+- Current published baseline: INR, net delivered lot totals including freight/other charges and excluding GST; fixed payment terms; all lots required in every submission; latest eligible full-basket total determines provisional rank; first accepted sequence breaks equal totals. Each lot must improve the supplier's own previous lot amount, or starting amount on its first submission, by the configured decrement. Any accepted bid inside the window extends the current deadline up to the published maximum; rejections/retries do not.
+- Current deadline is exclusive and checked using database time after locking and validation. Merely reaching the network before closing does not reserve eligibility while queued. Preserve this documented admission policy; any different receipt-time policy requires explicit publication, implementation and boundary tests.
+- Rank/normal closure never authorizes an award, PO or payment. Reuse the common approvals, supplier/product/document masters, notices, audit and standard PO service; do not add parallel purchasing or approval engines.
+
+### ES-034.2 — Bidding modes, lot allocation and published award policy
+
+The present implementation supports individual products or grouped source lines within lots, but requires a complete all-lots basket and ranks that basket. It does not provide independent per-item/per-lot bidding, separate lot clocks/ranks or split/multi-supplier awards.
+
+- Explicitly capture and freeze bidding mode, ranking basis, lot indivisibility/splitting policy and permissible award mode before publication. Distinguish a single-item lot from an independently ranked/awardable lot. Keep current basket behaviour as a valid explicitly named mode.
+- Add independent item/lot bidding and ranking where selected, with stable lot/item identities, coverage requirements, quantity/UOM rules, lot-level runtime/extension semantics and clear partial-participation rules. Do not infer these capabilities from the existence of multiple lot prices in one basket bid.
+- Define whether awards must cover the full basket, may select complete lots, or may split quantities across qualified suppliers. Publish minimum/maximum allocations, split restrictions, residual-demand treatment and the tie rule for the selected award basis.
+- Publish the evaluation formula and permissible award deviations/exclusions before bidding. A non-leading supplier selection requires a reason plus independent review against those pre-published rules; free text cannot authorize a noncompliant selection. Lowest bid must not automatically win.
+- Existing publication freezes configuration but does not yet model the full evaluation/award policy above. New mandatory policies must use a controlled revision, approval and supplier acceptance for affected existing auctions; never retrofit them after bids are known.
+- Anonymous best-price visibility/current-best decrement mode is a separate optional future capability, not enabled by this review. Keep rank-only/own-previous-price rules unless another mode is explicitly approved and published.
+
+### ES-034.3 — Comparable costs and immutable evaluation evidence (Step 27)
+
+- Add structured accepted bid line/lot breakdowns as needed for award and standard PO lines: source line, product/specification/UOM snapshot, approved quantity, unit price, net amount, freight, other permitted charges, tax code/rate/amount and rounding. Grouped lot totals alone cannot determine how multiple source items are priced on a PO.
+- Define a published line-allocation rule or require the supplier's line breakdown at bidding; resulting line amounts must reconcile exactly to the accepted lot/basket offer. Do not invent an undisclosed unit-price allocation during award.
+- Current bids already include delivered freight/other charges and exclude GST. Prevent double counting by adding freight again. For any new landed-cost mode, explicitly state included/excluded charges, GST treatment and recoverable versus nonrecoverable tax, using canonical tax/Finance rules. No post-close private cost adjustment may change the published comparison basis.
+- Store versioned evaluations tied to the exact publication/rules snapshot and immutable bid IDs: evaluator/time, supplier eligibility evidence, line/lot/basket totals, published cost adjustments, evaluated totals/ranks, tie resolution, exclusions and reason. Separate live provisional rank from the frozen evaluation and formally approved award.
+- Revalidate supplier approval/blocking, current required compliance and authorized terms at evaluation/award/PO creation. Preserve eligibility-at-bid evidence separately from later eligibility; current master changes must not rewrite historical accepted bids or an earlier evaluation snapshot.
+
+### ES-034.4 — Award allocation and duplicate-safe standard PO conversion (Step 27)
+
+- Record award recommendation/header and line allocations linked to evaluation, accepted bid, supplier, stable auction lot/item and original approved PR/RFQ line. Use independent common approval; reject self-approval and unauthorized delegation/role/company access server-side.
+- Recalculate remaining approved procurement demand within the serialized allocation transaction, including prior awards, ordinary POs, cancellations and other active commitments. Prevent over-awarding across auctions and non-auction purchases; the current one-active-auction-per-PR constraint is not a substitute for quantity accounting.
+- Define partial/multiple-supplier award, cancellation/reversal and residual-demand rules. Reconcile quantities, UOM conversions, net/tax/gross values, delivery and payment terms from approved source through allocation to standard PO.
+- Create POs only from approved allocations through the existing procurement service. Persist unique award/allocation-to-PO references and command fingerprints; retries or concurrent requests return the same result without duplicate POs, duplicate lines or consumed quantities. Rejected/returned/pending awards create no PO.
+- Preserve a traceable auction → bid → evaluation → approval → allocation → PO chain. Subsequent PO changes/cancellation must follow normal controls and explicit reconciliation of sourcing commitments; never edit immutable bids to match a changed PO.
+
+### ES-034.5 — Supplier participation and evidence refinements
+
+Current participation is contact/revision scoped (`auction_id`, `revision`, `contact_id`); live ranking and minimum counts already consolidate by canonical supplier. This differs from the attachment's one supplier-participant plus multiple authorized contacts model.
+
+- Establish one canonical supplier participation/qualification decision per auction revision, with separately authorized bidder contacts. Define authority for confirming/declining, shared supplier terms acceptance, revocation and conflicting contact decisions. Preserve contact-level actor attribution and existing history during any migration; two contacts must not create two suppliers or inconsistent supplier-level qualification decisions.
+- Qualification evidence currently resides in participant JSON and shared audit. Add explicit qualification review/valid-until and historical decision links where required; continue to recheck canonical document expiry and category eligibility. A stored qualification flag must not override expired mandatory compliance.
+- Retain invitation, notice delivery/response and revision-acceptance evidence through the existing notice/delivery and participant records. Add reportable links for notified revision, acknowledgement timestamp, terms hash and authorized contact rather than introducing another mail engine.
+- Existing retry identity is company + authenticated actor + command UUID, bound to the participant/body fingerprint. Document that another contact cannot replay that actor's command. If supplier-wide delegated recovery is added, explicitly authorize and constrain it; do not silently change retry ownership.
+
+### ES-034.6 — Logical table mapping and targeted evidence gaps
+
+Retain existing physical names. Normalize only where needed for constraints, querying or new business behaviour; JSON snapshots remain valid immutable evidence when properly validated and linked.
+
+| Attachment concepts | Current counterpart / remaining delta |
+| --- | --- |
+| Auction header; rule versions | `sourcing_auctions`, `sourcing_auction_snapshots`; extend published configuration with ES-034.2 policies |
+| Lots and lot items | Frozen configuration/source-line JSON; stable governed lot/item identities and allocation relationships are needed for independent lots and award/PO reconciliation |
+| Participants and bidder contacts | `sourcing_auction_participants` is contact/revision scoped; supplier-level governance delta is ES-034.5 |
+| Qualifications, invitations, revision acknowledgements | Participant evidence/acceptance JSON, snapshots, events, shared notices/audit; extend reportable evidence without duplicate engines |
+| Clarifications | `sourcing_auction_questions`; existing controlled shared answers remain canonical |
+| Bid attempts and accepted bids | `sourcing_auction_bid_attempts`, `sourcing_auction_bids`; existing immutable ledgers, with actor/command identity and per-bid revision/sequence |
+| Bid lines | Currently per-lot amount JSON; structured item/cost/quantity attribution remains ES-034.3 |
+| Lot runtime | `sourcing_auction_rounds` is auction/revision scoped; per-lot runtime is required only for the additional independent-lot mode |
+| Extensions and incidents | Current round state plus `sourcing_auction_events` and audit; add structured immutable trigger-bid, old/new deadline, extension ordinal and incident start/end/reason/decision/notification links for direct reconciliation and reporting |
+| Evaluations, evaluation lines, awards, award lines and PO links | Future Step 27 work with common approval and standard procurement PO records; do not claim the lifecycle enum values implement these workflows |
+
+All added relationships require company ownership checks and appropriate foreign-key/unique/check constraints. Preserve immutable history and current server-side permission enforcement; company-scoped models alone do not imply database row-level security has been enabled. Review and test the actual isolation mechanism, including API reads/writes, export and files. Use DECIMAL/NUMERIC money, aware UTC instants and published IANA display timezones.
+
+### ES-034.7 — Remaining UI/reporting improvements
+
+- Supplier room: show source item quantities/UOM/specifications beside lot prices, plus the calculated maximum admissible next price per lot (first/subsequent bid and paise rounding). This is an upper bound in a reverse auction, rather than a "minimum next bid". Continue to show only own confidential data and permitted rank. Distinguish historical rank-at-acceptance, when recorded, from current recalculated rank; do not invent historical ranks.
+- Buyer/auditor: per-lot starting/current accepted prices and valid bid counts, structured extension/incident history with actors/reasons/references, and clearly labelled eligibility, provisional rank and final evaluation. Current console already displays participation, basket offers/history and price movements; add only the missing breakdowns.
+- Add shared evaluation, award approval and auction-to-PO registers with drill-through to source/evidence, selected versus recommended supplier, deviation review, approval state, allocation and PO status. Dashboard savings must use a declared comparable baseline; do not label starting-price reductions as realized savings automatically.
+
+### ES-034.8 — Acceptance additions for Steps 27–28
+
+Retain Step 26's existing concurrent bid/retry, exact deadline, extension limits, rank privacy, cancellation, pause/reconnect, insufficient participation and legacy-revision tests. Under the current fresh-sequence policy, simultaneous requests can yield one acceptance and one stale-room rejection; deterministic handling does not promise both bids will be accepted.
+
+Add explicit end-to-end acceptance for:
+
+1. Published basket versus independent-lot/split rules, first-bid ceilings, formula/tax/rounding and exact bid → evaluation → award → PO line/value reconciliation, including a grouped lot with different products.
+2. Equal evaluated totals, allowable non-leading selection, prohibited deviations, disqualified/expired supplier, insufficient valid bidders and rejected/returned/self-approved award attempts; no unauthorized award or PO.
+3. Concurrent partial awards and ordinary PO creation against the same approved PR balance, duplicate award-to-PO requests and retry after a lost response; no over-ordering or duplicate financial commitments.
+4. Multiple contacts for one supplier, conflicting participation/qualification actions, contact/session revocation or expiry, secure re-login and recovery of accepted history; direct cross-supplier/company/API/file/export access denied.
+5. Structured extension evidence reconciles to effective deadlines and trigger bids. Actual application/database restart or platform interruption retains accepted bids/acknowledgements and leads to an audited, notified incident decision; a simulated browser network failure alone is not full outage acceptance.
+6. Representative concurrent-supplier load, polling/lock contention, deadline latency and recovery measurements with agreed acceptance thresholds. Existing correctness races are not a production capacity certification.
+7. Business-user and real-device acceptance covering the complete sourcing-to-PO chain, financial reconciliation, defects/retests and explicit sign-off. Automated responsive browser evidence does not constitute physical-phone or business acceptance.
+
+Implementation boundary: this append records shortcomings and refinements only. Detailed award/evaluation work belongs to Step 27; cross-chain reporting, robustness and business acceptance belong to Step 28. Any new pre-bid mode/formula must be configured and independently approved before the affected auction opens, even when delivered during those milestones. No additional numbered milestone, schema duplication, live-auction rule change or deployment is performed by this review.
+
+## ES-035 — Reverse Auction Evaluation, Independent Award and Standard Purchase Order (25 November 2026)
+
+Step 27 implements the current full-basket auction's closed comparison → immutable evaluation → independently approved award → standard draft PO chain. This entry supersedes ES-030/033/034 statements only where they describe this delivered evaluation/award/PO chain as future work. Earlier content is preserved. Independent item/lot bidding, split/multiple-supplier allocation, supplier-level participant/contact restructuring, structured interruption/extension registers, wider auction analytics/capacity/outage acceptance and formal business/physical-device UAT remain identifiable ES-034/Step 28 backlog items; this step does not mark that entire delta delivered. ES-032 remains deferred until the auction steps finish; deployment and go-live remain on hold.
+
+The published `delivered_net_full_basket_v1` policy freezes whole-basket/single-supplier coverage, net delivered ranking excluding GST, fixed delivery/payment terms, supplier-authored item prices and included freight/other charges, product tax rates and the configured charges GST rate. An eligible leader is recommended; another eligible supplier requires recorded justification and independent review within those same published constraints. No automatic award occurs at closing. Existing publications without this policy and accepted commercial evidence cannot acquire it after bidding; controlled revision, approval, invitations, acceptance and new bids are required, preserving previous history.
+
+Every policy-enabled bid includes exact source-item coverage, quantity/UOM references, unit prices and included lot charges that reconcile to the accepted net lot/basket totals. Comparison displays unit prices, lot totals, freight/other charges, applicable GST, gross amount and fixed delivery commitments. Included freight is not counted twice in ranking. Decimal calculations, cumulative charges-tax allocation and standard procurement value limits preserve invoice/PO reconciliation. Accepted breakdowns and evaluation snapshots are immutable; the snapshot retains the published rules, accepted offers, eligibility, leader, selected bid and justification.
+
+Awards use the common `auction_award` approval type/source and the existing matrix/inbox, clarification, rejection, multilevel, delegation and history controls. Recommenders and auction creators/owners cannot approve their own award. Final approval revalidates supplier/category/compliance/contact eligibility, minimum competitive participation, current approved demand and existing PO/award commitments, delivery date, warehouse and payment terms. Company serialization, versions, one active award per revision, immutable command receipts and a unique award-to-PO link prevent concurrent/retried duplicate purchasing or quantity overcommitment.
+
+Final independent award approval atomically creates the existing standard **draft** PO, its source lines and a linked standard procurement award without price/quantity re-entry. Normal PO approval remains required before supplier acknowledgement/ASN/GRN/invoice matching/payment; the award does not bypass existing procurement authorizations. PR → RFQ/source → auction revision → immutable bid → evaluation → common award approval → standard award/PO identifiers and PR line ancestry are retained. Direct-PR auctions create a traceable closed RFQ source record during conversion, without inventing an earlier supplier quotation competition. Ordinary PO creation retries against that award return the existing PO. Cancelled POs/approved allocations are not automatically reopened/reissued by this release; controlled exception handling remains necessary.
+
+Supplier outcomes use the shared durable in-app/email outbox and disclose only their own selected/not-selected result, with no competitor offers or internal comparison/justification. Common forms/tables/modals and responsive browser/API contracts are reused. Actual email delivery requires working transport configuration and is distinct from queuing; physical-device and business sign-off remain distinct from automated evidence. Implementation, controls and verification evidence: docs/STEP-27-AUCTION-EVALUATION-AWARD-PO.md.
+
+
+## ES-036 — Step 28: Auction dashboards, reports, recovery verification and UAT readiness (26 November 2026)
+
+This entry supersedes ES-035 and earlier statements only where auction analytics, report exports and the native supplier auction screen were described as future work. It does not mark the whole ES-034 review delta or business acceptance complete. Earlier content is preserved.
+
+The auction workspace adds upcoming/live/paused/completed counts, configuration/evaluation/award queues, supplier-versus-contact participation and bid activity, accepted sequence/time price movement and drill-through. Blank date filters cover all history; filters use opening dates in company timezone. Dashboard measures use the current revision; history/comparison/award CSV and Excel exports cover all matching revisions, require a separate export permission, are audited, and remain unavailable to supplier accounts. Comparisons come from immutable evaluation snapshots; repeated lot/basket values are labelled to prevent accidental summation.
+
+A private, evidence-backed same-basket net-delivered INR baseline can be configured, independently approved and frozen before publication. Only approved awards generate negotiated savings against that baseline, retaining negative price movement and disclosing PO status. Starting-price reductions are separate, absent baselines are not invented, and negotiated savings are not represented as realized invoice savings. No post-bid baseline insertion or rule change is permitted. Supplier responses exclude the buyer baseline.
+
+The native Expo supplier portal now provides invitation/specification/document review, published rules, current terms/participation, clarifications and online live bidding with own rank/history and server acknowledgements. New offline or stale bids are blocked. Uncertain online submissions are retained in app-private company/user/invitation-scoped SQLite for explicit exact-identity recovery after reconnect/relaunch; they are not automatically consumed by offline sync. Android bundle compilation does not constitute installation or physical-device acceptance.
+
+Technical verification includes full backend regression, permissions/isolation and immutable history, financial reconciliation, concurrent commands, extensions and closing boundaries, exports, and isolated worker termination before and after commit followed by fresh-process retry/closure. A local populated dashboard query budget is measured. These checks do not certify production-scale capacity or a production database/network outage. Browser end-to-end evidence and execution status are recorded in docs/AUCTION-UAT-SIGN-OFF.md and artifacts/step28-*.
+
+The user will perform buyer, supplier and independent-approver business UAT on Android and laptop using separate application identities. docs/STEP-28-AUCTION-DASHBOARDS-TESTING-UAT.md supplies setup/reconciliation instructions; docs/AUCTION-UAT-SIGN-OFF.md remains unsigned until actual execution and blocking-defect resolution. Physical Android/native runtime, named business acceptance and operational capacity acceptance remain pending; iPhone acceptance is not claimed. The current supported mode remains full-basket/single-supplier. Independent-lot/split awards and other undelivered ES-034 deltas remain identifiable backlog. ES-032 is separate follow-on scope; deployment and go-live remain on hold.
+
+
+## ES-037 — Organisation units, positions and dated user assignments
+
+The Users & Roles frontend-only design has been extended, with explicit user authorization, to a real company-scoped organisation hierarchy. This entry supplements earlier organisation/master-data scope and supersedes only statements that organisation units, positions and assignment history are absent. Earlier text remains unchanged.
+
+Users & Roles now includes an Organisation tab with Company/Division/Department/Team/Branch/Warehouse units and sub-units, named positions, coloured type icons/badges, filled/vacant indicators, unit/subtree filtering and shared modal actions to add/edit units, positions and dated assignments. Position classifications include Head, Manager, Executive, Reviewer, Administrator and Staff; these classifications are not security roles. Existing company users are selected through the shared searchable input, without creating a separate person master. Company totals and unit/subtree filled counts derive from actual assignments.
+
+Backend controls enforce company ownership, stable reference codes, edit versions, one active Head position per unit, no hierarchy cycles and one occupant per position for inclusive non-overlapping date ranges. An individual may hold multiple positions. Company-scoped idempotency receipts and serialization prevent duplicate or conflicting simultaneous assignments; a database guard also protects assignment overlap. Current, scheduled, past and cancelled history is retained. Deactivation replaces hard deletion; current/future assignments and dependent active records must be resolved first. Cancellation requires a reason and cannot be reversed into an active assignment. All changes retain audit context.
+
+New tables are organisation_units, organisation_positions, organisation_assignments and organisation_commands under migration 20261126_organisation. Viewing uses platform.users.view and administration uses platform.users.manage, enforced by FastAPI. Position assignment never changes login, security role membership, permissions, existing approvals or business transaction authorization. No position-based approval routing, project master, payroll or automatic inheritance is added. Main-company structures/assignments are not fabricated on installation.
+
+Implementation, operating instructions and evidence are documented in docs/ORGANISATION-POSITIONS.md and artifacts/organisation-*. The main migration is protected by encrypted backup and isolated restore verification. Browser viewport checks are technical evidence, not physical-phone or business UAT sign-off.

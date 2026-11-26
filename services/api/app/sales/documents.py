@@ -1,3 +1,4 @@
+from app.approvals.service import bridge as approval_bridge
 from uuid import UUID
 from datetime import timedelta
 from sqlalchemy import delete, select
@@ -76,6 +77,7 @@ def submit_quote(db, item, data, user):
     db.flush(); return quote_output(db, item, user)
 
 
+@approval_bridge('quotation')
 def approve_quote(db, item, data, user):
     check_version(item, data.version)
     if item.status != 'pending_approval': fail(409, 'quotation_transition', 'Only a pending quotation can be reviewed.')
@@ -156,6 +158,7 @@ def submit_order(db, item, data, user, customer_checkout=False):
     db.flush(); return order_output(db, item, user)
 
 
+@approval_bridge('commercial')
 def approve_order(db, item, data, user):
     check_version(item, data.version)
     if item.status != 'draft' or item.commercial_status != 'pending': fail(409, 'order_transition', 'Only an order pending commercial approval can be reviewed.')
@@ -196,6 +199,7 @@ def release_credit(db, item, data, user):
     db.flush(); return order_output(db, item, user)
 
 
+@approval_bridge('credit')
 def approve_credit(db, item, data, user):
     check_version(item, data.version)
     if item.status not in ('confirmed', 'credit_approved', 'allocated', 'picking', 'packed'):

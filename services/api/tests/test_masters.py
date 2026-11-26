@@ -229,7 +229,9 @@ def test_company_settings_years_sequences_and_audit_scope(client, owner, account
     year_payload = {k: v for k, v in year.json().items() if k != 'id'}
     assert client.put('/api/v1/admin/financial-years/' + year.json()['id'], headers=owner, json={**year_payload, 'is_closed': True}).status_code == 409
     other = header(sign_in(client, accounts, 'other'))
-    assert client.get('/api/v1/admin/audit', headers=other).json()['total'] == 1  # Own login only.
+    events=client.get('/api/v1/admin/audit', headers=other).json()['items']
+    assert events and all(e['actor_id'] in (None,str(accounts['other'].id)) for e in events)
+    assert any(e['action']=='auth.login' for e in events)
 
 
 def test_sequence_concurrent_allocations_are_unique_and_rollback_safe(engine):
@@ -254,6 +256,5 @@ def test_sequence_concurrent_allocations_are_unique_and_rollback_safe(engine):
             db.rollback()
     finally:
         with Session(engine) as db:
-            db.execute(delete(DocumentSequence).where(DocumentSequence.company_id == company_id))
-            db.execute(delete(Company).where(Company.id == company_id))
+            db.get(Company,company_id).is_active=False
             db.commit()

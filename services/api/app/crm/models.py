@@ -2,7 +2,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.models import Base, utcnow
@@ -35,6 +35,7 @@ class Prospect(CRMMixin, Base):
 
 class TerritoryAllocation(CRMMixin, Base):
     __tablename__ = 'crm_territory_allocations'
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
     __table_args__ = (UniqueConstraint('company_id', 'territory_id', 'executive_id'),)
     territory_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('territories.id'))
     notes: Mapped[str] = mapped_column(Text, default='')

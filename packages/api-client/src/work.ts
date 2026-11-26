@@ -1,0 +1,6 @@
+export type WorkTask={id:string;kind:string;title:string;description:string;source_path:string;source_id:string|null;facts:Record<string,unknown>;assigned_to:string|null;assignee:string;status:string;priority:string;due_at:string;escalated_at:string|null;version:number;episode:number;created_at:string;resolved_at:string|null;automatic:boolean;overdue:boolean;can_manage:boolean;history?:{id:string;action:string;note:string;data:Record<string,unknown>;at:string;actor:string}[]};
+export type WorkNotice={id:string;task_id:string|null;title:string;body:string;source_path:string;created_at:string;read_at:string|null;email_status:string;attempts:number;last_error:string};
+export type WorkRule={kind:string;version:number;enabled:boolean;role:string;escalation_role:string;due_hours:number;escalation_hours:number;lead_days:number;email_enabled:boolean;last_run_at:string|null};
+export type WorkCatalog={kinds:Record<string,string>;can_manage:boolean;can_configure:boolean};
+export type WorkDashboard={open:number;my_tasks:number;overdue:number;unassigned:number;escalated:number;resolved:number;by_kind:Record<string,number>};
+export type WorkMail={id:string;title:string;recipient:string;email_status:string;attempts:number;last_error:string;submitted_at:string|null};

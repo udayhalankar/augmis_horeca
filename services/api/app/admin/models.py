@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint, Text, Index, text, CheckConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -50,3 +50,61 @@ class CompanySettings(Base):
     tax_rounding_places: Mapped[int] = mapped_column(Integer, default=2)
     current_financial_year_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('financial_years.id'), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class OrgUnit(Base):
+    __tablename__='organisation_units'
+    __table_args__=(UniqueConstraint('company_id','code'),CheckConstraint('parent_id IS NULL OR parent_id <> id',name='ck_org_unit_parent'))
+    id: Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('companies.id'),index=True)
+    parent_id: Mapped[uuid.UUID|None]=mapped_column(ForeignKey('organisation_units.id'),nullable=True)
+    code: Mapped[str]=mapped_column(String(40))
+    name: Mapped[str]=mapped_column(String(150))
+    category: Mapped[str]=mapped_column(String(30))
+    description: Mapped[str]=mapped_column(Text,default='')
+    is_active: Mapped[bool]=mapped_column(Boolean,default=True)
+    version: Mapped[int]=mapped_column(Integer,default=1)
+    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=utcnow)
+
+
+class OrgPosition(Base):
+    __tablename__='organisation_positions'
+    __table_args__=(UniqueConstraint('company_id','code'),Index('uq_org_unit_head','unit_id',unique=True,postgresql_where=text("position_type = 'Head' AND is_active")))
+    id: Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('companies.id'),index=True)
+    unit_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('organisation_units.id'),index=True)
+    code: Mapped[str]=mapped_column(String(40))
+    name: Mapped[str]=mapped_column(String(150))
+    position_type: Mapped[str]=mapped_column(String(30))
+    description: Mapped[str]=mapped_column(Text,default='')
+    is_active: Mapped[bool]=mapped_column(Boolean,default=True)
+    version: Mapped[int]=mapped_column(Integer,default=1)
+    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=utcnow)
+
+
+class OrgAssignment(Base):
+    __tablename__='organisation_assignments'
+    __table_args__=(CheckConstraint('end_date IS NULL OR end_date >= start_date',name='ck_org_assignment_dates'),)
+    id: Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('companies.id'),index=True)
+    position_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('organisation_positions.id'),index=True)
+    user_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('users.id'))
+    start_date: Mapped[date]=mapped_column(Date)
+    end_date: Mapped[date|None]=mapped_column(Date,nullable=True)
+    notes: Mapped[str]=mapped_column(Text,default='')
+    is_cancelled: Mapped[bool]=mapped_column(Boolean,default=False)
+    cancellation_reason: Mapped[str]=mapped_column(Text,default='')
+    version: Mapped[int]=mapped_column(Integer,default=1)
+    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=utcnow)
+
+
+class OrgCommand(Base):
+    __tablename__='organisation_commands'
+    __table_args__=(UniqueConstraint('company_id','actor_id','command_id'),)
+    id: Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('companies.id'),index=True)
+    actor_id: Mapped[uuid.UUID]=mapped_column(ForeignKey('users.id'))
+    command_id: Mapped[uuid.UUID]=mapped_column(UUID(as_uuid=True))
+    fingerprint: Mapped[str]=mapped_column(String(64))
+    result: Mapped[dict]=mapped_column(JSONB)
+    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),default=utcnow)

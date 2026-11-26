@@ -55,15 +55,22 @@ def evaluate(db, order, user):
     total = outstanding + other_exposure + proposed if known else None
     if overdue is not None and overdue > 0: reasons.append('overdue_receivables')
     if total is not None and total > subject.credit_limit: reasons.append('credit_limit_exceeded')
-    fingerprint = c.digest({'customer_id': subject.id, 'customer_version': subject.version, 'limit': subject.credit_limit,
+    fingerprint_input = {'customer_id': subject.id, 'customer_version': subject.version, 'limit': subject.credit_limit,
         'position_id': position.id if position else None, 'position_version': position.version if position else None,
         'orders': sorted(entries, key=lambda x: x['id']), 'order_id': order.id, 'proposed': proposed,
-        'currency': currency, 'day': day, 'reasons': reasons})
-    return s.CreditResult(customer_id=subject.id, currency=currency, credit_limit=subject.credit_limit, outstanding=outstanding,
+        'currency': currency, 'day': day, 'reasons': reasons}
+    fingerprint=c.digest(fingerprint_input)
+    result=s.CreditResult(customer_id=subject.id, currency=currency, credit_limit=subject.credit_limit, outstanding=outstanding,
         overdue=overdue, other_order_exposure=other_exposure, proposed_order_amount=proposed, total_exposure=total,
         available_credit=subject.credit_limit-total if total is not None else None, position_as_of=position.as_of_date if position else None,
         position_reference=position.source_reference if position else None, hold=bool(reasons), reasons=reasons,
         fingerprint=fingerprint, evaluated_at=utcnow())
+    # PostgreSQL restores fixed-scale NUMERICs. Scale is not a business change.
+    # Keep the exact same dependency IDs/versions without changing existing override hashes.
+    number=lambda value:format(D(value).normalize(),'f')
+    result._approval_fingerprint=c.digest({**fingerprint_input,'limit':number(subject.credit_limit),'proposed':number(proposed),
+        'orders':[{**entry,'total':number(entry['total']),'accounted':number(entry['accounted'])} for entry in fingerprint_input['orders']]})
+    return result
 
 
 def override_valid(order, result):

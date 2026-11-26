@@ -82,3 +82,7 @@ class Coordinates(Version):
     latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
     longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
     radius_m: int = Field(default=200, ge=20, le=1000)
+
+class CollectionTerms(Version):
+    cod_due: Money
+    reference: str = Field(min_length=3,max_length=200)

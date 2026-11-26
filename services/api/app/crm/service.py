@@ -155,7 +155,7 @@ def save(db, resource, data, user, request_id, ident=None, commit=True, duplicat
         if not territory.is_active:
             fail(422, 'inactive_territory', 'Choose an active territory.')
         if not manager(user) and not db.scalar(select(m.TerritoryAllocation.id).where(
-                m.TerritoryAllocation.company_id == user.company_id, m.TerritoryAllocation.territory_id == data.territory_id,
+                m.TerritoryAllocation.company_id == user.company_id, m.TerritoryAllocation.is_active, m.TerritoryAllocation.territory_id == data.territory_id,
                 m.TerritoryAllocation.executive_id == assigned)):
             fail(403, 'territory_not_allocated', 'Your manager must allocate this territory first.')
     if isinstance(data, BY_KEY['prospects'].schema):
@@ -263,6 +263,8 @@ def command(db, user, request_id, path, data, execute):
             fail(409, 'command_conflict', 'This command ID was already used with different data.')
         return receipt.result
     result, entity, ident = execute()
+    from app.approvals.service import sync as approval_sync
+    approval_sync(db,user.company_id)
     result = jsonable_encoder(result, custom_encoder={Decimal: str})
     db.add(m.CommandReceipt(company_id=user.company_id, executive_id=user.id, command_id=data.command_id, fingerprint=digest, result=result))
     audit(db, user, request_id, 'crm.' + path, entity, ident, after=result)
@@ -352,6 +354,8 @@ def visit_note(db, user, ident, data):
     return output(db, BY_KEY['visits'], item, user), 'visits', item.id
 
 
+from app.approvals.service import expense_bridge
+@expense_bridge
 def expense_decision(db, user, ident, data):
     item = get(db, m.Expense, ident, user)
     check_version(item, data.version)

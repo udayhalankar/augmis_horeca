@@ -296,16 +296,10 @@ def committed_sales_company(engine):
         db.add(m.CreditPosition(company_id=company_id,customer_id=customer_id,currency='INR',as_of_date=today(db,actor),outstanding=0,overdue=0,source_reference='Verified test position',notes='',verified_by=actor_id)); db.commit()
     yield {'company':company_id,'actor':actor_id,'product':product_id,'customer':customer_id}
     with Session(engine) as db:
-        from app.wms.models import Ledger
-        from app.procurement.models import Document as PurchaseDocument
-        if db.scalar(select(Ledger.id).where(Ledger.company_id == company_id).limit(1)) or db.scalar(select(PurchaseDocument.id).where(PurchaseDocument.company_id == company_id).limit(1)):
-            # Immutable inventory evidence remains only in the disposable _test DB.
-            db.get(Company,company_id).is_active = False
-            for person in db.scalars(select(User).where(User.company_id == company_id)):person.is_active = False
-            db.commit(); return
-        for model in (AuditEvent,m.SalesCommandReceipt,m.RepeatReminder,m.RepeatProfile,m.SalesEvent,m.CreditCoverage,m.OrderLine,m.SalesOrder,m.QuotationLine,m.QuotationRevision,m.Quotation,m.CreditPosition,master.Product,master.Customer,CommercialPolicy,CompanySettings,DocumentSequence,master.CustomerType,master.PaymentTerm,master.PriceList,master.Uom,User):
-            db.execute(delete(model).where(model.company_id == company_id))
-        db.execute(delete(Company).where(Company.id == company_id)); db.commit()
+        db.get(Company,company_id).is_active=False
+        for person in db.scalars(select(User).where(User.company_id==company_id)):person.is_active=False
+        db.commit()
+
 
 
 def test_concurrent_order_retries_create_one_demand_and_one_receipt(engine, committed_sales_company):

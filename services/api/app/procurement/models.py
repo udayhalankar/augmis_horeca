@@ -34,6 +34,7 @@ class Document(Owned, Base):
         CheckConstraint('total_amount >= 0',name='ck_procurement_document_total'),
         Index('uq_procurement_supplier_quote','company_id','parent_id','supplier_id',unique=True,postgresql_where=text("kind = 'quotation'")),
         Index('uq_procurement_supplier_invoice','company_id','supplier_id','external_key',unique=True,postgresql_where=text("kind = 'invoice'")),
+        Index('uq_procurement_auction_po','company_id','external_key',unique=True,postgresql_where=text("kind = 'po' AND external_key LIKE 'auction-award:%'")),
         Index('uq_procurement_payment_evidence','company_id','external_key',unique=True,postgresql_where=text("kind = 'payment' AND status <> 'rejected'")))
     code: Mapped[str] = mapped_column(String(60))
     kind: Mapped[str] = mapped_column(String(20),index=True)

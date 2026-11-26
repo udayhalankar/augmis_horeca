@@ -1,0 +1,7 @@
+export type DocumentCategory={id:string;code:string;name:string;requires_expiry:boolean;is_active:boolean;version:number};
+export type DocumentSource={entity_type:string;id:string;code:string;name:string;path:string};
+export type DocumentRevision={id:string;number:number;filename:string;content_type:string;size_bytes:number;sha256:string;issued_on:string|null;expires_on:string|null;reference:string;note:string;created_at:string;uploaded_by:string};
+export type ManagedDocument={id:string;title:string;description:string;category_id:string;category:string;entity_type:string;entity_id:string;classification:'standard'|'restricted';shared:boolean;is_active:boolean;current_revision:number;version:number;created_at:string;updated_at:string;source:DocumentSource;can_write:boolean;expiry_status:string;expires_on:string|null;filename:string;size_bytes:number;revisions?:DocumentRevision[];history?:{id:string;action:string;note:string;data:Record<string,unknown>;actor:string;created_at:string}[]};
+export type DocumentCatalog={entities:Record<string,string>;categories:DocumentCategory[];can_write:boolean;can_manage:boolean;can_restrict:boolean;can_share:boolean;external:boolean;max_bytes:number};
+export type ExistingEvidence={id:string;kind:string;filename:string;content_type:string;size_bytes:number|null;created_at:string;expires_on:string|null;status:string;source:DocumentSource;download_path:string};
+export type DocumentDashboard={active:number;archived:number;expired:number;expiring:number;by_entity:Record<string,number>};

@@ -1,0 +1,4 @@
+export type EventPolicy={warehouse_id:string|null;reserve_on_confirmation:boolean;delivery_on_packing:boolean;version:number};
+export type EventCatalog={events:Record<string,string>;can_manage:boolean;scheduler_enabled:boolean;policy:EventPolicy};
+export type BusinessHandoff={id:string;event_id:string;event_type:string;consumer:string;reference:string;aggregate_type:string;status:string;attempts:number;version:number;created_at:string;next_attempt:string;processed_at:string|null;last_code:string;last_message:string;payload?:Record<string,unknown>;result?:Record<string,unknown>;aggregate_id?:string;request_id?:string;source_key?:string;causation_id?:string|null;history?:{status:string;code:string;message:string;at:string}[]};
+export type EventMetrics={counts:Record<string,number>;latest_attempt_at:string|null};

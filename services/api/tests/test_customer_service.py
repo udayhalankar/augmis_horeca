@@ -117,6 +117,8 @@ def test_refund_follows_paid_invoice_return_credit_and_bank_approval(client,sale
     assert D(row['resolution']['refund_total'])==paid
 
 def test_replacement_is_canonical_order_and_closure_waits_for_delivery(client,sales,db,finance):
+    carton=db.scalar(select(master.Uom).where(master.Uom.company_id==sales['company'],master.Uom.code=='CTN'))
+    sales['product'].sales_uom_id=carton.id;sales['product'].sales_conversion_factor=2;sales['product'].standard_selling_price=200;db.commit()
     inv,order=invoice(client,sales,db);row=complaint(client,sales,order);row,b=receive_return(client,sales,db,row,order)
     role=db.scalar(select(Role).where(Role.code=='owner',Role.company_id.is_(None)))
     sales['accounts']['finance'].roles=[role];db.commit()
@@ -124,6 +126,7 @@ def test_replacement_is_canonical_order_and_closure_waits_for_delivery(client,sa
     replacement_id=row['resolution']['replacement_order_id']
     replacement=client.get('/api/v1/sales/orders/'+replacement_id,headers=sales['owner']).json()
     assert replacement['status']=='draft' and replacement['source_reference']=='service:'+row['id']
+    assert replacement['lines'][0]['uom_id']==str(sales['uom'].id) and D(replacement['lines'][0]['quantity'])==1
     credit=client.get('/api/v1/finance/documents/'+row['resolution']['credit_note_id'],headers=sales['owner']).json();approve(client,sales,credit,actor='owner')
     case_action(client,sales,row,'close',message='The replacement order has been arranged.',expected=409)
     from test_sales import action

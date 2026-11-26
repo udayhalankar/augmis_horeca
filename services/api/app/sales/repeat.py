@@ -38,7 +38,8 @@ def forecast(db, profile, company_id):
         cycle = min(365, max(1, int(Decimal(str(median([(a-b).days for a,b in zip(dates, dates[1:])]))).quantize(Decimal(1), rounding=ROUND_HALF_UP))))
         origin = 'history'
     last = orders[0] if orders else None
-    expected = dates[0]+timedelta(days=cycle) if dates and cycle else None
+    anchor=profile.last_delivery_at.astimezone(timezone).date() if last and profile.last_delivery_order_id==last.id and profile.last_delivery_at else dates[0] if dates else None
+    expected = anchor+timedelta(days=cycle) if anchor and cycle else None
     due = expected-timedelta(days=min(profile.reminder_days_before, cycle)) if expected else None
     return {'estimated_cycle_days': cycle, 'cycle_source': origin, 'last_order_id': last.id if last else None,
             'last_order_code': last.code if last else None, 'last_order_date': dates[0] if dates else None,
@@ -148,3 +149,16 @@ def scheduled_sweep():
         except Exception:
             logger.warning('Repeat-order sweep failed for company %s; it will retry on the next interval.', company_id)
 
+
+
+def on_delivery(db,order,user):
+    if order.status not in ('delivered','closed') or not order.delivered_at:return {'state':'not_delivered'}
+    on_confirmation(db,order,user)
+    products=set(db.scalars(select(m.OrderLine.product_id).where(m.OrderLine.company_id==user.company_id,m.OrderLine.order_id==order.id)))
+    forecasts=[]
+    for profile in db.scalars(select(m.RepeatProfile).where(m.RepeatProfile.company_id==user.company_id,m.RepeatProfile.customer_id==order.customer_id,m.RepeatProfile.product_id.in_(products))):
+        if not profile.last_delivery_at or profile.last_delivery_at<order.delivered_at:
+            profile.last_delivery_at=order.delivered_at;profile.last_delivery_order_id=order.id;profile.version+=1
+        forecasts.append({'product_id':str(profile.product_id),**forecast(db,profile,user.company_id)})
+    generated=generate(db,user.company_id,user)
+    return c.encode({'order_id':order.id,'forecasts':forecasts,'tasks':generated})

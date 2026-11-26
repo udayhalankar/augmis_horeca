@@ -137,3 +137,33 @@ items, receipts, original invoices, posted case refunds, products and bins use t
 same single-input autocomplete, including in native forms. Internal IDs and
 concurrency versions are not typed into forms. Customer views use public case
 history and exclude internal costs, locations, investigation findings and mail logs.
+
+## Central approval centre adoption
+
+Step 13 uses the shared tabs, table header, record table, modal dialog, labels and form actions. Each list owns its relevant create action. Staff, territory, role and master/price references use the same single-input autocomplete; the engine rejects unknown references. Decision forms open from the selected approval detail and retain validation feedback inside the modal. Browser and native decisions share API types and labels.
+
+The shared FormField wrapper places a native control beside a separately associated FieldLabel. This preserves accessible names for selects and keeps the required marker outside the control content.
+
+### Step 14 adoption
+
+Tasks & Exceptions uses WorkspaceTabs, TableHeader, RecordTable, RecordDialog,
+FormField and the single searchable ReferenceInput. Table creation stays above
+the relevant table; exception tasks are source-generated. The AppShell has a
+personal unread-notification link. Mobile uses NativeReferenceInput and a shared
+DueDateInput for ordinary local dates/times without entering UTC offsets.
+
+### Step 15 adoption
+
+Document centre uses WorkspaceTabs, TableHeader, RecordTable, RecordDialog,
+FormField and searchable ReferenceInput for categories and related records.
+RelatedDocuments is the shared entry point from master and transaction details.
+Upload/create actions remain above the relevant table and open in the common
+modal. The mobile centre uses NativeReferenceInput and the existing mobile UI.
+
+### Step 16 adoption
+
+Control Tower uses WorkspaceTabs, FormField, FormActions, RecordTable and RecordDialog. Responsive KPI buttons reuse panel styling, provide visible keyboard focus, and open the definition and source records. Period and current-date scope remain visible.
+
+### Step 17 adoption
+
+Reporting uses WorkspaceTabs for functions, the common searchable ReferenceInput for entity/role filters, FormField for dates/grouping, TableHeader with export actions on the right, RecordTable for results/groups, and RecordDialog for record details. Totals and groups come from the server. Native screens use NativeReferenceInput and existing mobile UI components.

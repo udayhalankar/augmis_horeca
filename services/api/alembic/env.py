@@ -18,6 +18,11 @@ from app.logistics import models as logistics_models
 from app.finance import models as finance_models
 from app.migration import models as migration_models
 from app.customer_service import models as service_models
+from app.approvals import models as approval_models
+from app.work import models as work_models
+from app.documents import models as document_models
+from app.business_events import models as business_event_models
+from app.auctions import models as auction_models
 
 config = context.config
 if config.config_file_name:

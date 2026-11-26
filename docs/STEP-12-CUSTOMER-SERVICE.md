@@ -69,6 +69,8 @@ URL fragment and is forwarded in a header, rather than in server access logs.
    delivery and invoice controls apply. Current agreed prices can differ from the
    original sale; Sales must review any difference. This is not an unpriced free
    goods order. Finance allocates any remaining customer credit normally.
+   Replacements use the affected base quantity and current assigned executive,
+   allowing part of a carton to be replaced without a fractional whole carton.
 10. Close after the linked credit is posted, refund is posted/linked or replacement
     is delivered, and authorized return quantities have no unresolved hold stock.
     Closure records its explanation and sends the final notification. Closed case
@@ -155,3 +157,17 @@ private notes, SLA escalation and notification failure. Browser tests cover
 order-aware capture, private tracking, closure and customer/narrow-screen access.
 Native screens use the same API and shared types; Android/iOS Hermes export does
 not substitute for physical-device acceptance in MOBILE-DEVICE-CHECKS.md.
+
+Verified results: the full API suite passed 185 tests; the final customer-service
+and migration checks passed 15 tests. All 59 browser scenarios were covered: 55
+passed in the full run and the four affected checks passed after correcting the
+company-timezone default and development navigation wait limits. The focused
+storefront/customer-service run also passed all nine scenarios. Shared tests
+passed 35 checks. TypeScript, lint, Next.js production build, Android/iOS Hermes
+exports, Alembic consistency and authenticated API9001/web4000 smoke checks pass.
+Resend SMTP authentication passed without sending a test email. Six demo cases
+cover all complaint categories; demo stock and Finance reconcile with zero
+difference, and the provisioning company Finance remains inactive.
+
+The regression checks also corrected storefront selectors that restored their
+default when cleared, and migration cutover defaults now use company timezone.

@@ -82,7 +82,7 @@ test("admin creates a company role and user, and records the audit change", asyn
   await page.goto("/admin/audit");
   await page.getByLabel("Search administration records").fill("users.created");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByText("users.created", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("cell").filter({hasText:"Created"}).first()).toBeVisible();
 });
 
 test("sales role can view products but cannot add them, and master forms fit mobile browsers", async ({ page }) => {

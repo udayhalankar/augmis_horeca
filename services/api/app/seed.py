@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.security import password_hasher
+from app.core.security import password_hasher, validate_password
 from app.db.models import Company, Permission, Role, User
 from app.db.session import SessionLocal
 from app.services.access import PERMISSIONS, ROLE_DEFINITIONS
@@ -34,6 +34,7 @@ def main():
         email = settings.bootstrap_admin_email.lower()
         owner = db.scalar(select(User).where(User.email == email))
         if not owner:
+            validate_password(settings.bootstrap_admin_password)
             company = Company(name=settings.bootstrap_company_name)
             db.add(company)
             db.flush()

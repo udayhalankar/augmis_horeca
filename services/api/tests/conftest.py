@@ -17,9 +17,16 @@ if not test_url or not make_url(test_url).database.endswith('_test') or test_url
 os.environ['DATABASE_URL'] = test_url
 os.environ['REPEAT_SCHEDULER_ENABLED'] = 'false'
 os.environ['SERVICE_SCHEDULER_ENABLED'] = 'false'
+os.environ['APPROVAL_SCHEDULER_ENABLED'] = 'false'
+os.environ['WORK_SCHEDULER_ENABLED'] = 'false'
 os.environ['MAIL_ENABLED'] = 'false'
+os.environ['SECURITY_RATE_LIMIT'] = '10000'
+os.environ['BACKUP_SCHEDULER_ENABLED'] = 'false'
+os.environ['BUSINESS_EVENTS_SCHEDULER_ENABLED'] = 'false'
+os.environ['AUCTION_SCHEDULER_ENABLED'] = 'false'
 
 from fastapi.testclient import TestClient
+from fastapi import Request
 from app.main import app
 from app.db.models import Company, User
 from app.db.session import get_db
@@ -63,7 +70,9 @@ def accounts(db):
 
 @pytest.fixture
 def client(db):
-    def test_session():
+    def test_session(request: Request):
+        from app.core.audit_context import request_context
+        request_context(db,request)
         try:
             yield db
         except Exception:

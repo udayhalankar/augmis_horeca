@@ -3,7 +3,9 @@
 The browser workspace is **http://localhost:4000/migration** (Data migration in
 the sidebar). The original milestone document remains read-only. This step uses
 the masters, pricing, CRM, Sales, WMS, procurement, onboarding, Logistics and Finance
-already implemented through Step 11; Steps 12–19 are not prerequisites.
+on the shared platform, including the Step 19 event dispatcher. Opening migration
+can run before operational modules are used; reconciliation and independent approval
+remain mandatory before cutover.
 
 ## Migration workflow
 
@@ -31,7 +33,10 @@ already implemented through Step 11; Steps 12–19 are not prerequisites.
 An opening project is intended for initial cutover, before operational transactions.
 Existing Sales Orders, quotations, inventory ledger entries, procurement documents,
 legacy credit snapshots or Finance documents block cutover. Operational Sales,
-WMS, procurement and Finance commands are blocked while migration is being prepared.
+WMS, procurement, Logistics, Customer Service and Finance commands are blocked while
+migration is being prepared. The business-event dispatcher pauses for that company
+without consuming retry attempts. Existing unfinished operational handoffs also block
+reconciliation, rather than being silently processed during cutover.
 An abandoned project retains imported masters but never posts staged balances.
 
 ## File conventions and protections
@@ -171,7 +176,10 @@ and stock-to-Finance difference are zero, and the inventory ledger agrees with s
 balances. Opening controls remain the approved cutover snapshot even after later
 orders and settlements change current balances.
 
-## Validation
+## Original acceptance evidence
+
+The following totals record the original installation. Current platform revalidation
+is recorded in the next section.
 
 Migration tests cover preview rollback, atomic batch commit, duplicate/changed source
 keys, independent cutover, control mismatches, company scope, permission and sensitive
@@ -195,3 +203,66 @@ Evidence: `artifacts/step20-api-final.log`, `step20-browser-all.log`,
 `step20-demo-rerun.json`. Screenshots include `step20-demo-migration.png`,
 `step20-demo-catalogue.png` and desktop/mobile browser acceptance captures.
 Physical-device acceptance and signed app builds remain separate checks.
+
+
+## Current coverage and revalidation — 24 November 2026
+
+| Milestone | Available workflow |
+| --- | --- |
+| 20.1 Product import | SKU/details, categories, UOM/conversions, taxes, prices, reorder controls and catalogue flags through Product Master validation |
+| 20.2 Customer import | Shared customer records, billing/delivery addresses, contacts, territory, executive, credit and payment terms |
+| 20.3 Restaurant prospect import | Shared CRM prospects, classifications, business potential and normalized duplicate checks |
+| 20.4 Supplier import | Shared suppliers, categories, contacts, payment terms and onboarding state; protected banking details stay in the authorized form |
+| 20.5 Opening stock | Staged quantity/value by SKU, bin and stock state; reconciled WMS ledger postings at independent cutover |
+| 20.6 Opening AR | Original unpaid customer invoice references and dates, with canonical aging/allocation/exposure |
+| 20.7 Opening AP | Original unpaid supplier invoice references and dates, with canonical payable settlement |
+| 20.8 Price lists | Shared price-list masters/items and supported negotiated/quantity/promotion rules |
+| 20.9 Territories | Code-based supporting master import and downstream customer/prospect assignment |
+| 20.10 User/role assignments | Existing roles/permission checks; no CSV passwords or silent login overwrite |
+| 20.11 Validation reports | Per-line preview errors, downloadable validation CSV and opening control/reconciliation reports |
+
+CSV rows must contain the same number of cells as the header. Leave an explicit
+empty cell for an optional value. Missing or extra cells now produce a line-specific
+error before any batch is created. Parsing stops at the 2,000-row limit.
+
+The separate demo was checked without replaying its seed scenarios or changing
+business records. It retains **100 customers, 20 suppliers, 200 illustrated SKUs,
+five territories and four price lists**. Approved opening controls remain:
+
+| Control | Approved amount / quantity | Difference |
+| --- | ---: | ---: |
+| Stock quantity (base units) | 14,72,740 | 0 |
+| Stock value | ₹75,34,364.80 | ₹0.00 |
+| Opening AR | ₹7,52,300.00 | ₹0.00 |
+| Opening AP | ₹4,41,250.00 | ₹0.00 |
+
+Current inventory quantities **and reservations** match their ledger totals.
+The demo standard-cost stock valuation agrees with Finance, and the current trial
+balance difference is zero. These live figures are distinct from the immutable
+approved opening snapshot, because subsequent orders and settlements affect current
+balances.
+
+To repeat this read-only check from `services/api`:
+
+```powershell
+.venv\Scripts\python.exe -m app.migration.validate_demo
+```
+
+The tool uses a repeatable-read, read-only database transaction scoped to the
+explicitly provisioned India demo. Its credential-free report is written to
+`artifacts/step20-current-validation.json`. It does not rerun cutover, reset logins,
+reseed transactions or modify the real business company.
+
+Current validation: **28 API tests passed** across migration and business events,
+including draft/review freezes, Logistics rejection, worker pause/resume without
+consuming attempts, pending-event reconciliation, malformed CSV rollback and the
+existing opening-stock/AR/AP import and settlement controls. **Five browser checks
+passed**, covering migration and the shared event screens. The migration browser
+scenario includes malformed CSV rejection followed by successful correction,
+validation download, self-approval rejection, independent cutover and a narrow-screen
+view.
+
+Evidence: `artifacts/step20-revalidation-api.log`,
+`artifacts/step20-revalidation-browser.log`,
+`artifacts/step20-read-only-validation.log` and
+`artifacts/step20-current-validation.json`.

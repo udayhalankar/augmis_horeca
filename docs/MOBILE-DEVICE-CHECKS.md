@@ -362,3 +362,24 @@ warehouse location, internal findings, internal notes or staff notification deta
 Check expired-session recovery, failed upload/retry and network loss during save.
 Do not promise offline financial/stock posting; these commands require connectivity.
 Physical-device acceptance and signed builds remain pending.
+
+## Step 13 approval inbox
+
+On an Android phone and iPhone, sign in as two independent reviewers. Open Approvals, search for a pending record, inspect its source summary, approve the first level and verify that the source remains pending. Complete the next level with the second reviewer. Check clarification/response, rejection, delegation expiry, small-screen keyboard handling, long histories, network interruption and expired-session recovery. A disconnected or stale decision must not be treated as successful. These are physical-device acceptance checks, separate from TypeScript, Hermes exports and mobile-sized browser tests.
+
+## Step 15 document checks
+
+On a physical Android/iOS phone, sign into the India demo, open Documents,
+select an existing related record, choose a PDF/image/Office file, upload and
+renew it, and download both authorized revisions through the share sheet.
+Cancel selection/upload and check that temporary files are cleared. Confirm
+restricted documents and unshared/historical revisions stay unavailable to a
+customer/supplier/driver login. Native exports validate bundling separately.
+
+## Step 16 control tower checks
+
+Open Control Tower with an authorized executive login, change the reporting dates, switch all eight sections, and drill from sales territory to customer to transaction. Check modal scrolling, pagination, unavailable Finance states and currency formatting on Android/iOS. Confirm a sales or external login cannot load executive data. Native bundle export and API/browser tests are automated; these interaction checks require a physical device.
+
+## Step 17 report checks
+
+On physical Android/iOS, open Reports, select each authorized function, apply dates and existing entity/role filters, group results, paginate and open a record. Export CSV and Excel through the share sheet, cancel sharing and verify temporary cache cleanup. Confirm a sales login cannot access finance reports. Bundle export verifies packaging separately from these device interactions.

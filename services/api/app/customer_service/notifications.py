@@ -1,6 +1,4 @@
 """Transactional outbox. SMTP acceptance is recorded, not claimed as inbox delivery."""
-import smtplib
-import ssl
 from datetime import timedelta
 from email.message import EmailMessage
 from email.utils import formataddr
@@ -42,6 +40,14 @@ def queue(db,case,event,tracking_url=None):
         db.add(m.Notification(company_id=case.company_id,case_id=case.id,event_id=event.id,recipient=email,
             subject=f'{case.code} — {event.kind.replace("_"," ")}',encrypted_body=cipher().encrypt(message.encode()),next_attempt=utcnow()))
 
+    # Existing complaint outbox stays canonical; add in-app copies for internal staff only.
+    from app.work.service import notice
+    for person in users:
+        if person.email in recipients and person.email.casefold()!=case.email.casefold():
+            notice(db,case.company_id,person,f'service:{event.id}',f'{case.code}: {event.kind.replace("_"," ")}',
+                f'{case.subject} · {case.status.replace("_"," ")}. Open Customer Service for the complaint and order details.',
+                '/service','service.view',email=False)
+
 def deliver(db,limit=25,transport=None,company_id=None):
     settings=get_settings();now=utcnow()
     stmt=select(m.Notification).where(m.Notification.status.in_(['queued','retry','not_configured']),m.Notification.next_attempt<=now)
@@ -62,11 +68,8 @@ def deliver(db,limit=25,transport=None,company_id=None):
             message.set_content(cipher().decrypt(row.encrypted_body).decode())
             if transport:transport(message)
             else:
-                factory=smtplib.SMTP_SSL if settings.mail_use_ssl else smtplib.SMTP
-                kwargs={'context':ssl.create_default_context()} if settings.mail_use_ssl else {}
-                with factory(settings.mail_host,settings.mail_port,timeout=settings.mail_timeout_seconds,**kwargs) as smtp:
-                    if settings.mail_use_starttls:smtp.starttls(context=ssl.create_default_context())
-                    smtp.login(settings.mail_username,settings.mail_password);smtp.send_message(message)
+                from app.services.mail import submit
+                submit(message,settings)
             row.status='submitted';row.submitted_at=now;row.last_error=''
         except Exception:
             # SMTP exceptions can contain recipients and server responses. Do not persist/log secrets or bodies.

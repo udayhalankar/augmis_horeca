@@ -12,7 +12,7 @@
   "dependencies": {
     "@nexahoreca/api-client": "*",
     "@nexahoreca/shared": "*",
-    "next": "16.4.3",
+    "next": "https://registry.npmjs.org/next/-/next-16.4.6.tgz",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
@@ -22,7 +22,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.4.6.tgz",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

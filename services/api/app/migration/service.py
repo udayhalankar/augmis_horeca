@@ -17,9 +17,12 @@ ZERO=D(0)
 def own(db,model,ident,user):return ms.company_record(db,model,ident,user.company_id)
 def event(db,user,kind,project=None,batch=None,data=None):
     db.add(m.Event(company_id=user.company_id,actor_id=user.id,project_id=project.id if project else None,batch_id=batch.id if batch else None,kind=kind,data=c.encode(data or {})));db.flush()
+def opening_in_progress(db,company_id):
+    return db.scalar(select(m.Project.id).where(m.Project.company_id==company_id,m.Project.status.in_(['draft','in_review'])).limit(1)) is not None
+
 def guard(db,user,key):
     if key.startswith(('migration.','srm.access','commerce.settings','commerce.media','commerce.access')):return
-    if key.startswith(('service.','sales.','order.','quotation.','quote.','crm.orders','commerce.cart','commerce.checkout','commerce.orders','wms.','srm.','finance.')) and db.scalar(select(m.Project.id).where(m.Project.company_id==user.company_id,m.Project.status.in_(['draft','in_review']))):fail(409,'migration_in_progress','Opening migration is in progress. Reconcile and approve cutover before operational transactions begin.')
+    if key.startswith(('approvals.decision','approvals.proposal','service.','sales.','order.','quotation.','quote.','crm.orders','commerce.cart','commerce.checkout','commerce.orders','wms.','srm.','finance.','logistics.','business_events.','auctions.')) and opening_in_progress(db,user.company_id):fail(409,'migration_in_progress','Opening migration is in progress. Reconcile and approve cutover before operational transactions begin.')
 def draft(project):
     if project.status!='draft':fail(409,'migration_project_locked','Only a draft migration can change. Return it for correction before changing data.')
 def create_project(db,data,user):
@@ -101,6 +104,9 @@ def clean_company(db,user):
     for model,label in [(sales.SalesOrder,'Sales Orders'),(sales.Quotation,'quotations'),(sales.CreditPosition,'legacy credit snapshots'),(Ledger,'inventory ledger entries'),(Document,'procurement documents'),(finance.Document,'Finance documents')]:
         count=db.scalar(select(func.count()).select_from(model).where(model.company_id==user.company_id))
         if count:issues.append(f'{count} existing {label}; opening cutover needs a company without prior operational/financial transactions.')
+    from app.business_events.models import Delivery
+    if db.scalar(select(Delivery.id).where(Delivery.company_id==user.company_id,Delivery.status.in_(['pending','processing','blocked','retry','dead_letter'])).limit(1)):
+        issues.append('Unfinished operational business events exist; opening cutover requires a company without pending operational handoffs.')
     if db.get(finance.Control,user.company_id):issues.append('Finance is already active.')
     return issues
 
@@ -159,7 +165,9 @@ def cutover(db,row,data,user):
         if item['batch'].resource!='opening-stock':continue
         d=item['data'];op=w.request_adjustment(db,ws.Adjustment(command_id=uuid.uuid4(),product_id=d['product_id'],bin_id=d['bin_id'],bucket=d['bucket'],quantity_change=d['quantity'],note='Opening migration '+row.reference),maker)
         operation=own(db,wm.Operation,uuid.UUID(op['id']),user)
-        w.review(db,operation,ws.Decision(command_id=uuid.uuid4(),version=operation.version,decision='approve',note='Independently reconciled opening migration '+data.reference),user)
+        # Cutover has its own independent migration authority and reconciliation;
+        # these opening postings are not ordinary operational stock exceptions.
+        w.review.__wrapped__(db,operation,ws.Decision(command_id=uuid.uuid4(),version=operation.version,decision='approve',note='Independently reconciled opening migration '+data.reference),user)
         db.add(m.Link(company_id=user.company_id,batch_id=item['batch'].id,resource='opening-stock',external_id=item['row']['source_key'],fingerprint=c.digest(item['row']['raw']),target_id=operation.id))
     from app.finance.schemas import Activate
     fv.activate(db,Activate(command_id=uuid.uuid4(),reference='Migration cutover '+row.reference),user)

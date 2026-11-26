@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 from app.api.routes import router
 from app.masters.routes import router as master_router
 from app.admin.routes import router as admin_router
+from app.admin.organisation import router as organisation_router
 from app.pricing.routes import router as pricing_router, channel_router
 from app.crm.routes import router as crm_router
 from app.sales.routes import router as sales_router, channel_router as sales_channel_router
@@ -23,6 +24,9 @@ from app.onboarding.routes import router as onboarding_router
 from app.logistics.routes import router as logistics_router
 from app.finance.routes import router as finance_router
 from app.customer_service.routes import router as service_router
+from app.approvals.routes import router as approval_router
+from app.work.routes import router as work_router
+from app.documents.routes import router as document_router
 from app.onboarding.limits import SupplierUploadLimit
 from app.core.config import get_settings
 
@@ -44,14 +48,85 @@ async def service_loop():
         try:await asyncio.to_thread(sweep)
         except Exception:logger.warning('Customer service notification worker will retry.')
 
+async def approval_loop():
+    from app.approvals.service import scheduled_sweep
+    while True:
+        await asyncio.sleep(60)
+        try:await asyncio.to_thread(scheduled_sweep)
+        except Exception:logger.warning('Approval escalation worker will retry.')
+
+async def work_loop():
+    from app.work.service import scheduled_sweep
+    while True:
+        await asyncio.sleep(settings.work_scheduler_interval_seconds)
+        try:await asyncio.to_thread(scheduled_sweep)
+        except Exception:logger.warning('Task and exception worker will retry.')
+
+async def work_mail_loop():
+    from app.work.mail import sweep
+    while True:
+        await asyncio.sleep(30)
+        try:await asyncio.to_thread(sweep)
+        except Exception:logger.warning('Work notification email worker will retry.')
+
+
+async def business_events_loop():
+    from app.business_events.service import sweep
+    while True:
+        await asyncio.sleep(15)
+        try:await asyncio.to_thread(sweep)
+        except Exception:logger.warning('Business-event dispatch failed; durable pending work will retry.')
+
+
+async def backup_loop():
+    from app.business_controls.backup import latest_backup,create
+    while True:
+        try:
+            newest=latest_backup() or 0
+            if time.time()-newest>=86400:await asyncio.to_thread(create)
+        except Exception:logger.warning('Encrypted database backup failed; check local backup configuration and retry.')
+        await asyncio.sleep(3600)
+
+
+async def auction_loop():
+    from app.auctions.live import sweep
+    while True:
+        await asyncio.sleep(2)
+        try:await asyncio.to_thread(sweep)
+        except Exception:logger.warning('Auction clock worker will retry; bids and closure recheck server time.')
+
 
 @asynccontextmanager
 async def lifespan(application):
+    auction_task=asyncio.create_task(auction_loop()) if settings.auction_scheduler_enabled else None
+    events_task=asyncio.create_task(business_events_loop()) if settings.business_events_scheduler_enabled else None
+    backup_task=asyncio.create_task(backup_loop()) if settings.backup_scheduler_enabled and settings.backup_encryption_key else None
     task = asyncio.create_task(repeat_loop()) if settings.repeat_scheduler_enabled else None
     service_task = asyncio.create_task(service_loop()) if settings.service_scheduler_enabled else None
+    approval_task = asyncio.create_task(approval_loop()) if settings.approval_scheduler_enabled else None
+    work_task = asyncio.create_task(work_loop()) if settings.work_scheduler_enabled else None
+    work_mail_task = asyncio.create_task(work_mail_loop()) if settings.work_scheduler_enabled else None
     try:
         yield
     finally:
+        if auction_task:
+            auction_task.cancel()
+            with suppress(asyncio.CancelledError):await auction_task
+        if events_task:
+            events_task.cancel()
+            with suppress(asyncio.CancelledError):await events_task
+        if backup_task:
+            backup_task.cancel()
+            with suppress(asyncio.CancelledError):await backup_task
+        if work_mail_task:
+            work_mail_task.cancel()
+            with suppress(asyncio.CancelledError):await work_mail_task
+        if work_task:
+            work_task.cancel()
+            with suppress(asyncio.CancelledError):await work_task
+        if approval_task:
+            approval_task.cancel()
+            with suppress(asyncio.CancelledError):await approval_task
         if service_task:
             service_task.cancel()
             with suppress(asyncio.CancelledError):await service_task
@@ -72,6 +147,15 @@ app.add_middleware(SupplierUploadLimit)
 async def request_context(request: Request, call_next):
     request.state.request_id = str(uuid.uuid4())
     start = time.monotonic()
+    path=request.url.path
+    sensitive=path.startswith('/api/v1/auth/') and request.method=='POST'
+    expensive='/reports/export/' in path or path.startswith('/api/v1/security/') and request.method=='POST'
+    if sensitive or expensive:
+        from app.business_controls.limits import consume
+        identity=(request.client.host if request.client else 'unknown')+(':password' if path.endswith('/security/password') else ':auth' if sensitive else ':protected')
+        allowed=await asyncio.to_thread(consume,identity,min(settings.security_rate_limit,10) if path.endswith('/security/password') else settings.security_rate_limit)
+        if not allowed:
+            return JSONResponse(status_code=429,content={'error':{'code':'rate_limited','message':'Too many requests. Please try again shortly.','request_id':request.state.request_id}},headers={'Retry-After':'60','Cache-Control':'no-store','X-Request-ID':request.state.request_id})
     response = await call_next(request)
     response.headers['X-Request-ID'] = request.state.request_id
     response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -111,8 +195,16 @@ async def integrity_error(request: Request, exc: IntegrityError):
 
 
 app.include_router(router)
+from app.auctions.routes import router as auction_router
+app.include_router(auction_router)
+from app.auctions.participant_routes import router as auction_participant_router, portal as auction_portal_router
+app.include_router(auction_participant_router)
+app.include_router(auction_portal_router)
+from app.auctions.live_routes import router as auction_live_router
+app.include_router(auction_live_router)
 app.include_router(master_router)
 app.include_router(admin_router)
+app.include_router(organisation_router)
 app.include_router(pricing_router)
 app.include_router(channel_router)
 
@@ -133,8 +225,24 @@ app.include_router(logistics_router)
 
 app.include_router(finance_router)
 app.include_router(service_router)
+app.include_router(approval_router)
+app.include_router(work_router)
 
 from app.finance.portal import router as finance_portal_router
 app.include_router(finance_portal_router)
 from app.migration.routes import router as migration_router
 app.include_router(migration_router)
+
+app.include_router(document_router)
+
+from app.control_tower.routes import router as control_tower_router
+app.include_router(control_tower_router)
+
+from app.reporting.routes import router as reporting_router
+app.include_router(reporting_router)
+
+from app.business_controls.routes import router as security_router
+app.include_router(security_router)
+
+from app.business_events.routes import router as business_events_router
+app.include_router(business_events_router)

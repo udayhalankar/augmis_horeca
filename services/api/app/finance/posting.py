@@ -41,6 +41,9 @@ def period(db,user,day):
     return rows[0]
 def event(db,user,kind,row=None,data=None):
     db.add(m.Event(company_id=user.company_id,kind=kind,document_id=row.id if row else None,actor_id=user.id,data=c.encode(data or {})));db.flush()
+    if row and kind=='receipt.posted':
+        from app.business_events.service import emit
+        emit(db,user,'receipt.posted','customer_receipt',row.id,{'reference':row.code,'customer_id':row.customer_id},'receipt-posted:'+str(row.id))
 def new(db,user,kind,day=None,**values):
     row=m.Document(company_id=user.company_id,code='PENDING-'+uuid.uuid4().hex[:16],kind=kind,status='pending_approval',version=1,
         posted_on=day or c.today(db,user),currency=control(db,user).currency,created_by=user.id,**values)

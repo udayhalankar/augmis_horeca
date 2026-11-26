@@ -6,7 +6,7 @@ from pydantic import EmailStr, TypeAdapter
 from sqlalchemy import select
 
 from app.core.config import get_settings
-from app.core.security import password_hasher
+from app.core.security import password_hasher, validate_password
 from app.db.models import AuditEvent, User
 from app.db.session import SessionLocal
 from app.seed import seed_roles
@@ -21,9 +21,10 @@ def main():
     parser.add_argument('--role', choices=sorted(ROLE_DEFINITIONS), required=True)
     args = parser.parse_args()
     email = str(TypeAdapter(EmailStr).validate_python(args.email)).lower()
-    password = getpass('New password (at least 12 characters): ')
-    if len(password) < 12 or password != getpass('Confirm password: '):
+    password = getpass(f'New passphrase (at least {get_settings().password_min_length} characters): ')
+    if password != getpass('Confirm password: '):
         raise SystemExit('Password is too short or confirmation does not match.')
+    validate_password(password)
     with SessionLocal() as db:
         if db.scalar(select(User).where(User.email == email)):
             raise SystemExit('A user with this email already exists.')

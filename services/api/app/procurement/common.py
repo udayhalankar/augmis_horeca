@@ -40,6 +40,10 @@ def note(data):
 def event(db,user,item,action,note='',data=None,receipt=None):
     db.add(m.Event(company_id=user.company_id,document_id=item.id if item else None,receipt_line_id=receipt.id if receipt else None,
         actor_id=user.id,action=action,note=note,data=c.encode(data or {})))
+    if item and action=='po.approved':
+        db.flush()
+        from app.business_events.service import emit
+        emit(db,user,'po.approved','purchase_order',item.id,{'reference':item.code},f'po-approved:{item.id}:{item.version}')
 def new(db,user,kind,data,parent=None,supplier_id=None,warehouse_id=None,status='draft',reference='',external_key=None):
     prefix = {'requisition':'PURCHASE_REQUISITION','rfq':'RFQ','quotation':'SUPPLIER_QUOTATION','award':'AWARD','po':'PO','asn':'ASN','invoice':'SUPPLIER_INVOICE','payment':'SUPPLIER_PAYMENT'}[kind]
     short = {'requisition':'PR','quotation':'SQ','award':'AW','invoice':'PINV','payment':'PAY'}.get(kind)

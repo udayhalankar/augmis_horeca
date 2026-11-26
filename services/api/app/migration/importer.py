@@ -46,10 +46,15 @@ def parse_csv(content):
     if not headers or len(headers)!=len(set(headers)) or any(not h or h!=h.strip() for h in headers):fail(422,'migration_headers','Use unique, nonempty headers without surrounding whitespace.')
     if 'source_key' not in headers:fail(422,'migration_source_key','Every file needs a source_key column containing a stable external identifier.')
     if SENSITIVE & set(headers):fail(422,'migration_sensitive_columns','Passwords and bank credentials must use the existing protected administration forms, not migration CSVs.')
-    try:rows=[{k:v for k,v in row.items() if v is not None and v!=''} for row in reader]
+    rows=[]
+    try:
+        for row in reader:
+            if len(rows)>=2000:fail(413,'migration_row_limit','Split files into batches of at most 2,000 rows.')
+            if None in row or any(value is None for value in row.values()):
+                fail(422,'migration_columns',f'CSV line {reader.line_num}: each row must have the same number of columns as the header. Use empty cells for optional values.')
+            rows.append({key:value for key,value in row.items() if value!=''})
     except (UnicodeError,csv.Error):fail(422,'migration_csv','Malformed CSV. Quote fields containing commas or JSON.')
-    if len(rows)>2000:fail(413,'migration_row_limit','Split files into batches of at most 2,000 rows.')
-    if not rows or any(None in row for row in rows):fail(422,'migration_columns','Each row must have the same number of columns as the header.')
+    if not rows:fail(422,'migration_columns','Each row must have the same number of columns as the header.')
     return rows
 
 def resolve(db,resource,raw,user):

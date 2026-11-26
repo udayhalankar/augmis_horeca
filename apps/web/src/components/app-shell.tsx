@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {NotificationLink} from "./work/notification-link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { hasPermission, visibleModules } from "@nexahoreca/shared";
@@ -17,11 +18,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { id: "dashboard", name: "Overview", icon: "▦", href: "/dashboard" },
     ...(hasPermission(user.permissions, "migration.view") ? [{ id: "migration", name: "Data migration", icon: "⇥", href: "/migration" }] : []),
     ...(hasPermission(user.permissions, "onboarding.view") ? [{ id: "onboarding", name: "Supplier onboarding", icon: "✓", href: "/onboarding" }] : []),
-    ...visibleModules(user.permissions).map((item) => ({ ...item, href: item.id === "srm" ? (user.permissions.includes("srm.portal") ? "/supplier" : "/procurement") : item.id === "service" ? "/service" : item.id === "finance" ? "/finance" : item.id === "logistics" ? "/logistics" : item.id === "wms" ? "/wms" : item.id === "masters" ? "/masters" : item.id === "crm" ? "/crm" : item.id === "commerce" ? "/commerce" : item.id === "sales" ? "/sales" : `/modules/${item.id}` })),
+    ...visibleModules(user.permissions).map((item) => ({ ...item, href: item.id === "reports" ? "/reports" : item.id === "owner" ? "/control-tower" : item.id === "srm" ? (user.permissions.includes("srm.portal") ? "/supplier" : "/procurement") : item.id === "documents" ? "/documents" : item.id === "work" ? "/work" : item.id === "approvals" ? "/approvals" : item.id === "service" ? "/service" : item.id === "finance" ? "/finance" : item.id === "logistics" ? "/logistics" : item.id === "wms" ? "/wms" : item.id === "masters" ? "/masters" : item.id === "crm" ? "/crm" : item.id === "commerce" ? "/commerce" : item.id === "sales" ? "/sales" : "/control-tower" })),
     ...(hasPermission(user.permissions, "pricing.view") ? [{ id: "pricing", name: "Pricing & commercial", icon: "₹", href: "/pricing" }] : []),
+    ...(hasPermission(user.permissions, "auctions.view") ? [{ id: "auctions", name: "Reverse auctions", icon: "⇣", href: "/auctions" }] : []),
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "users", name: "Users", icon: "◉", href: "/admin/users" }] : []),
+    ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "organisation", name: "Organisation", icon: "🏢", href: "/admin/organisation" }] : []),
     ...(hasPermission(user.permissions, "platform.roles.view") ? [{ id: "roles", name: "Roles & permissions", icon: "◇", href: "/admin/roles" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "platform.sequences.view") ? [{ id: "admin", name: "Administration", icon: "⚙", href: "/admin" }] : []),
+    ...(hasPermission(user.permissions, "events.view") ? [{ id: "events", name: "Business events", icon: "⇄", href: "/events" }] : []),
     ...(hasPermission(user.permissions, "platform.audit.view") ? [{ id: "audit", name: "Audit history", icon: "↺", href: "/admin/audit" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") ? [{ id: "design-system", name: "Component guide", icon: "▤", href: "/design-system" }] : []),
   ];
@@ -31,12 +35,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
       <Link href="/dashboard" className="brand"><span className="brand-mark">N</span><span>Nexa<span className="brand-light">HORECA</span><small>BUSINESS WORKSPACE</small></span></Link>
       <div className="company-label">{user.company_name}<span>CONNECTED OPERATIONS</span></div>
-      <nav aria-label="Main navigation">{items.map((item) => <Link key={item.id} href={item.href} className={currentItem?.id === item.id ? "active" : ""} onClick={() => setMenuOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.name}</Link>)}</nav>
+      <nav aria-label="Main navigation">{items.filter(item=>!['onboarding','srm','auctions','wms','logistics'].includes(item.id)).map((item) => <Link key={item.id} href={item.href} className={currentItem?.id === item.id ? "active" : ""} onClick={() => setMenuOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.name}</Link>)}
+      {items.some(item=>['onboarding','srm','auctions','wms','logistics'].includes(item.id))&&<section aria-label="Supply Chain"><p className="sidebar-group-label">Supply Chain</p>{items.some(item=>['onboarding','srm','auctions'].includes(item.id))&&<section aria-label="SRM & Sourcing"><p className="sidebar-group-label">SRM &amp; Sourcing</p>{items.filter(item=>['onboarding','srm','auctions'].includes(item.id)).map(item=><Link key={item.id} href={item.href} className={currentItem?.id===item.id?'active':''} onClick={()=>setMenuOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.name}</Link>)}</section>}{items.filter(item=>['wms','logistics'].includes(item.id)).map(item=><Link key={item.id} href={item.href} className={currentItem?.id===item.id?'active':''} onClick={()=>setMenuOpen(false)}><span aria-hidden="true">{item.icon}</span>{item.name}</Link>)}</section>}
+      </nav>
       <div className="sidebar-footer"><span className="status-dot" /> Connected workspace <small>Master data & administration</small></div>
     </aside>
     {menuOpen && <button className="menu-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <div className="workspace">
-      <header className="topbar"><div className="topbar-title"><button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button><span>Workspace <span className="breadcrumb-separator">/</span> <strong>{current}</strong></span></div><div className="account"><span className="avatar">{user.full_name.charAt(0)}</span><div><strong>{user.full_name}</strong><small>{user.roles.map((role) => role.replaceAll("_", " ")).join(", ")}</small></div><button className="button-text" onClick={() => void logout()}>Sign out</button></div></header>
+      <header className="topbar"><div className="topbar-title"><button className="menu-toggle" aria-label="Toggle navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>☰</button><span>Workspace <span className="breadcrumb-separator">/</span> <strong>{current}</strong></span></div><div className="account">{user.permissions.includes("work.view")&&<NotificationLink key={user.id}/>}<span className="avatar">{user.full_name.charAt(0)}</span><div><strong>{user.full_name}</strong><small>{user.roles.map((role) => role.replaceAll("_", " ")).join(", ")}</small></div><Link href="/admin/security">Security</Link><button className="button-text" onClick={() => void logout()}>Sign out</button></div></header>
       <main className="main-content">{children}</main>
       <nav className="mobile-nav" aria-label="Quick navigation">{items.slice(0, 3).map((item) => <Link key={item.id} href={item.href} className={currentItem?.id === item.id ? "active" : ""}><span>{item.icon}</span>{item.name}</Link>)}<button onClick={() => setMenuOpen(!menuOpen)}><span>☰</span>More</button></nav>
     </div>

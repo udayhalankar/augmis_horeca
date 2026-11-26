@@ -63,7 +63,18 @@ def event(db, user, action, quote=None, order=None, revision=None, note='', refe
         order_id=order.id if order else None, revision_id=revision.id if revision else None, action=action,
         note=note, evidence_reference=reference, details=encode(details or {}))
     db.add(row)
+    from app.business_events.service import emit
+    mapping={'order.confirmed':'sales_order.confirmed','order.packed':'packing.completed','order.delivered':'order.delivered'}
+    if order and action in mapping:
+        db.flush()
+        emit(db,user,mapping[action],'sales_order',order.id,{'order_id':order.id,'reference':order.code},'sales-event:'+str(row.id))
+    if order and action=='order.picking':
+        db.flush()
+        from app.wms.models import Reservation
+        if not db.scalar(select(Reservation.id).where(Reservation.company_id==user.company_id,Reservation.order_id==order.id,Reservation.status=='reserved').limit(1)):
+            emit(db,user,'pick.completed','sales_order',order.id,{'order_id':order.id,'reference':order.code},'pick-event:'+str(row.id),inline=True)
     return row
+
 
 def history(db, user, item):
     condition = m.SalesEvent.quotation_id == item.id if isinstance(item, m.Quotation) else m.SalesEvent.order_id == item.id
@@ -78,6 +89,14 @@ def command(db, user, request_id, key, data, execute):
         m.SalesCommandReceipt.actor_id == user.id, m.SalesCommandReceipt.command_id == data.command_id))
     if receipt:
         compatible = False
+        if receipt.fingerprint != fingerprint and key.startswith('auctions.'):
+            legacy=data.model_dump(mode='json')
+            if legacy.get('savings_baseline') is None:
+                legacy.pop('savings_baseline',None)
+                compatible=digest({'path':key,'body':legacy})==receipt.fingerprint
+            if legacy.get('evaluation_policy') is None and str(legacy.get('charges_tax_rate','0'))=='0':
+                legacy.pop('evaluation_policy',None);legacy.pop('charges_tax_rate',None)
+                compatible=compatible or digest({'path':key,'body':legacy})==receipt.fingerprint
         if receipt.fingerprint != fingerprint and key.startswith('wms.'):
             # Step 8 adds optional PO provenance to existing Step 7 stock forms.
             # An absent/null new field must not invalidate an old command receipt.
@@ -94,6 +113,8 @@ def command(db, user, request_id, key, data, execute):
     result = encode(execute())
     from app.finance.integration import sync as finance_sync
     finance_sync(db, user)
+    from app.approvals.service import sync as approval_sync
+    approval_sync(db,user.company_id)
     db.add(m.SalesCommandReceipt(company_id=user.company_id, actor_id=user.id, command_id=data.command_id, fingerprint=fingerprint, result=result))
     audit(db, user, request_id, 'sales.' + key[:90], 'sales-command', data.command_id,
           after={'document_id': result.get('id'), 'code': result.get('code'), 'status': result.get('status'), 'version': result.get('version')})

@@ -448,6 +448,7 @@ HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
     - 12.11 Root Cause
     - 12.12 Customer History
     - Exit criterion: Case → RMA → warehouse → replacement/refund/credit → closure remains one traceable transaction chain.
+
 12. Step 13 — Central Approval Engine
     - 13.1 Generic Approval Request
     - 13.2 Approval Types
@@ -476,6 +477,7 @@ HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
     - 13.10 Approval History
     - 13.11 My Approval Inbox
     - Exit criterion: Managers use one common approval inbox rather than separate approval engines per module. This is consistent with the common approval centre already planned for CRM, SRM, WMS, Finance and Logistics.    horeca
+
 13. Step 14 — Notifications, Tasks & Exceptions
     - 14.1 Notification Engine
     - 14.2 In-App Notification
@@ -496,6 +498,7 @@ HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
       - unmatched invoice
     - 14.9 Common Exception Centre
     - Exit criterion: Operational exceptions proactively create actionable tasks instead of depending on someone noticing a dashboard.
+
 14. Step 15 — Document Management
     - 15.1 Attachment Service
     - 15.2 Document Metadata
@@ -658,7 +661,7 @@ HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
       - PO → GRN → Supplier Invoice → 3-Way Match → Payment
       - Complaint → RMA → Return → Credit/Replacement
     - Exit criterion: Core business chains pass end-to-end, not merely individual screens.
-21. Step 22 — Deployment & Production Operations
+21. Step 22 — Deployment & Production Operations - Pending
     - 22.1 Development environment
     - 22.2 Test/UAT environment
     - 22.3 Production environment
@@ -675,7 +678,7 @@ HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
     - 22.14 Alembic migration deployment
     - 22.15 Rollback procedure
     - Exit criterion: New releases can be deployed safely without manually modifying production files/databases.
-22. Step 23 — Go-Live
+22. Step 23 — Go-Live - Pending
     - 23.1 Freeze configuration
     - 23.2 Load masters
     - 23.3 Load opening balances/stock
@@ -690,7 +693,7 @@ HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
     - 23.11 Review errors/exceptions
     - 23.12 Stabilization
     - Exit criterion: Normal transactions are being processed end-to-end in NexaHORECA.
-23. Step 24 — Later Enhancements
+23. Step 24 — Later Enhancements - Pending
     - Barcode / QR scanning
     - advanced route optimization
     - WhatsApp notifications
@@ -710,4 +713,94 @@ HORECA-NEXA Development Roadmap readonly - do not WRITE TO THIS FILE
       - QC
       - finished goods
       - production costing
+
 23. Step 24 — Reverse Auction Module
+Reverse Auction module in these five steps.
+
+
+Step 24 — Reverse Auction Module - Auction Foundation & Configuration - done
+- Add Reverse Auctions under Supply Chain → SRM & Sourcing.
+- Define buyer, auction manager, approver, supplier bidder and auditor permissions.
+- Create auction records linked to an approved PR/RFQ.
+- Capture:
+  - Auction title, description and owner.
+  - Products, specifications, quantities and UOM.
+  - Individual items or grouped lots.
+  - Delivery location, required date and fixed payment terms.
+  - Starting price and minimum bid reduction in ₹ or %.
+  - Opening/closing date, time and displayed timezone.
+  - Minimum supplier participation and tie-breaking rules.
+  - Automatic-extension window, duration and maximum extensions.
+- Define lifecycle: Draft → Pending Approval → Approved → Scheduled → Live → Closed → Evaluation → Awarded, with controlled cancellation.
+- Build the auction list, detail view and configuration modal using shared components.
+- Freeze published specifications and rules; material changes require a controlled revision and supplier notification.
+Exit criterion: An authorized buyer can create an auction and obtain independent approval before publication.
+
+Step 25 — Reverse Auction Module -  Supplier Qualification & Invitations - done
+- Select suppliers from the shared approved Supplier Master.
+- Check onboarding status, category eligibility, blocked status and document validity.
+- Capture technical qualification before bidding.
+- Invite designated supplier contacts through the supplier portal.
+- Send in-app/email invitations and participation reminders.
+- Allow suppliers to:
+  - Review specifications and attachments.
+  - Accept auction terms.
+  - Confirm or decline participation.
+  - Submit clarification questions before the bidding period.
+- Distribute shared clarifications consistently to eligible participants.
+- Display invitation, qualification and participation status to buyers.
+- Enforce access so suppliers can view only their invited auctions.
+Exit criterion: Only invited, qualified suppliers who accepted the terms can bid.
+
+
+
+Step 26 — Reverse Auction Module — Live Bidding & Auction Controls
+- Build the supplier bidding room with countdown, current own bid, rank and bid history.
+- Build the buyer console showing participation, bids and price movements.
+- Implement server-side bid validation:
+  - Auction is live.
+  - Supplier is eligible.
+  - Bid meets the configured reduction rule.
+  - Price precision and required lot coverage are valid.
+- Show explicit accepted/rejected acknowledgements with server timestamps.
+- Protect against duplicate submissions and simultaneous-bid conflicts.
+- Apply rank-only visibility without exposing competitor identities.
+- Implement automatic closing extensions according to published rules.
+- Use server time to determine bid eligibility and auction closure.
+- Preserve accepted bids as immutable history.
+- Handle reconnection, stale rankings, insufficient participation, cancellation and technical interruption.
+Exit criterion: Bidding and closing remain correct under concurrent submissions, retries and connection interruptions.
+
+
+
+Step 27 — Reverse Auction Module — Evaluation, Approval & Purchase Order
+- Lock bidding when the auction closes.
+- Produce the final comparison using the published evaluation basis.
+- Show unit prices, lot totals, freight, applicable tax and delivery commitments.
+- Identify the leading eligible bid and recommend a winner.
+- Allow selection of another supplier only with recorded justification.
+- Submit the award through the common approval engine.
+- Prevent self-approval.
+- Create the existing standard PO from the approved award.
+- Prevent duplicate PO creation and purchasing beyond the authorized quantity.
+- Preserve traceability: PR → RFQ → Auction → Bid → Award → PO.
+- Notify suppliers of the permitted outcome.
+- Continue through existing acknowledgement, ASN, GRN, invoice matching and payment workflows.
+Exit criterion: An independently approved award creates the correct standard PO without re-entry.
+
+
+Step 28 — Reverse Auction Module — Dashboards, Testing & UAT
+- Add dashboards for:
+  - Upcoming, live and completed auctions.
+  - Supplier participation and bid activity.
+  - Auctions awaiting evaluation or approval.
+  - Price movement and negotiated savings against a recorded baseline.
+- Add auction history, comparison and award exports.
+- Test permissions, supplier isolation and immutable audit records.
+- Test calculations, ties, bid reductions and extension limits.
+- Test concurrent bids, retries, closing boundaries and outage recovery.
+- Test browser and mobile supplier participation.
+- Verify the complete Auction → Bid → Award Approval → PO chain.
+- Execute business UAT with buyers, suppliers and approvers.
+- Fix defects and record sign-off.
+Exit criterion: The complete auction workflow passes technical testing and business acceptance.

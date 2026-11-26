@@ -8,6 +8,11 @@ export function FormActions({children}: {children: ReactNode}) {
   return <div className="form-actions ui-form-actions">{children}</div>;
 }
 
+/** Checkbox labels remain inline and use the shared form spacing. */
+export function CheckboxField({label,...props}: Omit<ComponentProps<'input'>,'type'> & {label:string}) {
+  return <div className="form-field checkbox-field"><label><input {...props} type="checkbox"/><span className="ui-label-text">{label}</span></label></div>;
+}
+
 export function Button({variant = 'primary', className = '', type = 'button', ...props}: ComponentProps<'button'> & {variant?: 'primary' | 'secondary' | 'text'}) {
   return <button {...props} type={type} className={`button-${variant} ${className}`}/>;
 }

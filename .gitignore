@@ -28,3 +28,6 @@ var/demo-india-v1/
 # Editors / OS
 .DS_Store
 Thumbs.db
+
+# Encrypted database and attachment recovery bundles
+var/backups/

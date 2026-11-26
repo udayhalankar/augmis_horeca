@@ -1,3 +1,5 @@
+from app.sales.fulfilment import advance
+from app.approvals.service import bridge as approval_bridge
 """Company-serialized inventory commands. No other service writes stock balances."""
 import uuid
 from decimal import Decimal as D
@@ -161,8 +163,8 @@ def qc(db,data,user):
     op = operation(db,user,'qc',data)
     from app.procurement.receiving import inspect
     inspect(db,data,op,user)
-    for bucket,qty in [('accepted',data.accepted_quantity),('rejected',data.rejected_quantity),('hold',data.hold_quantity)]:
-        if qty: shift(db,user,op,p,b,data.source_bucket,b,bucket,qty)
+    from app.business_events.service import emit
+    emit(db,user,'grn.accepted' if data.accepted_quantity else 'grn.inspected','inventory_operation',op.id,{'operation_id':op.id,'data':data.model_dump(mode='json'),'reference':op.code},'qc:'+str(op.id),inline=True)
     refresh_requirements(db,user,b.warehouse_id); return output(op)
 
 
@@ -229,6 +231,7 @@ def submit_count(db,op,data,user):
     return output(op)
 
 
+@approval_bridge('stock')
 def review(db,op,data,user):
     check_version(op,data.version)
     if op.kind not in ('adjustment','cycle-count') or op.status != 'pending_approval': fail(409,'adjustment_state','Only pending stock variances can be reviewed.')
@@ -295,8 +298,7 @@ def reserve(db,item,data,user):
             db.add(r); active.append(r); need -= qty
         shortage |= need > 0
     db.flush()
-    item.version += 1
-    if not shortage: item.status = 'allocated'
+    advance(item,user,'partial_reservation' if shortage else 'reservation')
     c.event(db,user,'order.allocated' if not shortage else 'order.stock_shortage',order=item,reference=op.code,
         details={'inventory_posted':True,'warehouse_id':str(wh.id),'partial_reservation':shortage})
     refresh_requirements(db,user,wh.id); return order_output(db,item,user)
@@ -307,7 +309,7 @@ def release(db,item,data,user):
     if item.status not in ('credit_approved','allocated','picking','packed'): fail(409,'release_state','Only undispatched WMS reservations can be released.')
     if not data.note: fail(422,'release_reason','Record the reason and physically return picked goods to their source bins.')
     release_order(db,item,data,user)
-    item.status = 'credit_approved'; item.version += 1
+    advance(item,user,'release')
     return order_output(db,item,user)
 
 
@@ -350,7 +352,7 @@ def pick(db,item,data,user):
         post(db,user,op,p,b,'available',-r.quantity,reserved=-r.quantity)
         post(db,user,op,p,staging,'picked',r.quantity)
         r.status = 'picked'; r.picker_id = user.id; r.staging_bin_id = staging.id; r.picked_at = utcnow()
-    item.status = 'picking'; item.version += 1
+    advance(item,user,'pick')
     c.event(db,user,'order.picking',order=item,reference=op.code,details={'inventory_posted':True,'reservation_ids':[str(r.id) for r in rows]})
     db.flush(); return order_output(db,item,user)
 
@@ -368,7 +370,7 @@ def pack(db,item,data,user):
     if item.status != 'picking': fail(409,'packing_state','Pack a fully picked order.')
     fully_picked(db,item,user)
     op = operation(db,user,'packing',data,reference=item.code)
-    item.status = 'packed'; item.version += 1
+    advance(item,user,'pack')
     c.event(db,user,'order.packed',order=item,reference=op.code,details={'inventory_posted':True,'cartons':data.cartons,'weight_kg':str(data.weight_kg)})
     db.flush(); return order_output(db,item,user)
 
@@ -382,7 +384,7 @@ def dispatch(db,item,data,user):
     for r in rows:
         p = product(db,r.product_id,user); b = location(db,r.staging_bin_id,user,{'dispatch'})
         post(db,user,op,p,b,'picked',-r.quantity); r.status = 'dispatched'; warehouses.add(b.warehouse_id)
-    item.status = 'dispatched'; item.version += 1
+    advance(item,user,'dispatch')
     c.event(db,user,'order.dispatched',order=item,reference=data.dispatch_reference,details={'inventory_posted':True,'inventory_operation_id':str(op.id)})
     for wh in warehouses: refresh_requirements(db,user,wh)
     db.flush(); return order_output(db,item,user)
@@ -417,13 +419,13 @@ def refresh_requirements(db,user,warehouse_id,product_id=None):
         # Procurement must order whole base units (or the base UOM precision).
         from decimal import ROUND_UP
         need = need.quantize(D(1).scaleb(-db.get(master.Uom,p.uom_id).decimal_places),rounding=ROUND_UP)
-        key = f'stock:{wh.id}:{p.id}'
-        row = db.scalar(select(Requirement).where(Requirement.company_id == user.company_id,Requirement.source_key == key))
-        if row:
-            if row.quantity != need or (row.status == 'open') != bool(need): row.quantity = need; row.status = 'open' if need else 'resolved'; row.version += 1
-        elif need:
-            db.add(Requirement(company_id=user.company_id,product_id=p.id,warehouse_id=wh.id,uom_id=p.uom_id,
-                source_key=key,reason='reorder_or_shortage',quantity=need,status='open'))
+        from app.procurement.requirements import current
+        from app.business_events.service import emit
+        row=current(db,user,wh.id,p.id)
+        if (row is None and need) or (row and (row.quantity!=need or (row.status=='open')!=bool(need))):
+            emit(db,user,'inventory.shortage' if need else 'inventory.shortage_resolved','product',p.id,
+                {'warehouse_id':wh.id,'product_id':p.id,'quantity':need,'reference':p.code},
+                f'stock:{wh.id}:{p.id}:{row.version+1 if row else 1}',inline=True)
     db.flush()
 
 
@@ -445,3 +447,13 @@ def balances_output(db,user,product_id=None,warehouse_id=None):
         if row.bucket == 'picked': group['picked'] += row.quantity
         group['bins'].append({'id':row.id,'bin_id':b.id,'bin_code':b.code,'bucket':row.bucket,'quantity':row.quantity,'reserved':row.reserved,'version':row.version})
     return c.encode(list(groups.values()))
+
+
+def apply_quality_acceptance(db,event,user):
+    data=event.payload['data'];op=owned(db,m.Operation,uuid.UUID(event.payload['operation_id']),user)
+    if op.kind!='qc':fail(409,'qc_source_required','Acceptance must reference its QC operation.')
+    p=product(db,uuid.UUID(data['product_id']),user,active=False);b=location(db,uuid.UUID(data['bin_id']),user)
+    for bucket,key in [('accepted','accepted_quantity'),('rejected','rejected_quantity'),('hold','hold_quantity')]:
+        qty=D(str(data[key]))
+        if qty:shift(db,user,op,p,b,data['source_bucket'],b,bucket,qty)
+    return {'operation_id':str(op.id),'operation_reference':op.code,'accepted':data['accepted_quantity'],'sellable_after_putaway':True}

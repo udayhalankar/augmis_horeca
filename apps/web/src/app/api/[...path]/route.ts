@@ -26,7 +26,12 @@ async function handle(request: NextRequest, context: Context) {
   const isPost = request.method === "POST";
   const mutation = ["POST", "PUT", "DELETE"].includes(request.method);
   const masterPath = /^masters\/(catalog|lookups\/[a-z-]+|[a-z-]+(?:\/[0-9a-f-]{36}(?:\/bank-account|\/files(?:\/[0-9a-f-]{36})?)?)?)$/.test(path);
-  const adminPath = /^admin\/(catalog|permissions|users|roles|sequences|financial-years|settings|audit)(?:\/[0-9a-f-]{36})?$/.test(path);
+  const eventPath = /^events\/(?:catalog|dashboard|policy|items(?:\/[0-9a-f-]{36}(?:\/retry)?)?)$/.test(path);
+  const auctionPath = /^supplier\/auctions(?:\/(?:notices|[0-9a-f-]{36}(?:\/(?:respond|questions|room|bids))?))?$/.test(path) || /^auctions\/[0-9a-f-]{36}\/(?:candidates|contacts\/[0-9a-f-]{36}|participants(?:\/[0-9a-f-]{36}\/(?:qualify|revoke))?|questions\/[0-9a-f-]{36}\/answer)$/.test(path) || /^auctions(?:\/(?:catalog|analytics|export\/(?:history|comparison|awards)\/(?:csv|xlsx)|lookups\/(?:sources|owners|terms)|sources\/[0-9a-f-]{36}|[0-9a-f-]{36}(?:\/(?:submit|publish|revise|cancel|live|control|evaluation|awards))?))?$/.test(path);
+  const auctionExport = /^auctions\/export\/(?:history|comparison|awards)\/(?:csv|xlsx)$/.test(path);
+  const securityPath = /^security\/(?:policy|controls|sessions(?:\/[0-9a-f-]{36}\/revoke)?|password)$/.test(path);
+  const organisationPath = /^admin\/organisation(?:\/(?:users|(?:units|positions|assignments)(?:\/[0-9a-f-]{36})?))?$/.test(path);
+  const adminPath = organisationPath || /^admin\/(catalog|permissions|users|roles|sequences|financial-years|settings|audit)(?:\/[0-9a-f-]{36})?$/.test(path);
   const pricingPath = /^pricing\/(catalog|calculator-schema|calculate|basket|policy|price-items|customer-prices|category-discounts|quantity-slabs|promotions)(?:\/[0-9a-f-]{36})?$/.test(path)
     || /^(crm|sales|commerce)\/pricing(?:\/basket)?$/.test(path);
   const crmPath = /^crm\/(catalog|policy|dashboard|field-state|lookups\/(executives|customers|prospects|visits|opportunities)|prospects\/import-preview|prospects\/import|attendance\/(start|end)|visits\/start|(?:prospects|allocations|locations|work-plans|opportunities|samples|expenses|targets|attendance|visits)(?:\/[0-9a-f-]{36}(?:\/(?:finish|notes|decision|convert|reassign|files(?:\/[0-9a-f-]{36})?))?)?)$/.test(path);
@@ -40,7 +45,14 @@ async function handle(request: NextRequest, context: Context) {
   const commercePath = /^commerce\/admin\/(?:settings|access|media|quotations|enquiries(?:\/[0-9a-f-]{36}\/(?:review|files\/[0-9a-f-]{36}))?)$/.test(path) || /^portal\/(?:me|price|cart(?:\/quote)?|checkout|orders(?:\/[0-9a-f-]{36}(?:\/reorder)?)?|account|statement|enquiries(?:\/[0-9a-f-]{36}\/(?:submit|files(?:\/[0-9a-f-]{36})?))?)$/.test(path);
   const onboardingPublic = /^public\/suppliers\/[a-z0-9-]{3,60}(?:\/(?:start|application|submit|documents(?:\/[0-9a-f-]{36})?))?$/.test(path);
   const onboardingPath = /^onboarding\/(?:catalog|settings|alerts|applications(?:\/[0-9a-f-]{36}(?:\/(?:bank|procurement|finance|approve|activate|link|request-changes))?)?|documents\/[0-9a-f-]{36}(?:\/verify)?|suppliers\/[0-9a-f-]{36}\/renewal)$/.test(path) || /^supplier\/onboarding(?:\/renewal)?$/.test(path);
-  const logisticsPath = /^logistics\/(?:catalog|kpis|handoffs|lookups\/[a-z-]+|evidence\/[0-9a-f-]{36}|(?:deliveries|runs|collections|freight)(?:\/[0-9a-f-]{36}(?:\/(?:edit|sequence|start|complete|cancel-run|coordinates|check-in|pod|reschedule|return|cancel|review|evidence))?)?)$/.test(path);
+  const logisticsPath = /^logistics\/(?:catalog|kpis|handoffs|lookups\/[a-z-]+|evidence\/[0-9a-f-]{36}|(?:deliveries|runs|collections|freight)(?:\/[0-9a-f-]{36}(?:\/(?:edit|sequence|start|complete|cancel-run|collection-terms|coordinates|check-in|pod|reschedule|return|cancel|review|evidence))?)?)$/.test(path);
+  const reportPath = request.method === "GET" && /^reports\/(?:catalog|run\/[a-z-]+|lookups\/[a-z-]+\/(?:territory|role|customer|supplier|product)|export\/[a-z-]+\/(?:csv|xlsx))$/.test(path);
+  const towerPath = request.method === "GET" && /^control-tower\/(?:report|evidence\/[a-z_]+)$/.test(path);
+  const documentPath = /^documents\/(?:catalog|dashboard|upload|lookups\/[a-z_]+|legacy(?:\/[a-z_]+\/[0-9a-f-]{36})?|categories(?:\/[0-9a-f-]{36})?|records(?:\/[0-9a-f-]{36}(?:\/(?:metadata|versions(?:\/[0-9]+\/download)?))?)?)$/.test(path);
+  const documentUpload = /^documents\/(?:upload|records\/[0-9a-f-]{36}\/versions)$/.test(path);
+  const documentDownload = /^documents\/(?:legacy\/[a-z_]+\/[0-9a-f-]{36}|records\/[0-9a-f-]{36}\/versions\/[0-9]+\/download)$/.test(path);
+  const workPath = /^work\/(?:catalog|dashboard|evaluate|unread-count|outbox|lookups\/(?:users|roles)|rules(?:\/[a-z_]+)?|tasks(?:\/[0-9a-f-]{36}(?:\/action)?)?|notifications(?:\/[0-9a-f-]{36}\/(?:read|retry))?)$/.test(path);
+  const approvalPath = /^approvals\/(?:catalog|refresh|dashboard|requests(?:\/[0-9a-f-]{36}(?:\/decision)?)?|matrices(?:\/[0-9a-f-]{36})?|delegations(?:\/[0-9a-f-]{36}\/revoke)?|proposals|lookups\/[a-z-]+)$/.test(path);
   const servicePath = /^service\/(?:catalog|policy|dashboard|lookups\/[a-z-]+|orders\/[0-9a-f-]{36}|notifications\/retry|tracking\/[0-9a-f-]{36}|cases(?:\/[0-9a-f-]{36}(?:\/(?:refunds|update|comment|authorize-return|review-return|receive|inspect|disposition|resolve|link-refund|close|attachments(?:\/[0-9a-f-]{36})?))?)?)$/.test(path);
   const serviceTracking = /^service\/tracking\/[0-9a-f-]{36}$/.test(path) && request.method === 'GET';
   const serviceUpload = /^service\/cases\/[0-9a-f-]{36}\/attachments$/.test(path);
@@ -48,7 +60,7 @@ async function handle(request: NextRequest, context: Context) {
   const getAllowed = publicGet || ["auth/me", "platform/overview", "platform/users", "platform/roles", "platform/audit", "sync/notes"].includes(path)
     || /^platform\/modules\/[a-z]+$/.test(path);
   const postAllowed = ["auth/login", "auth/refresh", "auth/logout", "sync/operations"].includes(path);
-  if (!(servicePath || migrationPath || financePortal || financePath || logisticsPath || masterPath || adminPath || pricingPath || crmPath || salesPath || commercePath || wmsPath || srmPath || onboardingPath || onboardingPublic) && ((isPost && !postAllowed) || (!isPost && !getAllowed) || ["PUT", "DELETE"].includes(request.method))) return error(404, "not_found", "This endpoint does not exist.");
+  if (!(auctionPath || eventPath || securityPath || reportPath || towerPath || documentPath || workPath || approvalPath || servicePath || migrationPath || financePortal || financePath || logisticsPath || masterPath || adminPath || pricingPath || crmPath || salesPath || commercePath || wmsPath || srmPath || onboardingPath || onboardingPublic) && ((isPost && !postAllowed) || (!isPost && !getAllowed) || ["PUT", "DELETE"].includes(request.method))) return error(404, "not_found", "This endpoint does not exist.");
   if (mutation) {
     // Next's internal URL can use localhost even when a browser connects to
     // 127.0.0.1. Host is the browser-facing authority; production proxies set
@@ -75,7 +87,7 @@ async function handle(request: NextRequest, context: Context) {
       contentType = request.headers.get("content-type") || "";
       const logisticsUpload = /^logistics\/deliveries\/[0-9a-f-]{36}\/evidence$/.test(path);
       const migrationUpload = /^migration\/projects\/[0-9a-f-]{36}\/preview\/[a-z-]+$/.test(path);
-      const upload = isPost && contentType.startsWith("multipart/form-data;") && (serviceUpload || migrationUpload || logisticsUpload || /^public\/suppliers\/[a-z0-9-]{3,60}\/documents$/.test(path) || /^(masters\/products\/[0-9a-f-]{36}\/files|crm\/expenses\/[0-9a-f-]{36}\/files|crm\/prospects\/import-preview|portal\/enquiries\/[0-9a-f-]{36}\/files)$/.test(path) && contentType.startsWith("multipart/form-data;"));
+      const upload = isPost && contentType.startsWith("multipart/form-data;") && (documentUpload || serviceUpload || migrationUpload || logisticsUpload || /^public\/suppliers\/[a-z0-9-]{3,60}\/documents$/.test(path) || /^(masters\/products\/[0-9a-f-]{36}\/files|crm\/expenses\/[0-9a-f-]{36}\/files|crm\/prospects\/import-preview|portal\/enquiries\/[0-9a-f-]{36}\/files)$/.test(path) && contentType.startsWith("multipart/form-data;"));
       if (!upload && !contentType.startsWith("application/json")) return error(415, "invalid_content_type", "Use JSON for this request.");
       const limit = upload ? (logisticsUpload ? 6 : 11) * 1024 * 1024 : path === "crm/prospects/import" ? 2 * 1024 * 1024 : 256 * 1024;
       if (Number(request.headers.get("content-length") || 0) > limit) return error(413, "request_too_large", "The submitted data is too large.");
@@ -98,7 +110,7 @@ async function handle(request: NextRequest, context: Context) {
   }
   try {
     const upstream = await fetch(`${apiUrl}/api/v1/${path}${request.nextUrl.search}`, {
-      method: request.method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(migrationPath ? 600000 : path === "crm/prospects/import" || onboardingPublic ? 60000 : 10000),
+      method: request.method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(migrationPath ? 600000 : (reportPath || auctionExport) ? 60000 : path === "crm/prospects/import" || onboardingPublic ? 60000 : 10000),
       headers: { ...(serviceTracking ? {"X-Service-Key": request.headers.get("x-service-key") || ""} : {}), ...(body !== undefined ? { "Content-Type": contentType } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(onboardingPublic && request.headers.get("x-onboarding-key") ? {"X-Onboarding-Key": request.headers.get("x-onboarding-key")!} : {}) }, body,
     });
     if (path === "auth/logout") {
@@ -106,7 +118,7 @@ async function handle(request: NextRequest, context: Context) {
       clearSession(response);
       return response;
     }
-    if (upstream.ok && (/^service\/cases\/[0-9a-f-]{36}\/attachments\/[0-9a-f-]{36}$/.test(path) || /^migration\/(?:batches\/[0-9a-f-]{36}\/report\.csv|templates\/[a-z-]+\.csv|demo\/(?:logins|sample-pack\.zip))$/.test(path) || /^finance\/(?:export\/(?:gst|aging|statement)|documents\/[0-9a-f-]{36}\/print)$/.test(path) || /^portal\/finance\/(?:statement|invoices\/[0-9a-f-]{36}\/print)$/.test(path) || path === "supplier/finance/statement" || /^logistics\/evidence\/[0-9a-f-]{36}$/.test(path) || /^(?:public\/suppliers\/[a-z0-9-]{3,60}\/documents|onboarding\/documents)\/[0-9a-f-]{36}$/.test(path) || /^(masters\/products|crm\/expenses|portal\/enquiries|commerce\/admin\/enquiries)\/[0-9a-f-]{36}\/files\/[0-9a-f-]{36}$/.test(path) || /^public\/stores\/[a-z0-9-]{3,60}\/images\/[0-9a-f-]{36}$/.test(path) || path === "portal/statement") && request.method === "GET") {
+    if (upstream.ok && (auctionExport || /^reports\/export\/[a-z-]+\/(?:csv|xlsx)$/.test(path) || documentDownload || /^service\/cases\/[0-9a-f-]{36}\/attachments\/[0-9a-f-]{36}$/.test(path) || /^migration\/(?:batches\/[0-9a-f-]{36}\/report\.csv|templates\/[a-z-]+\.csv|demo\/(?:logins|sample-pack\.zip))$/.test(path) || /^finance\/(?:export\/(?:gst|aging|statement)|documents\/[0-9a-f-]{36}\/print)$/.test(path) || /^portal\/finance\/(?:statement|invoices\/[0-9a-f-]{36}\/print)$/.test(path) || path === "supplier/finance/statement" || /^logistics\/evidence\/[0-9a-f-]{36}$/.test(path) || /^(?:public\/suppliers\/[a-z0-9-]{3,60}\/documents|onboarding\/documents)\/[0-9a-f-]{36}$/.test(path) || /^(masters\/products|crm\/expenses|portal\/enquiries|commerce\/admin\/enquiries)\/[0-9a-f-]{36}\/files\/[0-9a-f-]{36}$/.test(path) || /^public\/stores\/[a-z0-9-]{3,60}\/images\/[0-9a-f-]{36}$/.test(path) || path === "portal/statement") && request.method === "GET") {
       return new NextResponse(upstream.body, { status: upstream.status, headers: {
         "Content-Type": upstream.headers.get("content-type") || "application/octet-stream",
         "Content-Disposition": upstream.headers.get("content-disposition") || "attachment",

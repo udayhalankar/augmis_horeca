@@ -23,6 +23,7 @@ full=require_permission('logistics.all.view')
 def catalog(user:User=Depends(read)):
     entries=[('deliveries','Create delivery from packed order',s.CreateDelivery,'logistics.manage','new'),
         ('runs','Create delivery run',s.PlanRun,'logistics.manage','new'),('freight','Register freight bill',s.FreightInput,'logistics.freight','new'),
+        ('collection-terms','Confirm collection terms',s.CollectionTerms,'logistics.manage','delivery'),
         ('cancel-run','Cancel planned run',s.Version,'logistics.manage','run'),('coordinates','Correct delivery location',s.Coordinates,'logistics.manage','delivery'),
         ('run-edit','Edit run / assignments',s.EditRun,'logistics.manage','run'),('sequence','Sequence / assign stops',s.Stops,'logistics.manage','run'),
         ('start','Start delivery run',s.StartRun,'logistics.drive','run'),('complete','End delivery run',s.Version,'logistics.drive','run'),
@@ -132,3 +133,5 @@ for kind,model in [('collections',m.Collection),('freight',m.Freight)]:
 
 register('/runs/{ident}/cancel-run','cancel_run',s.Version,'logistics.manage',l.cancel_run,m.Run)
 register('/deliveries/{ident}/coordinates','coordinates',s.Coordinates,'logistics.manage',l.coordinates,m.Delivery)
+
+register('/deliveries/{ident}/collection-terms','collection_terms',s.CollectionTerms,'logistics.manage',l.collection_terms,m.Delivery)

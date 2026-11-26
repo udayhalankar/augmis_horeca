@@ -1,3 +1,4 @@
+from app.approvals.service import bridge as approval_bridge
 import hashlib
 import secrets
 import uuid
@@ -72,7 +73,12 @@ def order_output(db,row,user):
 
 def event(db,row,user,kind,message,public=True,data=None,tracking_url=None):
     e=m.Event(company_id=row.company_id,case_id=row.id,actor_id=user.id if user else None,kind=kind,message=message,public=public,data=c.encode(data or {}))
-    db.add(e);db.flush();notifications.queue(db,row,e,tracking_url);return e
+    db.add(e);db.flush();notifications.queue(db,row,e,tracking_url)
+    if user and kind=='return_inspected':
+        from app.business_events.service import emit
+        ret=rma(db,row)
+        emit(db,user,'rma.accepted','customer_return',ret.id,{'case_id':row.id,'receipt_id':data['receipt_id'],'inspection_result':data['inspection']['result'],'reference':ret.code},'rma-accepted:'+str(e.id))
+    return e
 
 def create(db,data,user):
     source=order(db,data.order_id,user);context=order_output(db,source,user);items={l['id']:l for l in context['lines']}
@@ -171,6 +177,7 @@ def authorize(db,row,data,user):
     ret=m.Rma(company_id=user.company_id,case_id=row.id,code=allocate_number(db,user.company_id,'RMA'),created_by=user.id,reference=data.reference,lines=lines)
     db.add(ret);row.version+=1;db.flush();event(db,row,user,'return_requested','A return authorization has been requested for independent review.');return output(db,row,user)
 
+@approval_bridge('rma')
 def review(db,row,data,user):
     ret=rma(db,row)
     if not ret:fail(404,'rma_missing','Create a return authorization first.')
@@ -281,9 +288,9 @@ def resolve(db,row,data,user):
             originals={str(l.id):l for l in db.scalars(select(sales.OrderLine).where(sales.OrderLine.order_id==source.id,sales.OrderLine.company_id==user.company_id))}
             replacement_lines=[]
             for line in row.lines:
-                original=originals[line['id']];quantity=D(line['quantity'])*original.quantity/original.base_quantity
-                replacement_lines.append({'product_id':str(original.product_id),'uom_id':str(original.uom_id),'quantity':str(quantity)})
-            values.update(source='manual',opportunity_id=None,lines=replacement_lines,delivery_date=None,delivery_charge=0,notes=f'Replacement for {row.code}; original invoice credited. Current agreed prices apply.',customer_reference=row.code)
+                original=originals[line['id']]
+                replacement_lines.append({'product_id':str(original.product_id),'uom_id':str(original.base_uom_id),'quantity':line['quantity']})
+            values.update(source='manual',executive_id=None,opportunity_id=None,lines=replacement_lines,delivery_date=None,delivery_charge=0,notes=f'Replacement for {row.code}; original invoice credited. Current agreed prices apply.',customer_reference=row.code)
             replacement=documents.create_order(db,ss.OrderInput(**values,command_id=data.command_id,source_reference='service:'+str(row.id)),user)
             resolution.update(replacement_order_id=replacement['id'],replacement_order_code=replacement['code'],replacement_total=replacement['total_amount'] if 'total_amount' in replacement else replacement['snapshot']['total_amount'])
     row.root_cause=data.root_cause;row.resolution=c.encode(resolution);row.status='resolution_pending';row.version+=1
@@ -317,6 +324,9 @@ def close(db,row,data,user):
         so=own(db,sales.SalesOrder,uuid.UUID(row.resolution['replacement_order_id']),user)
         if so.status not in ('delivered','closed'):fail(409,'replacement_pending','Deliver the linked replacement Sales Order before closing this case.')
     row.status='closed';row.closed_at=utcnow();row.version+=1
+    from app.work.service import resolve_integration_task
+    ret=rma(db,row)
+    if ret:resolve_integration_task(db,user,'rma-review:'+str(ret.id))
     event(db,row,user,'closed',data.message);return output(db,row,user)
 
 def sla_sweep(db):
@@ -331,3 +341,16 @@ def sla_sweep(db):
             ('sla_escalated',row.resolution_due<now,'The resolution SLA has been exceeded. Please prioritize this case.')):
             if breached and not db.scalar(select(m.Event.id).where(m.Event.case_id==row.id,m.Event.kind==kind)):
                 event(db,row,None,kind,message,False)
+
+
+def accepted_return_handoff(db,source,user):
+    ret=own(db,m.Rma,source.aggregate_id,user);row=own(db,m.Case,uuid.UUID(source.payload['case_id']),user)
+    if ret.case_id!=row.id:fail(409,'rma_case_mismatch','The return belongs to another case.')
+    _,line,receipt=find_receipt(ret,source.payload['receipt_id'])
+    if not receipt.get('inspection'):fail(409,'return_inspection_required','Inspection evidence is required before reviewing the accepted return.')
+    from app.work.service import integration_task,resolve_integration_task
+    if row.status=='closed':
+        resolve_integration_task(db,user,'rma-review:'+str(ret.id))
+        return {'state':'case_already_closed','return_reference':ret.code,'case_reference':row.code}
+    task=integration_task(db,user,'rma-review:'+str(ret.id),'Review accepted return '+ret.code,'Complete evidenced disposition and the case resolution. Credit, refund and replacement approvals remain independent.',path='/service',permission='service.warehouse')
+    return {'rma_id':str(ret.id),'return_reference':ret.code,'case_id':str(row.id),'case_reference':row.code,'inspection_result':receipt['inspection']['result'],'inventory_receipt_operation_id':receipt['operation_id'],'review_task_id':str(task.id),'credit_note_id':row.resolution.get('credit_note_id'),'replacement_order_id':row.resolution.get('replacement_order_id'),'financial_approval_required':True}

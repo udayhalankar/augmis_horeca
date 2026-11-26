@@ -11,9 +11,11 @@ from app.core.config import get_settings
 from app.core.security import DUMMY_HASH, access_token, fail, hash_token, new_refresh_token, password_hasher
 from app.db.models import AuditEvent, AuthSession, LoginThrottle, RefreshToken, User, utcnow
 from app.services.access import user_info
+from app.core.audit_context import identify
 
 
 def record_audit(db: Session, user: User | None, action: str, request_id: str):
+    if user: identify(db,user)
     db.add(AuditEvent(company_id=user.company_id if user else None,
                       actor_id=user.id if user else None, action=action, request_id=request_id))
 
@@ -28,8 +30,8 @@ def issue_pair(db: Session, user: User, session: AuthSession) -> TokenPair:
 
 
 def login(db: Session, data: LoginInput, ip: str, request_id: str) -> TokenPair:
-    # PostgreSQL serializes attempts for the same account/IP, including parallel attempts.
-    key = hashlib.sha256(f'{ip}:{data.email}'.encode()).hexdigest()
+    # PostgreSQL serializes per-account failures even when the caller changes IP.
+    key = hashlib.sha256(f'account:{data.email}'.encode()).hexdigest()
     db.execute(insert(LoginThrottle).values(key=key, failures=0, window_start=utcnow()).on_conflict_do_nothing())
     throttle = db.scalar(select(LoginThrottle).where(LoginThrottle.key == key).with_for_update())
     if throttle.window_start + timedelta(minutes=15) <= utcnow():
@@ -66,8 +68,9 @@ def refresh(db: Session, raw: str, request_id: str) -> TokenPair:
         record_audit(db, user, 'auth.refresh_reuse', request_id)
         db.commit()
         fail(401, 'refresh_reused', 'This session was revoked. Please sign in again.')
-    if session.revoked_at or session.expires_at <= utcnow() or not user.is_active or not user.company.is_active:
+    if session.revoked_at or session.expires_at <= utcnow() or session.last_seen_at + timedelta(minutes=get_settings().session_idle_minutes) <= utcnow() or not user.is_active or not user.company.is_active:
         fail(401, 'invalid_refresh', 'Please sign in again.')
+    # Automatic token rotation does not extend the idle activity window.
     token.used_at = utcnow()
     pair = issue_pair(db, user, session)
     record_audit(db, user, 'auth.refresh', request_id)

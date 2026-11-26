@@ -1,0 +1,27 @@
+"use client";
+import {useEffect,useState} from 'react';
+import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
+import Link from 'next/link';
+import {api} from '@/lib/api';
+import {useSession} from '@/components/session-provider';
+import {FormField} from '@/components/ui/form-field';
+import {DataTable} from '@/components/ui/data-table';
+import {TableHeader} from '@/components/ui/table-header';
+import {ErrorMessage} from './master-workspace';
+import type {SecurityPolicy as Policy,ActiveSession as Session} from '@nexahoreca/api-client';
+type Controls={latest_backup_at:string|null;backup_scheduler_enabled:boolean;audited_tables:string[];retained_tables:string[];audit_immutable:boolean};
+export function SecurityWorkspace(){
+ const {user,logout}=useSession();
+ const [controls,setControls]=useState<Controls|null>(null);
+ const [policy,setPolicy]=useState<Policy|null>(null),[sessions,setSessions]=useState<Session[]>([]),[error,setError]=useState<unknown>(null),[notice,setNotice]=useState(''),[editing,setEditing]=useState(false),[current,setCurrent]=useState(''),[next,setNext]=useState(''),[busy,setBusy]=useState(false);
+ async function load(){try{const [p,s]=await Promise.all([api.request<Policy>('/security/policy'),api.request<Session[]>('/security/sessions')]);setPolicy(p);setSessions(s);}catch(e){setError(e);}}
+ useEffect(()=>{let active=true;void Promise.all([api.request<Policy>('/security/policy'),api.request<Session[]>('/security/sessions')]).then(([p,s])=>{if(active){setPolicy(p);setSessions(s);}}).catch(e=>{if(active)setError(e);});return()=>{active=false;};},[]);
+ useEffect(()=>{let active=true;if(user?.permissions.includes('platform.audit.view'))void api.request<Controls>('/security/controls').then(r=>{if(active)setControls(r);}).catch(e=>{if(active)setError(e);});return()=>{active=false;};},[user]);
+ async function revoke(id:string){setBusy(true);setError(null);try{await api.request('/security/sessions/'+id+'/revoke','POST',{});setNotice('Session revoked. That device must sign in again.');await load();}catch(e){setError(e);}finally{setBusy(false);}}
+ async function password(e:React.FormEvent){e.preventDefault();setBusy(true);setError(null);try{await api.request('/security/password','POST',{current_password:current,new_password:next});setCurrent('');setNext('');await logout();}catch(e){setError(e);}finally{setBusy(false);}}
+ return <><div className="page-heading"><div><Link href="/admin">← Administration</Link><h1>Security & sessions</h1><p className="muted">Manage your password and signed-in devices.</p></div></div><ErrorMessage error={editing?null:error}/>{notice&&<p role="status">{notice}</p>}
+ <section className="panel"><TableHeader title="Password & session policy" actions={<button onClick={()=>{setEditing(true);setError(null);}}>Change password</button>}/>{policy&&<p>Passphrases: {policy.password_min_length}–{policy.password_max_length} characters. Idle timeout: {policy.idle_minutes} minutes. Maximum session: {policy.absolute_days} days. Access token: {policy.access_minutes} minutes. Refresh tokens rotate on use.</p>}<p className="muted">Changing your password signs out all devices, including this one.</p>{user?.permissions.includes('platform.audit.view')&&<Link href="/admin/audit">Open company audit history →</Link>}</section>
+ {controls&&<section className="panel"><h2>Audit, retention & backup</h2><p>{controls.audited_tables.length} tables with automatic change history; {controls.retained_tables.length} tables protected against deletion. Audit history: {controls.audit_immutable?'immutable':'review required'}.</p><p>Latest encrypted backup: {controls.latest_backup_at?new Date(controls.latest_backup_at).toLocaleString():'No local backup found'}. Daily worker: {controls.backup_scheduler_enabled?'enabled while the API is running':'disabled'}.</p></section>}
+ <section className="panel table-panel"><TableHeader title="Your active sessions" actions={<button className="button-secondary" onClick={()=>void load()}>Refresh sessions</button>}/><DataTable><thead><tr><th>Device / application</th><th>Signed in</th><th>Last active</th><th>Expires</th><th>Action</th></tr></thead><tbody>{sessions.map(s=><tr key={s.id}><td>{s.client_name}</td><td>{new Date(s.created_at).toLocaleString()}</td><td>{new Date(s.last_seen_at).toLocaleString()}</td><td>{new Date(s.expires_at).toLocaleString()}</td><td><button className="button-secondary" disabled={busy} onClick={()=>void revoke(s.id)}>Revoke session</button></td></tr>)}</tbody></DataTable>{!sessions.length&&<p>No active sessions.</p>}</section>
+ {editing&&<FormDialogFrame title="Change password" onClose={()=>{setEditing(false);setCurrent('');setNext('');setError(null);}} busy={busy} feedback={<ErrorMessage error={error}/>}><DialogForm onSubmit={e=>void password(e)} footer={<><div className="form-actions"><button disabled={busy}>Change password & sign out</button><button type="button" className="button-secondary" onClick={()=>{setEditing(false);setCurrent('');setNext('');}}>Cancel</button></div></>}><FormField label="Current password" required><input type="password" autoComplete="current-password" required value={current} onChange={e=>setCurrent(e.target.value)}/></FormField><FormField label="New passphrase" required><input type="password" autoComplete="new-password" minLength={policy?.password_min_length||15} maxLength={128} required value={next} onChange={e=>setNext(e.target.value)}/></FormField></DialogForm></FormDialogFrame>}</>;
+}

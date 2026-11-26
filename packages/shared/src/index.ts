@@ -1,4 +1,5 @@
 export const MODULE_NAV = [
+  { id: "reports", name: "Reports & Analytics", permission: "reports.view", icon: "▥" },
   { id: "masters", name: "Master Data", permission: "masters.view", icon: "◫" },
   { id: "crm", name: "Sales CRM", permission: "crm.view", icon: "◎" },
   { id: "sales", name: "Sales Orders", permission: "sales.view", icon: "▤" },
@@ -8,6 +9,8 @@ export const MODULE_NAV = [
   { id: "logistics", name: "Logistics", permission: "logistics.view", icon: "↗" },
   { id: "finance", name: "Finance", permission: "finance.view", icon: "₹" },
   { id: "service", name: "Customer Service", permission: "service.view", icon: "◉" },
+  { id: "documents", name: "Documents", permission: "documents.view", icon: "▧" },
+  { id: "work", name: "Tasks & Exceptions", permission: "work.view", icon: "☷" },
   { id: "approvals", name: "Approvals", permission: "approvals.view", icon: "✓" },
   { id: "owner", name: "Control Tower", permission: "owner.view", icon: "◈" },
 ] as const;
@@ -145,3 +148,6 @@ export function hasUnselectedReference(value: unknown): boolean {
   if (value && typeof value === 'object') return Object.values(value).some(hasUnselectedReference);
   return false;
 }
+
+export * from './audit';
+export * from './auction-time';

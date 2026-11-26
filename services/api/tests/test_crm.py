@@ -279,8 +279,7 @@ def test_concurrent_attendance_retry_returns_one_record_and_one_receipt(engine):
             assert db.scalar(select(func.count()).select_from(m.CommandReceipt).where(m.CommandReceipt.company_id == company_id)) == 1
     finally:
         with Session(engine) as db:
-            for model in (AuditEvent, m.CommandReceipt, m.Attendance, User): db.execute(delete(model).where(model.company_id == company_id))
-            db.execute(delete(Company).where(Company.id == company_id)); db.commit()
+            db.get(Company,company_id).is_active=False; db.commit()
 
 
 

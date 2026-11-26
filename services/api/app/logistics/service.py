@@ -53,7 +53,12 @@ def event(db,user,kind,row=None,r=None,data=None):
     ev = m.Event(company_id=user.company_id, actor_id=user.id, kind=kind,
         event_key=f'{kind}:{uuid.uuid4()}', delivery_id=row.id if row else None,
         run_id=r.id if r else row.run_id if row else None, data=c.encode(data or {}))
-    db.add(ev); db.flush(); return ev
+    db.add(ev); db.flush()
+    if row and (kind=='delivery.completed' or kind=='delivery.exception' and (data or {}).get('outcome')=='partial'):
+        from app.business_events.service import emit
+        emit(db,user,'delivery.completed' if kind=='delivery.completed' else 'delivery.partial','delivery',row.id,
+            {'reference':row.code,'pod_id':str(data['pod_id']),'order_id':str(row.order_id)},'delivery-event:'+str(ev.id))
+    return ev
 
 def stops(db,r,user):
     return list(db.scalars(select(m.Delivery).where(m.Delivery.company_id == user.company_id,m.Delivery.run_id == r.id).order_by(m.Delivery.sequence,m.Delivery.id)))
@@ -73,7 +78,7 @@ def delivery_output(db,row,user):
     result = {key:getattr(row,key) for key in ('id','code','order_id','run_id','planned_date','promised_date','sequence','status','version','latitude','longitude','radius_m','cod_due','cod_collected','arrived_at','completed_at','created_at')}
     result.update(order_code=row.data['order_code'],customer=row.data['customer'],address=row.data['address'],
         warehouse_id=row.data['warehouse_id'],weight_kg=row.data['weight_kg'],currency=row.data['currency'],lines=quantities(db,row),
-        invoice_ready=row.status=='delivered',collection_outstanding=row.cod_due-row.cod_collected,
+        invoice_ready=row.status=='delivered',collection_outstanding=row.cod_due-row.cod_collected,collection_review_required=row.data.get('collection_review_required',False),
         attempts=[{**{key:getattr(a,key) for key in ('id','run_id','actor_id','outcome','receiver','reason','position','lines','evidence_ids','created_at')}} for a in attempts(db,row)])
     result['evidence'] = [{'id':e.id,'filename':e.filename,'kind':e.kind,'sha256':e.sha256} for e in db.scalars(select(m.Evidence).where(m.Evidence.delivery_id==row.id,m.Evidence.company_id==user.company_id))]
     result['history'] = [{'kind':e.kind,'data':e.data,'created_at':e.created_at} for e in db.scalars(select(m.Event).where(m.Event.company_id==user.company_id,m.Event.delivery_id==row.id).order_by(m.Event.created_at,m.Event.id))]
@@ -86,7 +91,7 @@ def run_output(db,r,user):
         stops=[delivery_output(db,d,user) for d in stops(db,r,user)])
     return c.encode(result)
 
-def create_delivery(db,data,user):
+def create_delivery(db,data,user,require_collection_review=False):
     order=owned(db,sales.SalesOrder,data.order_id,user)
     if order.status!='packed': fail(409,'packed_order_required','Create a delivery from a physically packed Sales Order.')
     existing=db.scalar(select(m.Delivery).where(m.Delivery.order_id==order.id))
@@ -109,7 +114,7 @@ def create_delivery(db,data,user):
     row=m.Delivery(company_id=user.company_id,created_by=user.id,code=allocate_number(db,user.company_id,'DELIVERY'),
         order_id=order.id,planned_date=data.planned_date,promised_date=date.fromisoformat(order.snapshot['delivery']['requested_date']) if order.snapshot['delivery'].get('requested_date') else data.planned_date,
         latitude=lat,longitude=lon,radius_m=data.radius_m,cod_due=data.cod_due,cod_collected=0,status='draft',sequence=0,version=1,
-        data=c.encode({'order_code':order.code,'address':order.snapshot['delivery']['address'],
+        data=c.encode({'collection_review_required':require_collection_review,'order_code':order.code,'address':order.snapshot['delivery']['address'],
             'customer':{'id':subject.id,'name':subject.name,'phone':next((p.phone for p in subject.contacts if p.is_active and p.phone),''),'email':next((p.email for p in subject.contacts if p.is_active and p.email),'')},
             'warehouse_id':next(iter(warehouses)),'weight_kg':packing.data['weight_kg'],'currency':order.currency,
             'lines':[{'order_line_id':l.id,'product_id':l.product_id,'product_code':l.snapshot['product_code'],'product_name':l.snapshot['product_name'],
@@ -143,6 +148,7 @@ def assign_stops(db,r,ids,user):
     rows=[owned(db,m.Delivery,ident,user) for ident in ids]
     for row in rows:
         if row.run_id and row.run_id!=r.id: fail(409,'delivery_assigned','Reschedule or remove this delivery from its existing run first.')
+        if row.data.get('collection_review_required'):fail(409,'collection_terms_required','Open this delivery and confirm its collection terms before assigning a delivery run.')
         if row.status not in ('draft','planned'): fail(409,'delivery_state','Only unstarted deliveries can be planned.')
         if row.planned_date!=r.run_date or row.data['warehouse_id']!=str(r.warehouse_id): fail(422,'run_scope','Every stop must match this run date and dispatch warehouse.')
         order=owned(db,sales.SalesOrder,row.order_id,user)
@@ -247,7 +253,8 @@ def record_pod(db,row,data,user):
     if all_complete:
         order=owned(db,sales.SalesOrder,row.order_id,user)
         if order.status!='dispatched':fail(409,'order_state','Only a WMS-dispatched order can be delivered.')
-        row.completed_at=utcnow();order.status='delivered';order.delivered_at=row.completed_at;order.version+=1
+        from app.sales.fulfilment import advance
+        row.completed_at=utcnow();advance(order,user,'delivery',row.completed_at)
         c.event(db,user,'order.delivered',order=order,reference=str(a.id),details={'delivery_id':str(row.id),'pod_id':str(a.id),'inventory_posted':True})
         event(db,user,'delivery.completed',row,data={'order_id':order.id,'pod_id':a.id,'invoice_ready':True,'collection_due':row.cod_due-row.cod_collected-data.cod_received})
     else:event(db,user,'delivery.exception',row,data={'pod_id':a.id,'outcome':data.outcome,'reason':data.reason})
@@ -334,6 +341,12 @@ def finance_output(row):
     return c.encode({key:getattr(row,key) for key in keys})
 
 def review(db,row,data,user):
+    if not db.info.get('approval_execution'):
+        from app.approvals.service import bridge
+        return bridge('freight' if isinstance(row,m.Freight) else 'cod')(_review)(db,row,data,user)
+    return _review(db,row,data,user)
+
+def _review(db,row,data,user):
     check_version(row,data.version)
     maker=row.created_by if isinstance(row,m.Freight) else row.collected_by
     if maker==user.id:fail(403,'independent_review','A different finance user must verify this record.')
@@ -381,4 +394,16 @@ def coordinates(db,row,data,user):
     previous={'latitude':row.latitude,'longitude':row.longitude,'radius_m':row.radius_m}
     row.latitude=data.latitude;row.longitude=data.longitude;row.radius_m=data.radius_m;row.version+=1
     event(db,user,'delivery.location_corrected',row,data={'previous':previous,'current':{'latitude':row.latitude,'longitude':row.longitude,'radius_m':row.radius_m},'reason':data.note})
+    return delivery_output(db,row,user)
+
+
+def collection_terms(db,row,data,user):
+    check_version(row,data.version)
+    if row.status!='draft' or row.run_id or row.cod_collected:
+        fail(409,'collection_terms_locked','Confirm collection terms on an unassigned draft delivery before planning a run.')
+    order=owned(db,sales.SalesOrder,row.order_id,user)
+    if data.cod_due>order.total_amount:fail(422,'cod_amount','COD due cannot exceed the Sales Order total.')
+    previous=row.cod_due;row.cod_due=data.cod_due;row.version+=1
+    row.data={**row.data,'collection_review_required':False,'collection_terms_reference':data.reference}
+    event(db,user,'delivery.collection_terms_confirmed',row,data={'previous_cod_due':previous,'cod_due':row.cod_due,'reference':data.reference})
     return delivery_output(db,row,user)

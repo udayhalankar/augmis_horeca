@@ -1,3 +1,4 @@
+from app.approvals.service import bridge as approval_bridge
 import hashlib
 import hmac
 import time
@@ -128,6 +129,7 @@ def review(db,row,data,user,stage):
     else:
         row.status = data.decision;row.procurement_by = row.finance_by = row.approved_by = None
     return finish(db,row,stage+'_'+data.decision,user,data.note+' | Evidence: '+data.evidence_reference)
+@approval_bridge('supplier')
 def approve(db,row,data,user):
     check_version(row,data.version)
     if row.status != 'finance_validated':fail(409,'approval_order','Complete procurement and finance reviews before approval.')

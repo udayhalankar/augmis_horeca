@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, PrivateAttr, model_validator
 from app.masters.schemas import Address, Input, Money, ref
 from app.pricing.schemas import BasketResult, LineInput, PriceResult
 
@@ -129,6 +129,8 @@ class DocumentSnapshot(BaseModel):
     calculated_at: datetime
 
 class CreditResult(BaseModel):
+    # Stable routing identity; the public/legacy override fingerprint stays intact.
+    _approval_fingerprint: str = PrivateAttr(default='')
     customer_id: UUID
     currency: str
     credit_limit: Decimal

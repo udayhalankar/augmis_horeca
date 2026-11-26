@@ -117,6 +117,9 @@ def save_rule(db, resource, payload, user, request_id, record_id=None):
     data = payload.model_dump()
     if item:
         check_version(item, data['version'])
+        if resource.key in ('price-items','customer-prices'):
+            from app.approvals.service import guard_master_change
+            guard_master_change(db,item,'price_list_price' if resource.key=='price-items' else 'customer_price',data['unit_price'])
     validate(db, resource, data, user, item)
     if not item:
         item = resource.model(company_id=user.company_id, version=1)

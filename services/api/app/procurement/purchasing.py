@@ -1,3 +1,4 @@
+from app.approvals.service import bridge as approval_bridge
 import uuid
 from datetime import date, timedelta
 from decimal import Decimal as D
@@ -8,8 +9,59 @@ from app.masters.service import check_version
 from . import common as p, models as m
 
 
+def auction_purchase_order(db,auction,award,bid,user):
+    """Materialize the independently approved, supplier-authored basket as a standard PO."""
+    from app.auctions import models as am
+    from app.sales import common as c
+    if not db.info.get('approval_execution'):fail(403,'auction_po_authority','Auction PO creation requires final common award approval.')
+    existing=db.scalar(select(m.Document).where(m.Document.company_id==user.company_id,m.Document.kind=='po',m.Document.external_key=='auction-award:'+str(award.id)))
+    if existing:return existing
+    data=type('Evidence',(),{'note':award.justification})()
+    source=p.doc(db,auction.source_id,user)
+    if source.kind=='rfq':rfq=source;source_map={line.id:line for line in p.rows(db,source)}
+    else:
+        rfq=p.new(db,user,'rfq',data,parent=source,status='awarded',reference=auction.code)
+        rfq.due_on=source.due_on;rfq.data={'auction_id':str(auction.id),'capture_source':'approved_auction_source','terms':auction.config['commercial_terms'],'required_on':auction.config['required_on']}
+        source_map={}
+        for line in p.rows(db,source):
+            copied=p.line(db,user,rfq,p.product(db,line.product_id,user),p.own(db,master.Uom,line.uom_id,user),line.quantity,line.factor,source=line)
+            source_map[line.id]=copied
+    standard_award=p.new(db,user,'award',data,parent=rfq,supplier_id=bid.supplier_id,status='approved',reference=auction.code)
+    standard_award.reviewed_by=user.id;standard_award.total_amount=D(bid.breakdown['gross_total'])
+    standard_award.data={'auction_id':str(auction.id),'auction_award_id':str(award.id),'evaluation_id':str(award.evaluation_id),'bid_id':str(bid.id),'capture_source':'approved_reverse_auction'}
+    item=p.new(db,user,'po',data,parent=standard_award,reference=auction.code,external_key='auction-award:'+str(award.id))
+    item.due_on=date.fromisoformat(auction.config['required_on']);item.total_amount=standard_award.total_amount
+    supplier=p.supplier(db,bid.supplier_id,user,new_business=True);warehouse=p.own(db,master.Warehouse,item.warehouse_id,user);company=p.settings(db,user)
+    item.data={**bid.breakdown,**standard_award.data,'rfq_id':str(rfq.id),'valid_until':auction.config['required_on'],'payment_term_name':auction.config['payment_term'],
+        'payment_term_id':auction.config['payment_term_id'],'payment_term_days':auction.config['payment_term_days'],'landed_cost':bid.breakdown['gross_total'],
+        'supplier_snapshot':{'code':supplier.code,'name':supplier.name,'legal_name':supplier.legal_name,'gstin':supplier.gstin,'address':supplier.address},
+        'ship_to':warehouse.address,'warehouse_name':warehouse.name,'company_snapshot':{'name':company.legal_name or user.company.name,'gstin':company.gstin,'address':company.address,'email':company.email,'phone':company.phone}}
+    for lot in bid.breakdown['lots']:
+        for value in lot['lines']:
+            frozen_source=source_map[uuid.UUID(value['id'])]
+            product=p.product(db,frozen_source.product_id,user)
+            if str(product.uom_id)!=value.get('base_uom_id',str(frozen_source.base_uom_id)):fail(409,'auction_uom_changed','Product base UOM changed after bidding.')
+            row=p.line(db,user,item,product,p.own(db,master.Uom,frozen_source.uom_id,user),D(value['quantity']),D(value['factor']),source=frozen_source,
+                unit_price=D(value['unit_price']),tax=D(value['tax_rate']))
+            if (row.net_amount,row.tax_amount)!=(D(value['net_amount']),D(value['tax_amount'])):fail(409,'auction_rounding_changed','Current money rounding differs from the accepted bid evidence.')
+            pr_line=frozen_source.source_line_id
+            row.data={**row.data,'auction_id':str(auction.id),'auction_award_id':str(award.id),'bid_id':str(bid.id),'lot':lot['lot'],'auction_pr_line_id':str(pr_line)}
+    net=sum((line.net_amount for line in p.rows(db,item)),D(0));tax=sum((line.tax_amount for line in p.rows(db,item)),D(0))
+    if net+D(item.data['freight'])+D(item.data['other_charges'])+tax+p.money(db,user,(D(item.data['freight'])+D(item.data['other_charges']))*D(item.data['charges_tax_rate'])/100)!=item.total_amount:
+        fail(409,'auction_po_reconciliation','The standard PO does not reconcile to the approved accepted bid.')
+    rfq.status='awarded';rfq.version+=1
+    req=p.doc(db,auction.requisition_id,user,'requisition');req.status='awarded';req.version+=1
+    p.event(db,user,standard_award,'award.approved',data={'auction_award_id':str(award.id),'bid_id':str(bid.id)})
+    p.finish(db,item,user,'po.created',data)
+    return item
+
+
 def purchase_order(db,data,user):
     award = p.doc(db,data.award_id,user,'award')
+    if award.data.get('auction_award_id'):
+        existing=p.children(db,award,'po',active=False)
+        if existing:return p.output(db,existing[0],user)
+        fail(409,'auction_po_controlled','Create the PO through the independently approved auction award.')
     if award.status != 'approved':fail(409,'award_not_approved','Approve the award before creating a Purchase Order.')
     if p.children(db,award,'po'):fail(409,'purchase_order_exists','This award already has a Purchase Order.')
     quote = p.doc(db,uuid.UUID(award.data['quotation_id']),user,'quotation')
@@ -26,6 +78,7 @@ def purchase_order(db,data,user):
     return p.finish(db,item,user,'po.created',data)
 
 
+@approval_bridge('procurement')
 def review(db,item,data,user):
     check_version(item,data.version);p.note(data);p.independent(item,user)
     if item.status != 'pending_approval' or item.kind not in ('requisition','award','po','invoice','payment'):fail(409,'procurement_review_state','Review a document pending approval.')
@@ -205,12 +258,17 @@ def payment(db,data,user):
 
 
 def cancel(db,item,data,user):
+    if item.kind in ('requisition','rfq'):
+        from app.auctions.service import active_for
+        if active_for(db,item.id if item.kind == 'requisition' else item.parent_id):
+            fail(409,'auction_source_claimed','Cancel the linked auction before cancelling its source document.')
     check_version(item,data.version);p.note(data)
     if item.kind not in ('requisition','rfq','award','po','invoice','asn') or item.status in ('cancelled','paid','part_paid','received') and item.kind != 'invoice':fail(409,'procurement_cancellation_state','This document cannot be cancelled here.')
     from app.sales.common import permitted
     if item.kind in ('requisition','rfq','award','po') and item.status != 'draft' and not permitted(user,'srm.approve'):
         fail(403,'procurement_cancellation_permission','A procurement approver must withdraw an approved or distributed commitment.')
     if item.kind == 'award':
+        if item.data.get('auction_award_id'):fail(409,'auction_award_controlled','Auction awards retain their approved allocation; use the controlled auction workflow.')
         if p.children(db,item,'po'):fail(409,'award_po_exists','Cancel the unfulfilled PO before withdrawing its award.')
         quote = p.doc(db,uuid.UUID(item.data['quotation_id']),user,'quotation');quote.status = 'submitted';quote.version += 1
     if item.kind == 'invoice':

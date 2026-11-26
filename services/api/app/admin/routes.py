@@ -125,6 +125,7 @@ def users(q: str = Query(default='', max_length=100), page: int = Query(default=
 def save_user(db, data, actor, request, user_id=None):
     lock_company(db, actor)  # Serializes owner membership and last-owner checks.
     item = company_record(db, User, user_id, actor.company_id, lock=True) if user_id else None
+    if str(data.email).endswith('@system.invalid') or (item and item.email.endswith('@system.invalid')):fail(409,'service_identity_protected','Internal worker identities cannot be provisioned or changed from user administration.')
     if item:
         check_version(item, data.version)
     elif not data.password:
@@ -144,7 +145,7 @@ def save_user(db, data, actor, request, user_id=None):
     if "commerce.accounts.manage" in actor_grants and any(r.company_id is None and r.code == "customer" for r in roles):
         actor_grants = actor_grants | {"commerce.customer"}
     if 'srm.accounts.manage' in actor_grants and any(r.company_id is None and r.code == 'supplier' for r in roles):
-        actor_grants = actor_grants | {'srm.portal'}
+        actor_grants = actor_grants | {'srm.portal','auctions.bid'}
     if not grants <= actor_grants:
         fail(403, 'permission_escalation', 'You cannot assign a role with permissions you do not hold.')
     if item and item.id == actor.id and (not data.is_active or set(data.role_ids) != {r.id for r in item.roles}):
@@ -161,6 +162,8 @@ def save_user(db, data, actor, request, user_id=None):
         item.version += 1
     item.email, item.full_name, item.is_active, item.roles = str(data.email).lower(), data.full_name, data.is_active, roles
     if data.password:
+        from app.core.security import validate_password
+        validate_password(data.password)
         item.password_hash = password_hasher.hash(data.password)
     db.flush()
     if user_id and (data.password or not data.is_active):
@@ -311,7 +314,8 @@ def audit_history(q: str = Query(default='', max_length=100), entity_type: str =
         query = query.where(AuditEvent.entity_type == entity_type)
     if entity_id:
         query = query.where(AuditEvent.entity_id == entity_id)
-    return {'items': [dump(e, ('id', 'actor_id', 'action', 'entity_type', 'entity_id', 'before_data', 'after_data', 'request_id', 'created_at'))
-                     for e in db.scalars(query.order_by(AuditEvent.created_at.desc(), AuditEvent.id).offset((page - 1) * 25).limit(25))],
+    from .audit_display import present
+    events=list(db.scalars(query.order_by(AuditEvent.created_at.desc(), AuditEvent.id).offset((page-1)*25).limit(25)))
+    return {'items': jsonable_encoder(present(db,events,actor.company_id)),
             'total': db.scalar(select(func.count()).select_from(query.subquery())), 'page': page, 'page_size': 25}
 

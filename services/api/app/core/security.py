@@ -18,6 +18,13 @@ def fail(status: int, code: str, message: str):
     raise HTTPException(status_code=status, detail={'code': code, 'message': message})
 
 
+def validate_password(value: str):
+    minimum = get_settings().password_min_length
+    common = {'password','password123','password123456789','123456789012345','qwerty1234567890','letmein123456789'}
+    if len(value) < minimum or len(value) > 128 or value.casefold() in common or len(set(value)) < 5:
+        fail(422,'password_policy',f'Use a passphrase of {minimum}–128 characters. Avoid common passwords and repeated characters.')
+
+
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 

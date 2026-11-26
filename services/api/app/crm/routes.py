@@ -318,7 +318,7 @@ def remove_allocation(ident: uuid.UUID, request: Request, version: int = Query(g
     item = svc.get(db, m.TerritoryAllocation, ident, user); check_version(item, version)
     audit(db, user, request.state.request_id, 'crm.allocation.removed', 'allocations', ident,
           before=svc.output(db, BY_KEY['allocations'], item, user))
-    db.delete(item); db.commit()
+    item.is_active = False; item.version += 1; db.commit()
     return {'removed': True}
 
 

@@ -11,7 +11,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "generate:api": "openapi-typescript packages/api-client/openapi.json -o packages/api-client/src/schema.d.ts",
     "test:shared": "tsx --test packages/shared/tests/*.test.ts packages/api-client/tests/*.test.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:components": "tsx --tsconfig apps/web/tsconfig.json --test apps/web/tests/components/*.test.tsx"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

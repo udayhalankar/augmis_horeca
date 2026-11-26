@@ -16,11 +16,17 @@ class Settings(BaseSettings):
     jwt_audience: str = 'nexahoreca-clients'
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=14, ge=1, le=90)
+    session_idle_minutes: int = Field(default=30, ge=5, le=1440)
+    security_rate_limit: int = Field(default=120, ge=10, le=10000)
+    password_min_length: int = Field(default=15, ge=12, le=64)
     cors_origins: list[str] = ['http://localhost:4000', 'http://127.0.0.1:4000']
     bootstrap_admin_email: str = 'owner@nexahoreca.com'
     bootstrap_admin_password: str = ''
     bootstrap_company_name: str = 'NexaHORECA'
     data_encryption_key: str = ''
+    backup_encryption_key: str = ''
+    backup_scheduler_enabled: bool = True
+    business_events_scheduler_enabled: bool = True
     upload_dir: Path = ROOT / 'var' / 'uploads'
     repeat_scheduler_enabled: bool = True
     repeat_scheduler_interval_seconds: int = Field(default=300, ge=30, le=3600)
@@ -36,6 +42,10 @@ class Settings(BaseSettings):
     mail_timeout_seconds: int = Field(default=20,ge=1,le=60)
     frontend_base_url: str = 'http://127.0.0.1:4000'
     service_scheduler_enabled: bool = True
+    approval_scheduler_enabled: bool = True
+    work_scheduler_enabled: bool = True
+    auction_scheduler_enabled: bool = True
+    work_scheduler_interval_seconds: int = Field(default=60, ge=30, le=3600)
 
     @model_validator(mode='after')
     def validate_database(self):

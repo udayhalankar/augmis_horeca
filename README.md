@@ -309,3 +309,31 @@ The storefront and mobile shop include **Complaints & returns**. Resend SMTP use
 the private local mail configuration; customer tracking links are emailed through
 a durable outbox. Sample recipients on reserved example domains are suppressed.
 See the Step 12 guide for the workflow, accounting boundaries and device checks.
+
+Step 13: [Central Approval Engine usage and configuration](docs/STEP-13-CENTRAL-APPROVALS.md).
+
+Step 14: [Notifications, Tasks & Exceptions](docs/STEP-14-TASKS-AND-EXCEPTIONS.md).
+
+Step 15: [Document Management](docs/STEP-15-DOCUMENT-MANAGEMENT.md).
+
+Step 16: [Owner / Executive Control Tower](docs/STEP-16-EXECUTIVE-CONTROL-TOWER.md). Open `/control-tower` for live transaction KPIs and evidence drill-downs.
+
+Step 17: [Reporting & Analytics](docs/STEP-17-REPORTING-AND-ANALYTICS.md). Open `/reports` for shared business reports, filters and CSV/Excel exports.
+
+Step 18: [Audit, Security & Business Controls](docs/STEP-18-AUDIT-SECURITY-AND-BUSINESS-CONTROLS.md). Open **Security** in the account header or `/admin/security` for password/session controls; `/admin/audit` for company audit history. The guide includes encrypted database/upload backups and isolated restore checks.
+
+Step 19: [Cross-Module Business Events](docs/STEP-19-BUSINESS-EVENTS.md). Open **Business events** or `/events` to monitor automatic business handoffs, resolve prerequisites, review history and retry failures.
+
+Step 21: [Testing & UAT guide](docs/STEP-21-TESTING-AND-UAT.md), including five integrated business chains, test commands and physical-device acceptance. [UAT execution and sign-off](docs/UAT-SIGN-OFF.md) records automated evidence separately from pending business-user approvals.
+
+Step 24: [Reverse Auction Foundation & Configuration](docs/STEP-24-REVERSE-AUCTION-FOUNDATION.md). Open **Supply Chain → SRM & Sourcing → Reverse auctions** or `/auctions`. Deployment and go-live remain on hold.
+
+Step 25: [Supplier Qualification & Invitations](docs/STEP-25-AUCTION-SUPPLIER-QUALIFICATION.md). Open an auction for its participant table and invitation modal. Suppliers use **My auction invitations** at `/supplier/auctions`. Step 26 adds live bid submission.
+
+Step 26: [Live Bidding & Auction Controls](docs/STEP-26-REVERSE-AUCTION-LIVE-BIDDING.md). Published eligible auctions open by server time; suppliers bid from their invitation and buyers use the live console. Older publications need a revised approval for the explicit live rules. Step 27 adds evaluation and award integration.
+
+Step 27: [Evaluation, Independent Award & Standard PO](docs/STEP-27-AUCTION-EVALUATION-AWARD-PO.md). Closed full-basket auctions compare accepted item-price evidence and use the common award approval inbox. Final approval creates one standard draft PO without re-entry; normal PO approval and downstream procurement continue. Older publications need revised pre-bid evaluation rules and fresh bids. Step 28 analytics/UAT remains separate.
+
+Step 28: [Auction Dashboards, Testing & UAT](docs/STEP-28-AUCTION-DASHBOARDS-TESTING-UAT.md). Open **Reverse auctions → Dashboard & reports** for participation, approval queues, recorded-baseline negotiated savings and CSV/Excel reports. The native supplier portal includes auction participation and online bidding. [Auction UAT execution and sign-off](docs/AUCTION-UAT-SIGN-OFF.md) records technical evidence separately from the user’s pending Android/laptop business acceptance. Deployment/go-live remain on hold.
+
+[Organisation units, positions & user assignments](docs/ORGANISATION-POSITIONS.md): open **Users & Roles → Organisation** or `/admin/organisation` to create units/sub-units, positions and dated assignments with retained history. Position types and occupants do not grant security roles or permissions.

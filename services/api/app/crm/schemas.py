@@ -35,6 +35,7 @@ class ProspectInput(RecordInput):
         return self
 
 class AllocationInput(RecordInput):
+    is_active: bool = True
     territory_id: UUID = ref('territories', default=...)
     notes: Notes = ''
 

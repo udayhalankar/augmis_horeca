@@ -71,7 +71,7 @@ def test_backend_denies_module_and_admin_access(client, accounts):
     assert client.get('/api/v1/platform/modules/finance', headers=header(pair)).status_code == 403
     assert client.get('/api/v1/platform/modules/crm', headers=header(pair)).status_code == 200
     overview = client.get('/api/v1/platform/overview', headers=header(pair)).json()
-    assert {module['id'] for module in overview['modules']} == {'crm', 'sales', 'masters'}
+    assert {module['id'] for module in overview['modules']} == {'crm', 'sales', 'masters', 'approvals', 'work', 'documents', 'reports'}
 
 
 def test_company_user_lists_are_isolated(client, accounts):
