@@ -774,6 +774,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/masters/product-families": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing Product-Families */
+        get: operations["listing_product_families"];
+        put?: never;
+        /** Create Product-Families */
+        post: operations["create_product_families"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/product-families/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail Product-Families */
+        get: operations["detail_product_families"];
+        /** Update Product-Families */
+        put: operations["update_product_families"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/replenishment-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing Replenishment-Policies */
+        get: operations["listing_replenishment_policies"];
+        put?: never;
+        /** Create Replenishment-Policies */
+        post: operations["create_replenishment_policies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/replenishment-policies/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail Replenishment-Policies */
+        get: operations["detail_replenishment_policies"];
+        /** Update Replenishment-Policies */
+        put: operations["update_replenishment_policies"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/service-coverage-policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing Service-Coverage-Policies */
+        get: operations["listing_service_coverage_policies"];
+        put?: never;
+        /** Create Service-Coverage-Policies */
+        post: operations["create_service_coverage_policies"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masters/service-coverage-policies/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail Service-Coverage-Policies */
+        get: operations["detail_service_coverage_policies"];
+        /** Update Service-Coverage-Policies */
+        put: operations["update_service_coverage_policies"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/masters/customers": {
         parameters: {
             query?: never;
@@ -2077,6 +2185,41 @@ export interface paths {
         put?: never;
         /** Ecommerce Basket */
         post: operations["ecommerce_basket_api_v1_commerce_pricing_basket_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/discovery/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Policy */
+        get: operations["policy_api_v1_crm_discovery_policy_get"];
+        /** Save */
+        put: operations["save_api_v1_crm_discovery_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crm/discovery/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Search */
+        post: operations["search_api_v1_crm_discovery_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3711,6 +3854,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commerce/admin/waiting-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Waiting Orders */
+        get: operations["waiting_orders_api_v1_commerce_admin_waiting_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commerce/admin/allocate-waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Allocate Waiting */
+        post: operations["allocate_waiting_api_v1_commerce_admin_allocate_waiting_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/orders/{ident}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Customer Order */
+        post: operations["cancel_customer_order_api_v1_portal_orders__ident__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commerce/admin/orders/{ident}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Schedule Customer Order */
+        post: operations["schedule_customer_order_api_v1_commerce_admin_orders__ident__schedule_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/wms/catalog": {
         parameters: {
             query?: never;
@@ -4153,6 +4364,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/srm/agreements/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_api_v1_srm_agreements_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listing */
+        get: operations["listing_api_v1_srm_agreements_get"];
+        put?: never;
+        /** Save */
+        post: operations["save_api_v1_srm_agreements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/agreements/call-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Purchase */
+        post: operations["purchase_api_v1_srm_agreements_call_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/agreements/{ident}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdraw_api_v1_srm_agreements__ident__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/srm/catalog": {
         parameters: {
             query?: never;
@@ -4308,6 +4588,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/srm/adhoc-requirements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Srm Create Adhoc Requirements */
+        post: operations["srm_create_adhoc_requirements_api_v1_srm_adhoc_requirements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/map-requirement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Srm Create Map Requirement */
+        post: operations["srm_create_map_requirement_api_v1_srm_map_requirement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/srm/requisitions": {
         parameters: {
             query?: never;
@@ -4438,6 +4752,23 @@ export interface paths {
         put?: never;
         /** Srm Create Payments */
         post: operations["srm_create_payments_api_v1_srm_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/documents/{ident}/accept-nonstock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Srm Action Accept Nonstock */
+        post: operations["srm_action_accept_nonstock_api_v1_srm_documents__ident__accept_nonstock_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4761,6 +5092,57 @@ export interface paths {
         put?: never;
         /** Supplier Track */
         post: operations["supplier_track_api_v1_supplier_documents__ident__track_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/requirement-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requirement Matches */
+        get: operations["requirement_matches_api_v1_srm_requirement_matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/replenishment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Replenishment Evaluations */
+        get: operations["replenishment_evaluations_api_v1_srm_replenishment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/srm/replenishment/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evaluate Replenishment */
+        post: operations["evaluate_replenishment_api_v1_srm_replenishment_evaluate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6751,6 +7133,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/approvals/processes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Processes */
+        get: operations["processes_api_v1_approvals_processes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/work/catalog": {
         parameters: {
             query?: never;
@@ -7824,6 +8223,364 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/operations/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_api_v1_operations_catalog_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/dashboard/{view}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dashboard */
+        get: operations["dashboard_api_v1_operations_dashboard__view__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/dashboard/{view}/evidence/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Evidence */
+        get: operations["evidence_api_v1_operations_dashboard__view__evidence__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/progress/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders */
+        get: operations["orders_api_v1_operations_progress__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/progress/{kind}/{ident}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_v1_operations_progress__kind___ident__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Workload */
+        get: operations["workload_api_v1_operations_daily_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Locations */
+        get: operations["locations_api_v1_operations_storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/storage/{ident}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Location */
+        get: operations["location_api_v1_operations_storage__ident__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/capacity-reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reserve Capacity */
+        post: operations["reserve_capacity_api_v1_operations_capacity_reservations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/capacity-reservations/{ident}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Release Capacity */
+        post: operations["release_capacity_api_v1_operations_capacity_reservations__ident__release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Policy */
+        get: operations["get_policy_api_v1_operations_policy_get"];
+        /** Save Policy */
+        put: operations["save_policy_api_v1_operations_policy_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/dashboard/{view}/evidence/{key}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Evidence */
+        get: operations["export_evidence_api_v1_operations_dashboard__view__evidence__key__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/lookups/inbound-transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbound Transfers */
+        get: operations["inbound_transfers_api_v1_operations_lookups_inbound_transfers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operations/lookups/{resource}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Filter Lookup */
+        get: operations["filter_lookup_api_v1_operations_lookups__resource__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Config */
+        get: operations["config_api_v1_locations_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_v1_locations_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm */
+        post: operations["confirm_api_v1_locations_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/selections/{ident}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_v1_locations_selections__ident__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Target Location */
+        get: operations["target_location_api_v1_locations_target_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/evidence-exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Evidence Exception */
+        post: operations["evidence_exception_api_v1_locations_evidence_exceptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locations/map-assets/{filename}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Map Asset */
+        get: operations["map_asset_api_v1_locations_map_assets__filename__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7985,8 +8742,77 @@ export interface components {
             /** Reference */
             reference: string;
         };
+        /** AdHocRequirement */
+        AdHocRequirement: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Description */
+            description: string;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "stock_goods" | "non_stock_goods" | "service";
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Uom Id
+             * Format: uuid
+             */
+            uom_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Estimated Unit Cost */
+            estimated_unit_cost: number | string;
+            /** Gst Rate */
+            gst_rate: number | string;
+            /** Hsn Sac */
+            hsn_sac: string;
+            /** Purpose */
+            purpose: string;
+            /** Department */
+            department: string;
+            /** Budget Reference */
+            budget_reference: string;
+            /**
+             * Service Scope
+             * @default
+             */
+            service_scope: string;
+            /**
+             * Needed On
+             * Format: date
+             */
+            needed_on: string;
+            /**
+             * Duplicate Override Reason
+             * @default
+             */
+            duplicate_override_reason: string;
+        };
         /** Address */
         Address: {
+            /**
+             * Location Id
+             * @description Confirmed planning pin; manual fallback remains unverified.
+             */
+            location_id?: string | null;
             /**
              * Line1
              * @default
@@ -8015,6 +8841,39 @@ export interface components {
             /**
              * Country
              * @default India
+             */
+            country: string;
+        };
+        /** AddressParts */
+        AddressParts: {
+            /**
+             * Line1
+             * @default
+             */
+            line1: string;
+            /**
+             * Line2
+             * @default
+             */
+            line2: string;
+            /**
+             * City
+             * @default
+             */
+            city: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+            /**
+             * Postal Code
+             * @default
+             */
+            postal_code: string;
+            /**
+             * Country
+             * @default
              */
             country: string;
         };
@@ -8051,6 +8910,63 @@ export interface components {
             /** Quantity Change */
             quantity_change: number | string;
         };
+        /** AgreementInput */
+        AgreementInput: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Name */
+            name: string;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Payment Term Id
+             * Format: uuid
+             */
+            payment_term_id: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Maximum Quantity
+             * @description Maximum base UOM quantity across all non-cancelled POs.
+             */
+            maximum_quantity: number | string;
+            /**
+             * Unit Price
+             * @description Price per base UOM; fixed on independent source approval.
+             */
+            unit_price: number | string;
+            /** Tax Rate */
+            tax_rate: number | string;
+        };
         /** Allocate */
         Allocate: {
             /**
@@ -8069,6 +8985,19 @@ export interface components {
             lines: components["schemas"]["AllocationLine"][];
             /** Reference */
             reference: string;
+        };
+        /** AllocateWaiting */
+        AllocateWaiting: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
         };
         /** AllocationInput */
         AllocationInput: {
@@ -8158,6 +9087,21 @@ export interface components {
              * @enum {string}
              */
             decision: "approve" | "reject";
+        };
+        /** Area */
+        Area: {
+            /**
+             * Territory Id
+             * Format: uuid
+             */
+            territory_id: string;
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /** Radius Metres */
+            radius_metres: number;
         };
         /** AssignBank */
         AssignBank: {
@@ -8385,7 +9329,7 @@ export interface components {
             other_charges: number | string;
         };
         /** BinInput */
-        BinInput: {
+        "BinInput-Input": {
             /**
              * Code
              * @description Leave blank to allocate a code.
@@ -8409,6 +9353,49 @@ export interface components {
              * @description Required when updating; stale edits return 409.
              */
             version?: number | null;
+            storage?: components["schemas"]["StorageConfiguration-Input"];
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /** Zone Id */
+            zone_id?: string | null;
+            /** Rack Id */
+            rack_id?: string | null;
+            /**
+             * Area Type
+             * @default storage
+             * @enum {string}
+             */
+            area_type: "storage" | "receiving" | "dispatch" | "returns" | "hold" | "damage";
+        };
+        /** BinInput */
+        "BinInput-Output": {
+            /**
+             * Code
+             * @description Leave blank to allocate a code.
+             * @default
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Version
+             * @description Required when updating; stale edits return 409.
+             */
+            version?: number | null;
+            storage?: components["schemas"]["StorageConfiguration-Output"];
             /**
              * Warehouse Id
              * Format: uuid
@@ -8539,6 +9526,31 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** CallOff */
+        CallOff: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /**
+             * Requisition Id
+             * Format: uuid
+             */
+            requisition_id: string;
+            /** Requisition Version */
+            requisition_version: number;
         };
         /** CancelCommand */
         CancelCommand: {
@@ -8736,6 +9748,11 @@ export interface components {
              * @default
              */
             note: string;
+            /**
+             * Accept Backorder
+             * @default false
+             */
+            accept_backorder: boolean;
             /** Quote Token */
             quote_token: string;
             /**
@@ -8830,6 +9847,20 @@ export interface components {
              * @default true
              */
             public: boolean;
+        };
+        /** CommercePolicy */
+        CommercePolicy: {
+            /**
+             * Out Of Stock
+             * @default inherit
+             * @enum {string}
+             */
+            out_of_stock: "inherit" | "hide" | "show_unavailable" | "allow_backorder";
+            /**
+             * Backorder Lead Days
+             * @description Estimate only; does not guarantee inbound or dispatch.
+             */
+            backorder_lead_days?: number | null;
         };
         /** Commit */
         Commit: {
@@ -8965,6 +9996,35 @@ export interface components {
             /** Lots */
             lots: components["schemas"]["Lot"][];
         };
+        /** ConfirmLocation */
+        ConfirmLocation: {
+            address_parts?: components["schemas"]["AddressParts"];
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Address */
+            address: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "map_pin" | "address_search" | "device_fix" | "manual_address";
+            /** Accuracy M */
+            accuracy_m?: number | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Provider Reference
+             * @default
+             */
+            provider_reference: string;
+        };
         /** Contact */
         Contact: {
             /** Id */
@@ -9027,10 +10087,12 @@ export interface components {
             note: string;
             /** Version */
             version: number;
+            /** Location Id */
+            location_id?: string | null;
             /** Latitude */
-            latitude: number;
+            latitude?: number | null;
             /** Longitude */
-            longitude: number;
+            longitude?: number | null;
             /**
              * Radius M
              * @default 200
@@ -9160,6 +10222,8 @@ export interface components {
              * @default
              */
             note: string;
+            /** Location Id */
+            location_id?: string | null;
             /**
              * Order Id
              * Format: uuid
@@ -9560,7 +10624,12 @@ export interface components {
              * Format: uuid
              */
             command_id: string;
-            position: components["schemas"]["Position"];
+            position?: components["schemas"]["Position"] | null;
+            /**
+             * Exception Reason
+             * @default
+             */
+            exception_reason: string;
         };
         /** DebitNote */
         DebitNote: {
@@ -9958,6 +11027,23 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** EvidenceException */
+        EvidenceException: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /**
+             * Delivery Id
+             * Format: uuid
+             */
+            delivery_id: string;
+            /** Location Id */
+            location_id?: string | null;
+            /** Reason */
+            reason: string;
+        };
         /** Expected */
         Expected: {
             /**
@@ -10217,6 +11303,26 @@ export interface components {
             /** Quantity */
             quantity: number | string;
         };
+        /** FulfilmentSchedule */
+        FulfilmentSchedule: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Expected Dispatch Date
+             * @description An estimate, not a guaranteed delivery date. Blank clears the estimate.
+             */
+            expected_dispatch_date: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -10467,15 +11573,17 @@ export interface components {
             executive_id?: string | null;
             /** Version */
             version?: number | null;
+            /** Location Id */
+            location_id?: string | null;
             /**
              * Customer Id
              * Format: uuid
              */
             customer_id: string;
             /** Latitude */
-            latitude: number;
+            latitude?: number | null;
             /** Longitude */
-            longitude: number;
+            longitude?: number | null;
             /**
              * Notes
              * @default
@@ -10522,11 +11630,14 @@ export interface components {
              * Format: uuid
              */
             command_id: string;
+            /** Note */
+            note: string;
             /**
-             * Note
+             * Purpose Reference
+             * @description Project, emergency or other independent demand reference; required to distinguish overlapping catalogue exceptions.
              * @default
              */
-            note: string;
+            purpose_reference: string;
             /**
              * Product Id
              * Format: uuid
@@ -10544,6 +11655,26 @@ export interface components {
              * Format: date
              */
             needed_on: string;
+        };
+        /** MapRequirement */
+        MapRequirement: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Note */
+            note: string;
+            /**
+             * Requirement Id
+             * Format: uuid
+             */
+            requirement_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
         };
         /** MasterInput */
         MasterInput: {
@@ -10648,6 +11779,14 @@ export interface components {
             maximum_percentage: number | string;
             /** Territory Id */
             territory_id?: string | null;
+            /** Warehouse Id */
+            warehouse_id?: string | null;
+            /** Risk Levels */
+            risk_levels?: ("normal" | "high" | "critical")[];
+            /** Minimum Margin */
+            minimum_margin?: number | string | null;
+            /** Maximum Margin */
+            maximum_margin?: number | string | null;
             /** Steps */
             steps: components["schemas"]["Step"][];
         };
@@ -10752,6 +11891,30 @@ export interface components {
             /** Quantity */
             quantity: number | string;
         };
+        /** NonStockAcceptance */
+        NonStockAcceptance: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Note */
+            note: string;
+            /** Version */
+            version: number;
+            /**
+             * Po Line Id
+             * Format: uuid
+             */
+            po_line_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /**
+             * Accepted On
+             * Format: date
+             */
+            accepted_on: string;
+        };
         /** NoteLine */
         NoteLine: {
             /** Line Key */
@@ -10797,6 +11960,50 @@ export interface components {
             paid_on: string;
             /** Reference */
             reference: string;
+        };
+        /** OperatingWindow */
+        OperatingWindow: {
+            /**
+             * Timezone
+             * @description Blank uses company timezone.
+             * @default
+             */
+            timezone: string;
+            /**
+             * Shift Start
+             * @default 00:00
+             */
+            shift_start: string;
+            /**
+             * Shift End
+             * @description Equal start/end means 24 hours; an end before start crosses midnight.
+             * @default 00:00
+             */
+            shift_end: string;
+            /**
+             * Cutoff
+             * @default 00:00
+             */
+            cutoff: string;
+        };
+        /** OperationsPolicy */
+        OperationsPolicy: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Stale After Minutes
+             * @default 5
+             */
+            stale_after_minutes: number;
+            /** Stage Slas */
+            stage_slas?: components["schemas"]["StageSla"][];
+            /** Note */
+            note: string;
         };
         /** OpportunityInput */
         OpportunityInput: {
@@ -11145,6 +12352,17 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Page[ServiceCoverageInput] */
+        Page_ServiceCoverageInput_: {
+            /** Items */
+            items: components["schemas"]["Record_ServiceCoverageInput_"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** Page[SupplierInput] */
         Page_SupplierInput_: {
             /** Items */
@@ -11215,6 +12433,17 @@ export interface components {
         Page_WarehouseInput_: {
             /** Items */
             items: components["schemas"]["Record_WarehouseInput_"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[WarehouseReplenishmentInput] */
+        Page_WarehouseReplenishmentInput_: {
+            /** Items */
+            items: components["schemas"]["Record_WarehouseReplenishmentInput_"][];
             /** Total */
             total: number;
             /** Page */
@@ -11415,6 +12644,35 @@ export interface components {
             order_line_id: string;
             /** Quantity */
             quantity: number | string;
+        };
+        /** Policy */
+        Policy: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Version */
+            version?: number | null;
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Provider Terms Acknowledged
+             * @default false
+             */
+            provider_terms_acknowledged: boolean;
+            /**
+             * Maximum Radius Metres
+             * @default 1000
+             */
+            maximum_radius_metres: number;
+            /** Areas */
+            areas?: components["schemas"]["Area"][];
+            /** Reason */
+            reason: string;
         };
         /** PolicyInput */
         "PolicyInput-Output": {
@@ -12012,6 +13270,79 @@ export interface components {
              * @description Required when updating; stale edits return 409.
              */
             version?: number | null;
+            /**
+             * Auto Replenish
+             * @default false
+             */
+            auto_replenish: boolean;
+            /**
+             * Target Stock
+             * @description Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.
+             * @default 0
+             */
+            target_stock: number | string;
+            /**
+             * Purchase Pack
+             * @description Round purchases upward to this multiple of the purchase UOM.
+             * @default 1
+             */
+            purchase_pack: number | string;
+            /**
+             * Minimum Purchase
+             * @description Minimum order quantity in purchase UOM.
+             * @default 1
+             */
+            minimum_purchase: number | string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
+            /** Buyer Id */
+            buyer_id?: string | null;
+            /** Preferred Supplier Id */
+            preferred_supplier_id?: string | null;
+            /**
+             * Supplier Required
+             * @default false
+             */
+            supplier_required: boolean;
+            commerce_policy?: components["schemas"]["CommercePolicy"];
+            storage_profile?: components["schemas"]["StorageProfile-Input"];
+            /**
+             * Item Type
+             * @default stock_goods
+             * @enum {string}
+             */
+            item_type: "stock_goods" | "non_stock_goods" | "service";
+            /**
+             * In Catalogue
+             * @default true
+             */
+            in_catalogue: boolean;
+            /**
+             * Catalogue Status
+             * @default approved
+             * @enum {string}
+             */
+            catalogue_status: "draft" | "approved" | "blocked";
+            /**
+             * Procurement Eligible
+             * @default true
+             */
+            procurement_eligible: boolean;
+            /**
+             * Sales Eligible
+             * @default true
+             */
+            sales_eligible: boolean;
+            /** Family Id */
+            family_id?: string | null;
+            /**
+             * Variant Description
+             * @default
+             */
+            variant_description: string;
             /** Category Id */
             category_id?: string | null;
             /** Subcategory Id */
@@ -12113,6 +13444,79 @@ export interface components {
              * @description Required when updating; stale edits return 409.
              */
             version?: number | null;
+            /**
+             * Auto Replenish
+             * @default false
+             */
+            auto_replenish: boolean;
+            /**
+             * Target Stock
+             * @description Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.
+             * @default 0
+             */
+            target_stock: string;
+            /**
+             * Purchase Pack
+             * @description Round purchases upward to this multiple of the purchase UOM.
+             * @default 1
+             */
+            purchase_pack: string;
+            /**
+             * Minimum Purchase
+             * @description Minimum order quantity in purchase UOM.
+             * @default 1
+             */
+            minimum_purchase: string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
+            /** Buyer Id */
+            buyer_id?: string | null;
+            /** Preferred Supplier Id */
+            preferred_supplier_id?: string | null;
+            /**
+             * Supplier Required
+             * @default false
+             */
+            supplier_required: boolean;
+            commerce_policy?: components["schemas"]["CommercePolicy"];
+            storage_profile?: components["schemas"]["StorageProfile-Output"];
+            /**
+             * Item Type
+             * @default stock_goods
+             * @enum {string}
+             */
+            item_type: "stock_goods" | "non_stock_goods" | "service";
+            /**
+             * In Catalogue
+             * @default true
+             */
+            in_catalogue: boolean;
+            /**
+             * Catalogue Status
+             * @default approved
+             * @enum {string}
+             */
+            catalogue_status: "draft" | "approved" | "blocked";
+            /**
+             * Procurement Eligible
+             * @default true
+             */
+            procurement_eligible: boolean;
+            /**
+             * Sales Eligible
+             * @default true
+             */
+            sales_eligible: boolean;
+            /** Family Id */
+            family_id?: string | null;
+            /**
+             * Variant Description
+             * @default
+             */
+            variant_description: string;
             /** Category Id */
             category_id?: string | null;
             /** Subcategory Id */
@@ -12296,6 +13700,8 @@ export interface components {
             executive_id?: string | null;
             /** Version */
             version?: number | null;
+            /** Location Id */
+            location_id?: string | null;
             /** Name */
             name: string;
             /**
@@ -12802,7 +14208,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            values: components["schemas"]["BinInput"];
+            values: components["schemas"]["BinInput-Output"];
             /**
              * Created At
              * Format: date-time
@@ -12984,6 +14390,27 @@ export interface components {
             /** Bank Account Masked */
             bank_account_masked?: string | null;
         };
+        /** Record[ServiceCoverageInput] */
+        Record_ServiceCoverageInput_: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            values: components["schemas"]["ServiceCoverageInput-Output"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Bank Account Masked */
+            bank_account_masked?: string | null;
+        };
         /** Record[SupplierInput] */
         Record_SupplierInput_: {
             /**
@@ -13131,6 +14558,27 @@ export interface components {
             /** Bank Account Masked */
             bank_account_masked?: string | null;
         };
+        /** Record[WarehouseReplenishmentInput] */
+        Record_WarehouseReplenishmentInput_: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            values: components["schemas"]["WarehouseReplenishmentInput-Output"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Bank Account Masked */
+            bank_account_masked?: string | null;
+        };
         /** Record[ZoneInput] */
         Record_ZoneInput_: {
             /**
@@ -13188,6 +14636,18 @@ export interface components {
             posted_on: string;
             /** Reference */
             reference: string;
+        };
+        /** ReleaseCapacity */
+        ReleaseCapacity: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Version */
+            version: number;
+            /** Note */
+            note: string;
         };
         /** ReminderCommand */
         ReminderCommand: {
@@ -13332,6 +14792,40 @@ export interface components {
              * Format: uuid
              */
             warehouse_id: string;
+        };
+        /** ReserveCapacity */
+        ReserveCapacity: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /**
+             * Bin Id
+             * Format: uuid
+             */
+            bin_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /** Source Kind */
+            source_kind: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Note */
+            note: string;
         };
         /** Resolve */
         Resolve: {
@@ -13551,6 +15045,29 @@ export interface components {
              */
             basis: "net_delivered_same_basket_excluding_gst";
         };
+        /** Search */
+        Search: {
+            /**
+             * Location Id
+             * Format: uuid
+             */
+            location_id: string;
+            /**
+             * Territory Id
+             * Format: uuid
+             */
+            territory_id: string;
+            /**
+             * Radius Metres
+             * @default 500
+             */
+            radius_metres: number;
+            /**
+             * Category
+             * @default all
+             */
+            category: string;
+        };
         /** SequenceInput */
         SequenceInput: {
             /** Prefix */
@@ -13569,6 +15086,178 @@ export interface components {
             is_active: boolean;
             /** Version */
             version: number;
+        };
+        /** ServiceCoverageInput */
+        "ServiceCoverageInput-Input": {
+            /**
+             * Code
+             * @description Leave blank to allocate a code.
+             * @default
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Version
+             * @description Required when updating; stale edits return 409.
+             */
+            version?: number | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Quantity
+             * @description Service/contract units in the canonical base UOM; never physical stock.
+             * @default 1
+             */
+            quantity: number | string;
+            /**
+             * Trigger Basis
+             * @default expiry
+             * @enum {string}
+             */
+            trigger_basis: "expiry" | "entitlement" | "calendar";
+            /** Covered Until */
+            covered_until?: string | null;
+            /** First Due On */
+            first_due_on?: string | null;
+            /**
+             * Cycle Days
+             * @default 30
+             */
+            cycle_days: number;
+            /** Remaining Entitlement */
+            remaining_entitlement?: number | string | null;
+            /**
+             * Minimum Entitlement
+             * @default 0
+             */
+            minimum_entitlement: number | string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
+            /**
+             * Auto Renew
+             * @default false
+             */
+            auto_renew: boolean;
+            /** Buyer Id */
+            buyer_id?: string | null;
+            /** Preferred Supplier Id */
+            preferred_supplier_id?: string | null;
+            /** Contract Reference */
+            contract_reference: string;
+            /** Budget Reference */
+            budget_reference: string;
+            /** Purpose */
+            purpose: string;
+            /** Service Scope */
+            service_scope: string;
+        };
+        /** ServiceCoverageInput */
+        "ServiceCoverageInput-Output": {
+            /**
+             * Code
+             * @description Leave blank to allocate a code.
+             * @default
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Version
+             * @description Required when updating; stale edits return 409.
+             */
+            version?: number | null;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Quantity
+             * @description Service/contract units in the canonical base UOM; never physical stock.
+             * @default 1
+             */
+            quantity: string;
+            /**
+             * Trigger Basis
+             * @default expiry
+             * @enum {string}
+             */
+            trigger_basis: "expiry" | "entitlement" | "calendar";
+            /** Covered Until */
+            covered_until?: string | null;
+            /** First Due On */
+            first_due_on?: string | null;
+            /**
+             * Cycle Days
+             * @default 30
+             */
+            cycle_days: number;
+            /** Remaining Entitlement */
+            remaining_entitlement?: string | null;
+            /**
+             * Minimum Entitlement
+             * @default 0
+             */
+            minimum_entitlement: string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
+            /**
+             * Auto Renew
+             * @default false
+             */
+            auto_renew: boolean;
+            /** Buyer Id */
+            buyer_id?: string | null;
+            /** Preferred Supplier Id */
+            preferred_supplier_id?: string | null;
+            /** Contract Reference */
+            contract_reference: string;
+            /** Budget Reference */
+            budget_reference: string;
+            /** Purpose */
+            purpose: string;
+            /** Service Scope */
+            service_scope: string;
         };
         /** Sla */
         Sla: {
@@ -13691,6 +15380,15 @@ export interface components {
              */
             unit_price?: string | null;
         };
+        /** StageSla */
+        StageSla: {
+            /** Process */
+            process: string;
+            /** Stage */
+            stage: string;
+            /** Hours */
+            hours: number;
+        };
         /** Start */
         Start: {
             /** Receipt Key */
@@ -13762,6 +15460,180 @@ export interface components {
             /** Delivery Ids */
             delivery_ids: string[];
         };
+        /** StorageConfiguration */
+        "StorageConfiguration-Input": {
+            /**
+             * Layout Configured
+             * @description Enable explicitly measured 2D grid placement; otherwise the map is an automatic schematic.
+             * @default false
+             */
+            layout_configured: boolean;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * Width
+             * @default 1
+             */
+            width: number;
+            /**
+             * Height
+             * @default 1
+             */
+            height: number;
+            /**
+             * Capacity Basis
+             * @default unknown
+             * @enum {string}
+             */
+            capacity_basis: "unknown" | "weight_kg" | "volume_m3" | "carton_positions" | "pallet_positions";
+            /** Capacity */
+            capacity?: number | string | null;
+            /**
+             * Mixed Sku
+             * @default true
+             */
+            mixed_sku: boolean;
+            /**
+             * Segregation
+             * @default
+             */
+            segregation: string;
+            /**
+             * Blocked
+             * @default false
+             */
+            blocked: boolean;
+            /** Overflow Bin Id */
+            overflow_bin_id?: string | null;
+        };
+        /** StorageConfiguration */
+        "StorageConfiguration-Output": {
+            /**
+             * Layout Configured
+             * @description Enable explicitly measured 2D grid placement; otherwise the map is an automatic schematic.
+             * @default false
+             */
+            layout_configured: boolean;
+            /**
+             * X
+             * @default 0
+             */
+            x: number;
+            /**
+             * Y
+             * @default 0
+             */
+            y: number;
+            /**
+             * Width
+             * @default 1
+             */
+            width: number;
+            /**
+             * Height
+             * @default 1
+             */
+            height: number;
+            /**
+             * Capacity Basis
+             * @default unknown
+             * @enum {string}
+             */
+            capacity_basis: "unknown" | "weight_kg" | "volume_m3" | "carton_positions" | "pallet_positions";
+            /** Capacity */
+            capacity?: string | null;
+            /**
+             * Mixed Sku
+             * @default true
+             */
+            mixed_sku: boolean;
+            /**
+             * Segregation
+             * @default
+             */
+            segregation: string;
+            /**
+             * Blocked
+             * @default false
+             */
+            blocked: boolean;
+            /** Overflow Bin Id */
+            overflow_bin_id?: string | null;
+        };
+        /** StorageProfile */
+        "StorageProfile-Input": {
+            /**
+             * Weight Kg
+             * @description Weight per canonical base unit.
+             */
+            weight_kg?: number | string | null;
+            /**
+             * Volume M3
+             * @description Occupied volume per canonical base unit.
+             */
+            volume_m3?: number | string | null;
+            /** Carton Positions */
+            carton_positions?: number | string | null;
+            /** Pallet Positions */
+            pallet_positions?: number | string | null;
+            /**
+             * Segregation
+             * @default
+             */
+            segregation: string;
+        };
+        /** StorageProfile */
+        "StorageProfile-Output": {
+            /**
+             * Weight Kg
+             * @description Weight per canonical base unit.
+             */
+            weight_kg?: string | null;
+            /**
+             * Volume M3
+             * @description Occupied volume per canonical base unit.
+             */
+            volume_m3?: string | null;
+            /** Carton Positions */
+            carton_positions?: string | null;
+            /** Pallet Positions */
+            pallet_positions?: string | null;
+            /**
+             * Segregation
+             * @default
+             */
+            segregation: string;
+        };
+        /** StoreFulfilment */
+        StoreFulfilment: {
+            /**
+             * Out Of Stock
+             * @default show_unavailable
+             * @enum {string}
+             */
+            out_of_stock: "hide" | "show_unavailable" | "allow_backorder";
+            /** Warehouse Ids */
+            warehouse_ids?: string[];
+            /**
+             * Disclose Quantity
+             * @default false
+             */
+            disclose_quantity: boolean;
+            /**
+             * Fulfilment Policy
+             * @default wait_complete
+             * @constant
+             */
+            fulfilment_policy: "wait_complete";
+        };
         /** StoreInput */
         StoreInput: {
             /**
@@ -13769,6 +15641,7 @@ export interface components {
              * Format: uuid
              */
             command_id: string;
+            fulfilment?: components["schemas"]["StoreFulfilment"];
             /** Slug */
             slug: string;
             /** Title */
@@ -14573,7 +16446,14 @@ export interface components {
             customer_id?: string | null;
             /** Work Plan Id */
             work_plan_id?: string | null;
-            position: components["schemas"]["Position"];
+            /** Planned Location Id */
+            planned_location_id?: string | null;
+            position?: components["schemas"]["Position"] | null;
+            /**
+             * Exception Reason
+             * @default
+             */
+            exception_reason: string;
         };
         /** WarehouseInput */
         WarehouseInput: {
@@ -14600,6 +16480,13 @@ export interface components {
              * @description Required when updating; stale edits return 409.
              */
             version?: number | null;
+            operating_window?: components["schemas"]["OperatingWindow"];
+            /**
+             * Replenishment Enabled
+             * @description Apply explicitly enabled product replenishment defaults at this site. Item/warehouse overrides are configured separately.
+             * @default false
+             */
+            replenishment_enabled: boolean;
             address?: components["schemas"]["Address"];
             /**
              * Contact Name
@@ -14611,6 +16498,172 @@ export interface components {
              * @default
              */
             phone: string;
+        };
+        /** WarehouseReplenishmentInput */
+        "WarehouseReplenishmentInput-Input": {
+            /**
+             * Code
+             * @description Leave blank to allocate a code.
+             * @default
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Version
+             * @description Required when updating; stale edits return 409.
+             */
+            version?: number | null;
+            /**
+             * Auto Replenish
+             * @default false
+             */
+            auto_replenish: boolean;
+            /**
+             * Target Stock
+             * @description Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.
+             * @default 0
+             */
+            target_stock: number | string;
+            /**
+             * Purchase Pack
+             * @description Round purchases upward to this multiple of the purchase UOM.
+             * @default 1
+             */
+            purchase_pack: number | string;
+            /**
+             * Minimum Purchase
+             * @description Minimum order quantity in purchase UOM.
+             * @default 1
+             */
+            minimum_purchase: number | string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
+            /** Buyer Id */
+            buyer_id?: string | null;
+            /** Preferred Supplier Id */
+            preferred_supplier_id?: string | null;
+            /**
+             * Supplier Required
+             * @default false
+             */
+            supplier_required: boolean;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Reorder Level
+             * @default 0
+             */
+            reorder_level: number | string;
+            /**
+             * Safety Stock
+             * @default 0
+             */
+            safety_stock: number | string;
+        };
+        /** WarehouseReplenishmentInput */
+        "WarehouseReplenishmentInput-Output": {
+            /**
+             * Code
+             * @description Leave blank to allocate a code.
+             * @default
+             */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Version
+             * @description Required when updating; stale edits return 409.
+             */
+            version?: number | null;
+            /**
+             * Auto Replenish
+             * @default false
+             */
+            auto_replenish: boolean;
+            /**
+             * Target Stock
+             * @description Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.
+             * @default 0
+             */
+            target_stock: string;
+            /**
+             * Purchase Pack
+             * @description Round purchases upward to this multiple of the purchase UOM.
+             * @default 1
+             */
+            purchase_pack: string;
+            /**
+             * Minimum Purchase
+             * @description Minimum order quantity in purchase UOM.
+             * @default 1
+             */
+            minimum_purchase: string;
+            /**
+             * Lead Time Days
+             * @default 0
+             */
+            lead_time_days: number;
+            /** Buyer Id */
+            buyer_id?: string | null;
+            /** Preferred Supplier Id */
+            preferred_supplier_id?: string | null;
+            /**
+             * Supplier Required
+             * @default false
+             */
+            supplier_required: boolean;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Warehouse Id
+             * Format: uuid
+             */
+            warehouse_id: string;
+            /**
+             * Reorder Level
+             * @default 0
+             */
+            reorder_level: string;
+            /**
+             * Safety Stock
+             * @default 0
+             */
+            safety_stock: string;
         };
         /** WorkPlanInput */
         WorkPlanInput: {
@@ -16747,6 +18800,405 @@ export interface operations {
             };
         };
     };
+    listing_product_families: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                page_size?: number;
+                active?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_MasterInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_families: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MasterInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_MasterInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_product_families: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_MasterInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_families: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MasterInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_MasterInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_replenishment_policies: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                page_size?: number;
+                active?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_WarehouseReplenishmentInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_replenishment_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseReplenishmentInput-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_WarehouseReplenishmentInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_replenishment_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_WarehouseReplenishmentInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_replenishment_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarehouseReplenishmentInput-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_WarehouseReplenishmentInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listing_service_coverage_policies: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                page_size?: number;
+                active?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ServiceCoverageInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_service_coverage_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCoverageInput-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_ServiceCoverageInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_service_coverage_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_ServiceCoverageInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_service_coverage_policies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceCoverageInput-Input"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Record_ServiceCoverageInput_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listing_customers: {
         parameters: {
             query?: {
@@ -17455,7 +19907,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BinInput"];
+                "application/json": components["schemas"]["BinInput-Input"];
             };
         };
         responses: {
@@ -17521,7 +19973,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BinInput"];
+                "application/json": components["schemas"]["BinInput-Input"];
             };
         };
         responses: {
@@ -20764,6 +23216,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BasketResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    policy_api_v1_crm_discovery_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    save_api_v1_crm_discovery_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Policy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_crm_discovery_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Search"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
@@ -24746,6 +27284,140 @@ export interface operations {
             };
         };
     };
+    waiting_orders_api_v1_commerce_admin_waiting_orders_get: {
+        parameters: {
+            query: {
+                warehouse_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allocate_waiting_api_v1_commerce_admin_allocate_waiting_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocateWaiting"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_customer_order_api_v1_portal_orders__ident__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    schedule_customer_order_api_v1_commerce_admin_orders__ident__schedule_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FulfilmentSchedule"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     catalog_api_v1_wms_catalog_get: {
         parameters: {
             query?: never;
@@ -25603,6 +28275,159 @@ export interface operations {
             };
         };
     };
+    catalog_api_v1_srm_agreements_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    listing_api_v1_srm_agreements_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_api_v1_srm_agreements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purchase_api_v1_srm_agreements_call_off_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CallOff"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_srm_agreements__ident__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Version"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     catalog_api_v1_srm_catalog_get: {
         parameters: {
             query?: never;
@@ -25937,6 +28762,72 @@ export interface operations {
             };
         };
     };
+    srm_create_adhoc_requirements_api_v1_srm_adhoc_requirements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdHocRequirement"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    srm_create_map_requirement_api_v1_srm_map_requirement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MapRequirement"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     srm_create_requisitions_api_v1_srm_requisitions_post: {
         parameters: {
             query?: never;
@@ -26178,6 +29069,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Payment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    srm_action_accept_nonstock_api_v1_srm_documents__ident__accept_nonstock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NonStockAcceptance"];
             };
         };
         responses: {
@@ -26786,6 +29712,101 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Track"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    requirement_matches_api_v1_srm_requirement_matches_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replenishment_evaluations_api_v1_srm_replenishment_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evaluate_replenishment_api_v1_srm_replenishment_evaluate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__wms__schemas__Command"];
             };
         };
         responses: {
@@ -30900,6 +33921,38 @@ export interface operations {
             };
         };
     };
+    processes_api_v1_approvals_processes_get: {
+        parameters: {
+            query?: {
+                process?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     catalog_api_v1_work_catalog_get: {
         parameters: {
             query?: never;
@@ -32830,6 +35883,720 @@ export interface operations {
                 "application/json": components["schemas"]["RetryInput"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_api_v1_operations_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    dashboard_api_v1_operations_dashboard__view__get: {
+        parameters: {
+            query?: {
+                starts_on?: string | null;
+                ends_on?: string | null;
+                territory_id?: string | null;
+                executive_id?: string | null;
+                customer_id?: string | null;
+                supplier_id?: string | null;
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                role_id?: string | null;
+            };
+            header?: never;
+            path: {
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evidence_api_v1_operations_dashboard__view__evidence__key__get: {
+        parameters: {
+            query?: {
+                page?: number;
+                starts_on?: string | null;
+                ends_on?: string | null;
+                territory_id?: string | null;
+                executive_id?: string | null;
+                customer_id?: string | null;
+                supplier_id?: string | null;
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                role_id?: string | null;
+            };
+            header?: never;
+            path: {
+                view: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    orders_api_v1_operations_progress__kind__get: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                starts_on?: string | null;
+                ends_on?: string | null;
+                territory_id?: string | null;
+                executive_id?: string | null;
+                customer_id?: string | null;
+                supplier_id?: string | null;
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                role_id?: string | null;
+            };
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_api_v1_operations_progress__kind___ident__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    workload_api_v1_operations_daily_get: {
+        parameters: {
+            query?: {
+                day?: string | null;
+                warehouse_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    locations_api_v1_operations_storage_get: {
+        parameters: {
+            query?: {
+                warehouse_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    location_api_v1_operations_storage__ident__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reserve_capacity_api_v1_operations_capacity_reservations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReserveCapacity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    release_capacity_api_v1_operations_capacity_reservations__ident__release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseCapacity"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_policy_api_v1_operations_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    save_policy_api_v1_operations_policy_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OperationsPolicy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_evidence_api_v1_operations_dashboard__view__evidence__key__export_get: {
+        parameters: {
+            query?: {
+                starts_on?: string | null;
+                ends_on?: string | null;
+                territory_id?: string | null;
+                executive_id?: string | null;
+                customer_id?: string | null;
+                supplier_id?: string | null;
+                product_id?: string | null;
+                warehouse_id?: string | null;
+                role_id?: string | null;
+            };
+            header?: never;
+            path: {
+                view: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbound_transfers_api_v1_operations_lookups_inbound_transfers_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                include?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    filter_lookup_api_v1_operations_lookups__resource__get: {
+        parameters: {
+            query?: {
+                q?: string;
+                include?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path: {
+                resource: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    config_api_v1_locations_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    search_api_v1_locations_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_locations_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmLocation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_api_v1_locations_selections__ident__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ident: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    target_location_api_v1_locations_target_get: {
+        parameters: {
+            query?: {
+                prospect_id?: string | null;
+                customer_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evidence_exception_api_v1_locations_evidence_exceptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceException"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    map_asset_api_v1_locations_map_assets__filename__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filename: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

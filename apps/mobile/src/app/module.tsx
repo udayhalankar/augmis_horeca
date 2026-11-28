@@ -13,6 +13,7 @@ export default function Module() {
   useEffect(() => { if (user && id) void api.module(id).then(setModule).catch((error: Error) => setError(error.message)); }, [user, id]);
   if (!loading && !user) return <Redirect href="/login" />;
   if (id === 'commerce') return <Redirect href="/shop" />;
+  if (id === 'operations') return <Redirect href="/operations" />;
   if (id === 'reports') return <Redirect href="/reports" />;
   if (id === 'owner') return <Redirect href="/control-tower" />;
   if (id === 'finance') return <Redirect href="/finance" />;

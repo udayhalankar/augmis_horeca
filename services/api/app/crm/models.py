@@ -17,6 +17,7 @@ class CRMMixin:
 
 class Prospect(CRMMixin, Base):
     __tablename__ = 'crm_prospects'
+    location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('location_selections.id'))
     name: Mapped[str] = mapped_column(String(200))
     classification: Mapped[str] = mapped_column(String(30))
     contact_name: Mapped[str] = mapped_column(String(150), default='')
@@ -42,6 +43,7 @@ class TerritoryAllocation(CRMMixin, Base):
 
 class CustomerLocation(CRMMixin, Base):
     __tablename__ = 'crm_customer_locations'
+    location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('location_selections.id'))
     __table_args__ = (UniqueConstraint('company_id', 'customer_id'),)
     customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('customers.id'))
     latitude: Mapped[float]
@@ -73,15 +75,17 @@ class Attendance(CRMMixin, Base):
 
 class Visit(TargetMixin, CRMMixin, Base):
     __tablename__ = 'crm_visits'
+    planned_location_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('location_selections.id'))
+    verification_status: Mapped[str] = mapped_column(String(30),default='gps_verified',server_default='gps_verified')
     __table_args__ = (Index('uq_crm_open_visit', 'company_id', 'executive_id', unique=True, postgresql_where=text('ended_at IS NULL')),)
     attendance_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('crm_attendance.id'))
     work_plan_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('crm_work_plans.id'))
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     position: Mapped[dict] = mapped_column(JSONB)
-    reference_latitude: Mapped[float]
-    reference_longitude: Mapped[float]
-    distance_metres: Mapped[float]
+    reference_latitude: Mapped[float | None]
+    reference_longitude: Mapped[float | None]
+    distance_metres: Mapped[float | None]
     radius_metres: Mapped[int]
     notes: Mapped[str] = mapped_column(Text, default='')
     outcome: Mapped[str] = mapped_column(String(30), default='in_progress')

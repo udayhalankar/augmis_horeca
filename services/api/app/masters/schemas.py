@@ -27,6 +27,7 @@ class Input(BaseModel):
 
 
 class Address(Input):
+    location_id: UUID | None = Field(default=None, json_schema_extra={'location_picker': True}, description='Confirmed planning pin; manual fallback remains unverified.')
     line1: str = Field(default='', max_length=200)
     line2: str = Field(default='', max_length=200)
     city: str = Field(default='', max_length=100)
@@ -69,7 +70,48 @@ class PriceListInput(MasterInput):
     price_type: Literal['standard', 'wholesale', 'key_account', 'ecommerce'] = 'standard'
 
 
+class OperatingWindow(Input):
+    timezone: str = Field(default='',max_length=80,description='Blank uses company timezone.')
+    shift_start: str = Field(default='00:00',pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$')
+    shift_end: str = Field(default='00:00',pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$',description='Equal start/end means 24 hours; an end before start crosses midnight.')
+    cutoff: str = Field(default='00:00',pattern=r'^([01][0-9]|2[0-3]):[0-5][0-9]$')
+    @model_validator(mode='after')
+    def zone(self):
+        from zoneinfo import ZoneInfo,ZoneInfoNotFoundError
+        if self.timezone:
+            try:ZoneInfo(self.timezone)
+            except ZoneInfoNotFoundError:raise ValueError('Choose an IANA timezone such as Asia/Kolkata.')
+        return self
+
+StorageMeasure = Annotated[Decimal,Field(gt=0,le=999999999999,max_digits=24,decimal_places=9)]
+
+class StorageProfile(Input):
+    weight_kg: StorageMeasure | None = Field(default=None,description='Weight per canonical base unit.')
+    volume_m3: StorageMeasure | None = Field(default=None,description='Occupied volume per canonical base unit.')
+    carton_positions: StorageMeasure | None = None
+    pallet_positions: StorageMeasure | None = None
+    segregation: str = Field(default='',max_length=80)
+
+class StorageConfiguration(Input):
+    layout_configured: bool = Field(default=False,description='Enable explicitly measured 2D grid placement; otherwise the map is an automatic schematic.')
+    x: int = Field(default=0,ge=0,le=10000)
+    y: int = Field(default=0,ge=0,le=10000)
+    width: int = Field(default=1,ge=1,le=100)
+    height: int = Field(default=1,ge=1,le=100)
+    capacity_basis: Literal['unknown','weight_kg','volume_m3','carton_positions','pallet_positions'] = 'unknown'
+    capacity: Factor | None = None
+    mixed_sku: bool = True
+    segregation: str = Field(default='',max_length=80)
+    blocked: bool = False
+    overflow_bin_id: UUID | None = ref('bins')
+    @model_validator(mode='after')
+    def configured(self):
+        if self.capacity_basis!='unknown' and self.capacity is None:raise ValueError('Configure a positive capacity for the selected measure.')
+        return self
+
 class WarehouseInput(MasterInput):
+    operating_window: OperatingWindow = Field(default_factory=OperatingWindow)
+    replenishment_enabled: bool = Field(default=False,description="Apply explicitly enabled product replenishment defaults at this site. Item/warehouse overrides are configured separately.")
     address: Address = Field(default_factory=Address)
     contact_name: str = Field(default='', max_length=150)
     phone: str = Field(default='', max_length=40)
@@ -88,13 +130,17 @@ class RackInput(MasterInput):
 
 
 class BinInput(MasterInput):
+    storage: StorageConfiguration = Field(default_factory=StorageConfiguration)
     warehouse_id: UUID = ref('warehouses', default=...)
     zone_id: UUID | None = ref('zones')
     rack_id: UUID | None = ref('racks')
     area_type: Area = 'storage'
 
 
-class TransporterInput(WarehouseInput):
+class TransporterInput(MasterInput):
+    address: Address = Field(default_factory=Address)
+    contact_name: str = Field(default='',max_length=150)
+    phone: str = Field(default='',max_length=40)
     gstin: str = Field(default='', max_length=15, pattern=r'^([0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]Z[A-Z0-9])?$')
     email: EmailStr | Literal[''] = ''
 
@@ -115,7 +161,38 @@ class VehicleInput(MasterInput):
     transporter_id: UUID | None = ref('transporters')
 
 
-class ProductInput(MasterInput):
+class ReplenishmentInput(MasterInput):
+    auto_replenish: bool = False
+    target_stock: Quantity = Field(default=Decimal(0),description='Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.')
+    purchase_pack: Factor = Field(default=Decimal(1),description='Round purchases upward to this multiple of the purchase UOM.')
+    minimum_purchase: Factor = Field(default=Decimal(1),description='Minimum order quantity in purchase UOM.')
+    lead_time_days: int = Field(default=0,ge=0,le=3650)
+    buyer_id: UUID | None = ref('users')
+    preferred_supplier_id: UUID | None = ref('suppliers')
+    supplier_required: bool = False
+
+
+class WarehouseReplenishmentInput(ReplenishmentInput):
+    product_id: UUID = ref('products',default=...)
+    warehouse_id: UUID = ref('warehouses',default=...)
+    reorder_level: Quantity = Decimal(0)
+    safety_stock: Quantity = Decimal(0)
+
+
+class CommercePolicy(Input):
+    out_of_stock: Literal['inherit','hide','show_unavailable','allow_backorder'] = 'inherit'
+    backorder_lead_days: int | None = Field(default=None,ge=1,le=730,description='Estimate only; does not guarantee inbound or dispatch.')
+
+class ProductInput(ReplenishmentInput):
+    commerce_policy: CommercePolicy = Field(default_factory=CommercePolicy)
+    storage_profile: StorageProfile = Field(default_factory=StorageProfile)
+    item_type: Literal['stock_goods','non_stock_goods','service'] = 'stock_goods'
+    in_catalogue: bool = True
+    catalogue_status: Literal['draft','approved','blocked'] = 'approved'
+    procurement_eligible: bool = True
+    sales_eligible: bool = True
+    family_id: UUID | None = ref('product-families')
+    variant_description: str = Field(default='',max_length=500)
     category_id: UUID | None = ref('product-categories')
     subcategory_id: UUID | None = ref('product-categories')
     uom_id: UUID = ref('uoms', 'Base UOM', ...)
@@ -135,6 +212,10 @@ class ProductInput(MasterInput):
 
     @model_validator(mode='after')
     def conversions(self):
+        if self.publish_to_ecommerce and (not self.in_catalogue or self.catalogue_status!='approved' or not self.sales_eligible or self.item_type!='stock_goods'):
+            raise ValueError('Publish only approved, sellable stock catalogue items. Service selling requires a separate availability workflow.')
+        if self.auto_replenish and self.item_type!='stock_goods':
+            raise ValueError('Only stock goods use physical replenishment. Services use acceptance and contract coverage.')
         if self.purchase_uom_id == self.uom_id and self.conversion_factor != 1:
             raise ValueError('Purchase conversion must be 1 when purchase UOM equals base UOM.')
         if self.sales_uom_id == self.uom_id and self.sales_conversion_factor != 1:
@@ -227,3 +308,30 @@ class Page(BaseModel, Generic[T]):
     total: int
     page: int
     page_size: int
+
+
+class ServiceCoverageInput(MasterInput):
+    product_id: UUID = ref('products',default=...)
+    warehouse_id: UUID = ref('warehouses',default=...)
+    quantity: Factor = Field(default=Decimal(1),description='Service/contract units in the canonical base UOM; never physical stock.')
+    trigger_basis: Literal['expiry','entitlement','calendar'] = 'expiry'
+    covered_until: date | None = None
+    first_due_on: date | None = None
+    cycle_days: int = Field(default=30,ge=1,le=3650)
+    remaining_entitlement: Quantity | None = None
+    minimum_entitlement: Quantity = Decimal(0)
+    lead_time_days: int = Field(default=0,ge=0,le=3650)
+    auto_renew: bool = False
+    buyer_id: UUID | None = ref('users')
+    preferred_supplier_id: UUID | None = ref('suppliers')
+    contract_reference: str = Field(min_length=3,max_length=160)
+    budget_reference: str = Field(min_length=1,max_length=160)
+    purpose: str = Field(min_length=5,max_length=3000)
+    service_scope: str = Field(min_length=5,max_length=3000)
+
+    @model_validator(mode='after')
+    def required_trigger(self):
+        if self.auto_renew:
+            field={'expiry':'covered_until','calendar':'first_due_on','entitlement':'remaining_entitlement'}[self.trigger_basis]
+            if getattr(self,field) is None:raise ValueError('Configure '+field.replace('_',' ')+' for this service coverage trigger.')
+        return self

@@ -14,6 +14,7 @@ class RecordInput(Input):
     version: int | None = Field(default=None, ge=1)
 
 class ProspectInput(RecordInput):
+    location_id: UUID | None = Field(default=None,json_schema_extra={'location_picker':True})
     name: str = Field(min_length=1, max_length=200)
     classification: Literal['restaurant', 'cafe', 'hotel', 'caterer', 'other'] = 'restaurant'
     contact_name: str = Field(default='', max_length=150)
@@ -40,9 +41,10 @@ class AllocationInput(RecordInput):
     notes: Notes = ''
 
 class LocationInput(RecordInput):
+    location_id: UUID | None = Field(default=None,json_schema_extra={'location_picker':True})
     customer_id: UUID = ref('crm-customers', default=...)
-    latitude: Latitude
-    longitude: Longitude
+    latitude: Latitude | None = None
+    longitude: Longitude | None = None
     notes: Notes = ''
 
 class TargetInput(RecordInput):
@@ -120,18 +122,26 @@ class Command(Input):
     command_id: UUID
 
 class DayCommand(Command):
-    position: Position
+    position: Position | None = None
+    exception_reason: str = Field(default='',max_length=2000)
+    @model_validator(mode='after')
+    def evidence(self):
+        if self.position is None and len(self.exception_reason)<5:raise ValueError('GPS unavailable: provide a reason for manual review.')
+        return self
 
 class VisitStart(Command):
     prospect_id: UUID | None = None
     customer_id: UUID | None = None
     work_plan_id: UUID | None = None
-    position: Position
+    planned_location_id: UUID | None = Field(default=None,json_schema_extra={'location_picker':True})
+    position: Position | None = None
+    exception_reason: str = Field(default='',max_length=2000)
 
     @model_validator(mode='after')
     def target(self):
         if bool(self.prospect_id) == bool(self.customer_id):
             raise ValueError('Choose either a prospect or customer.')
+        if self.position is None and len(self.exception_reason)<5:raise ValueError('GPS unavailable: provide a reason for manual review.')
         return self
 
 class VisitFinish(Command):

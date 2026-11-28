@@ -9,6 +9,7 @@ from app.sales.models import Owned
 class Store(Base):
     __tablename__ = 'commerce_stores'
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('companies.id'), primary_key=True)
+    fulfilment: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
     slug: Mapped[str] = mapped_column(String(60), unique=True)
     title: Mapped[str] = mapped_column(String(200))
     introduction: Mapped[str] = mapped_column(Text, default='Foodservice supplies for your business.')

@@ -1,3 +1,4 @@
+import {NativeLocationPicker} from './location-picker';
 import { Text, TextInput, View } from "react-native";
 import type { Schema } from "@nexahoreca/api-client";
 import {NativeReferenceInput} from "./reference-input";
@@ -13,15 +14,16 @@ function resolved(schema: Schema, root: Schema): Schema {
   return schema;
 }
 export function initialCRMValues(schema: Schema, today: string) {
-  return Object.fromEntries(Object.entries(schema.properties || {}).filter(([key]) => key !== "version").map(([key, property]) => {
+  return Object.fromEntries(Object.entries(schema.properties || {}).filter(([key]) => key !== "version" && !(schema.properties?.location_id?.location_picker && ["latitude","longitude"].includes(key))).map(([key, property]) => {
     const field = resolved(property, schema);
     return [key, ["work_date", "expense_date", "starts_on", "ends_on"].includes(key) ? today : field.default !== undefined ? field.default : property.anyOf?.some((s) => s.type === "null") ? null : field.type === "integer" || field.type === "number" ? "0" : ""];
   }));
 }
 export function CRMFields({ schema, values, onChange, disabled }: { schema: Schema; values: Record<string, unknown>; onChange: (values: Record<string, unknown>) => void; disabled?: boolean }) {
-  return <View style={{ gap: 18 }}>{Object.entries(schema.properties || {}).filter(([key]) => key !== "version").map(([key, property]) => {
+  return <View style={{ gap: 18 }}>{Object.entries(schema.properties || {}).filter(([key]) => key !== "version" && !(schema.properties?.location_id?.location_picker && ["latitude","longitude"].includes(key))).map(([key, property]) => {
     const field = resolved(property, schema); const label = field.label || key.replace(/_id$/, "").replaceAll("_", " ");
     const set = (value: unknown) => onChange({ ...values, [key]: value });
+    if (field.location_picker) return <NativeLocationPicker key={key} label={label} value={values[key]} onChange={set} disabled={disabled} onSelected={selection=>onChange({...values,[key]:selection.id,...(schema.properties?.address?.type==='string'?{address:selection.address}:{})})}/>;
     if (field.reference) return <CRMChoice key={key} resource={field.reference === "sales-addresses" ? `sales-addresses?customer_id=${encodeURIComponent(String(values.customer_id || ""))}` : field.reference} label={label} value={values[key]} onChange={set} disabled={disabled || field.readOnly} />;
     if (field.type === "boolean") return <View key={key}><Text style={styles.label}>{label}</Text><Button title={values[key] ? "Enabled" : "Disabled"} secondary={!values[key]} disabled={disabled || field.readOnly} onPress={() => set(!values[key])} /></View>;
     if (field.enum) return <View key={key} style={{ gap: 6 }}><Text style={styles.label}>{label}</Text><View style={styles.row}>{field.enum.map((option) => <Button key={option} title={option.replaceAll("_", " ")} secondary={values[key] !== option} disabled={disabled || field.readOnly} onPress={() => set(option)} />)}</View></View>;

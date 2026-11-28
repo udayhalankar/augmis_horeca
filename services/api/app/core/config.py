@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     work_scheduler_enabled: bool = True
     auction_scheduler_enabled: bool = True
     work_scheduler_interval_seconds: int = Field(default=60, ge=30, le=3600)
+    maps_tile_url: str = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    maps_geocoder_url: str = 'https://nominatim.openstreetmap.org/search'
+    maps_user_agent: str = 'NexaHORECA/1.0 (interactive business address selection)'
+    maps_search_enabled: bool = True
+    maps_discovery_url: str = 'https://overpass-api.de/api/interpreter'
+    maps_discovery_enabled: bool = True
 
     @model_validator(mode='after')
     def validate_database(self):

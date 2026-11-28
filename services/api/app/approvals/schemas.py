@@ -23,12 +23,17 @@ class MatrixInput(Command):
     minimum_percentage: Decimal = Field(default=Decimal(0), ge=0, le=1000000, decimal_places=4)
     maximum_percentage: Decimal = Field(default=Decimal(1000000), ge=0, le=1000000, decimal_places=4)
     territory_id: UUID | None = None
+    warehouse_id: UUID | None = None
+    risk_levels: list[Literal['normal','high','critical']] = Field(default_factory=list,max_length=3)
+    minimum_margin: Decimal | None = Field(default=None,ge=-1000000,le=100,decimal_places=4)
+    maximum_margin: Decimal | None = Field(default=None,ge=-1000000,le=100,decimal_places=4)
     steps: list[Step] = Field(min_length=1, max_length=10)
 
     @model_validator(mode='after')
     def ranges(self):
         if self.maximum_amount is not None and self.maximum_amount < self.minimum_amount:raise ValueError('Maximum amount must cover the minimum.')
         if self.maximum_percentage < self.minimum_percentage:raise ValueError('Maximum percentage must cover the minimum.')
+        if self.minimum_margin is not None and self.maximum_margin is not None and self.minimum_margin>self.maximum_margin:raise ValueError('Maximum margin must cover minimum margin.')
         return self
 
 class Decision(Version):

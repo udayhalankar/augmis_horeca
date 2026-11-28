@@ -149,7 +149,7 @@ async def request_context(request: Request, call_next):
     start = time.monotonic()
     path=request.url.path
     sensitive=path.startswith('/api/v1/auth/') and request.method=='POST'
-    expensive='/reports/export/' in path or path.startswith('/api/v1/security/') and request.method=='POST'
+    expensive=('/reports/export/' in path or path.startswith('/api/v1/operations/dashboard/') and path.endswith('/export')) or path.startswith('/api/v1/security/') and request.method=='POST'
     if sensitive or expensive:
         from app.business_controls.limits import consume
         identity=(request.client.host if request.client else 'unknown')+(':password' if path.endswith('/security/password') else ':auth' if sensitive else ':protected')
@@ -159,7 +159,7 @@ async def request_context(request: Request, call_next):
     response = await call_next(request)
     response.headers['X-Request-ID'] = request.state.request_id
     response.headers['X-Content-Type-Options'] = 'nosniff'
-    if request.url.path.startswith('/api/v1/'):
+    if request.url.path.startswith('/api/v1/') and not request.url.path.startswith('/api/v1/locations/map-assets/'):
         response.headers['Cache-Control'] = 'no-store'
     logger.info('%s %s %s %.3fs request_id=%s', request.method, request.url.path,
                 response.status_code, time.monotonic() - start, request.state.request_id)
@@ -208,6 +208,8 @@ app.include_router(organisation_router)
 app.include_router(pricing_router)
 app.include_router(channel_router)
 
+from app.crm.discovery import router as discovery_router
+app.include_router(discovery_router)
 app.include_router(crm_router)
 
 
@@ -217,6 +219,8 @@ app.include_router(sales_channel_router)
 
 app.include_router(commerce_router)
 app.include_router(wms_router)
+from app.procurement.agreements import router as agreements_router
+app.include_router(agreements_router)
 app.include_router(procurement_router)
 app.include_router(onboarding_router)
 
@@ -246,3 +250,9 @@ app.include_router(security_router)
 
 from app.business_events.routes import router as business_events_router
 app.include_router(business_events_router)
+
+from app.operations.routes import router as operations_router
+app.include_router(operations_router)
+
+from app.operations.locations import router as locations_router
+app.include_router(locations_router)

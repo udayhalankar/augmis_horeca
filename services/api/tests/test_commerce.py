@@ -18,7 +18,7 @@ def shop(client,sales,db):
     outsider = User(company_id=sales['company'],email='unlinked@example.com',full_name='Unlinked Buyer',password_hash=buyer.password_hash,roles=[role])
     db.add_all([buyer,outsider]); db.commit(); sales['accounts'].update(buyer=buyer,unlinked=outsider)
     slug = 'test-shop-'+str(sales['company'])[:8]
-    response = client.put('/api/v1/commerce/admin/settings',headers=sales['owner'],json=cmd(slug=slug,title='Business Supplies',is_enabled=True))
+    response = client.put('/api/v1/commerce/admin/settings',headers=sales['owner'],json=cmd(slug=slug,title='Business Supplies',is_enabled=True,fulfilment={'out_of_stock':'allow_backorder'}))
     assert response.status_code == 200,response.text
     response = client.post('/api/v1/commerce/admin/access',headers=sales['owner'],json=cmd(user_id=str(buyer.id),customer_id=str(sales['customer'].id)))
     assert response.status_code == 200,response.text
@@ -32,7 +32,7 @@ def quote(client,shop):
     response = client.post('/api/v1/portal/cart/quote',headers=shop['buyer']); assert response.status_code == 200,response.text; return response.json()
 def checkout(client,shop,priced=None,**changes):
     priced = priced or quote(client,shop)
-    payload = cmd(version=priced['cart']['version'],quote_token=priced['quote_token'],**{'customer_reference':'PO-001',**changes})
+    payload = cmd(accept_backorder=True,version=priced['cart']['version'],quote_token=priced['quote_token'],**{'customer_reference':'PO-001',**changes})
     response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=payload)
     assert response.status_code == 200,response.text
     return response.json(),payload
@@ -72,7 +72,7 @@ def test_customer_specific_pricing_and_changed_prices_require_review(client,shop
     db.add(CustomerPrice(company_id=shop['company'],customer_id=shop['customer'].id,product_id=shop['product'].id,uom_id=shop['uom'].id,unit_price=90)); db.commit()
     cart(client,shop); priced = quote(client,shop); assert Decimal(priced['pricing']['lines'][0]['final_unit_price']) == 90
     rule = db.scalar(select(CustomerPrice).where(CustomerPrice.customer_id == shop['customer'].id)); rule.unit_price = 95; rule.version += 1; db.commit()
-    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(version=priced['cart']['version'],quote_token=priced['quote_token'],customer_reference='P'))
+    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(accept_backorder=True,version=priced['cart']['version'],quote_token=priced['quote_token'],customer_reference='P'))
     assert response.status_code == 409 and response.json()['error']['code'] == 'price_changed'
     assert client.get('/api/v1/portal/cart',headers=shop['buyer']).json()['lines']
     order,_ = checkout(client,shop)
@@ -171,7 +171,7 @@ def test_reorder_rejects_changed_sales_unit_and_cross_customer_address(client,sh
     cart(client,shop); priced = quote(client,shop)
     other = master.Customer(company_id=shop['company'],code='OTHER-DELIVERY',name='Other delivery',legal_name='Other delivery'); db.add(other); db.flush()
     address = master.CustomerAddress(customer_id=other.id,label='Private',address={'line1':'Other private address'},is_active=True); db.add(address); db.commit()
-    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(version=priced['cart']['version'],quote_token=priced['quote_token'],customer_reference='P',delivery_address_id=str(address.id)))
+    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(accept_backorder=True,version=priced['cart']['version'],quote_token=priced['quote_token'],customer_reference='P',delivery_address_id=str(address.id)))
     assert response.status_code == 422 and response.json()['error']['code'] == 'invalid_delivery_address'
     order,payload = checkout(client,shop)
     assert client.post('/api/v1/portal/checkout',headers=shop['buyer'],json={**payload,'command_id':str(uuid.uuid4())}).status_code == 409

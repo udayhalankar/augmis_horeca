@@ -152,6 +152,7 @@ def abandon(db,row,data,user):
     if not data.note:fail(422,'migration_reason','Record why this opening migration is being abandoned.')
     row.status='abandoned';row.version+=1;event(db,user,'project.abandoned',row,data={'note':data.note,'masters_retained':True});return project_output(db,row,user)
 
+@__import__('app.approvals.service',fromlist=['bridge']).bridge('migration')
 def cutover(db,row,data,user):
     ms.check_version(row,data.version)
     if row.status!='in_review':fail(409,'migration_cutover_state','Submit the reconciled project before cutover.')

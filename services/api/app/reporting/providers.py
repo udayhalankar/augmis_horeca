@@ -82,9 +82,9 @@ def stock_rows(ctx,balances=False):
             free=quantity-reserved if row.bucket=='available' and wms.eligible(ctx.db,row.bin_id,ctx.user.company_id) else ZERO
             product=ctx.products[row.product_id]
             if not product.is_active or not ctx.db.get(master.Uom,product.uom_id).is_active:free=ZERO
-            result.append(ctx.row(row,location.code,ctx.end,row.bucket,product=row.product_id,path='/wms',warehouse=warehouse.code+' · '+warehouse.name,bin=location.code+' · '+location.name,uom=ctx.uoms[row.uom_id],quantity=quantity,reserved=reserved,available=free))
+            result.append(ctx.row(row,location.code,ctx.end,row.bucket,product=row.product_id,path='/wms',_warehouse=str(row.warehouse_id),warehouse=warehouse.code+' · '+warehouse.name,bin=location.code+' · '+location.name,uom=ctx.uoms[row.uom_id],quantity=quantity,reserved=reserved,available=free))
         return result
-    return [ctx.row(row,row.document_reference,row.created_at,row.bucket,actor=row.actor_id,product=row.product_id,path='/wms',warehouse=warehouses[row.warehouse_id].code+' · '+warehouses[row.warehouse_id].name,bin=bins[row.bin_id].code+' · '+bins[row.bin_id].name,uom=ctx.uoms[row.uom_id],quantity_in=row.quantity_in,quantity_out=row.quantity_out,reserved_change=row.reserved_delta) for row in ledger]
+    return [ctx.row(row,row.document_reference,row.created_at,row.bucket,actor=row.actor_id,product=row.product_id,path='/wms',_warehouse=str(row.warehouse_id),warehouse=warehouses[row.warehouse_id].code+' · '+warehouses[row.warehouse_id].name,bin=bins[row.bin_id].code+' · '+bins[row.bin_id].name,uom=ctx.uoms[row.uom_id],quantity_in=row.quantity_in,quantity_out=row.quantity_out,reserved_change=row.reserved_delta) for row in ledger]
 
 def purchasing(ctx,receipts=False):
     docs={r.id:r for r in ctx.own(procurement.Document,procurement.Document.kind=='po')}
@@ -97,11 +97,12 @@ def purchasing(ctx,receipts=False):
             op=operations.get(row.grn_id)
             if not op:continue
             line=lines[row.po_line_id];po=docs[line.document_id]
-            result.append(ctx.row(row,op.code,op.created_at,op.status,actor=op.created_by,supplier=po.supplier_id,product=row.product_id,path='/procurement',purchase_order=po.code,uom=ctx.uoms[line.base_uom_id],received=row.received,accepted=row.accepted,rejected=row.rejected+row.damaged,hold=row.hold))
+            result.append(ctx.row(row,op.code,op.created_at,op.status,actor=op.created_by,supplier=po.supplier_id,product=row.product_id,path='/procurement',_warehouse=str(po.warehouse_id or ''),purchase_order=po.code,uom=ctx.uoms[line.base_uom_id],received=row.received,accepted=row.accepted,rejected=row.rejected+row.damaged,hold=row.hold))
         return result
     accepted=defaultdict(lambda:ZERO)
     for row in received:accepted[row.po_line_id]+=row.accepted
-    return [ctx.row(line,docs[line.document_id].code,docs[line.document_id].created_at,docs[line.document_id].status,actor=docs[line.document_id].created_by,supplier=docs[line.document_id].supplier_id,product=line.product_id,path='/procurement',due_on=docs[line.document_id].due_on,uom=ctx.uoms[line.base_uom_id],quantity=line.base_quantity,accepted=accepted[line.id],remaining=max(ZERO,line.base_quantity-accepted[line.id]),net=line.net_amount,tax=line.tax_amount,total=line.net_amount+line.tax_amount,currency=docs[line.document_id].currency) for line in lines.values() if ctx.during(docs[line.document_id].created_at)]
+    for row in ctx.own(procurement.NonStockAcceptance,procurement.NonStockAcceptance.po_line_id.in_(lines)):accepted[row.po_line_id]+=row.quantity
+    return [ctx.row(line,docs[line.document_id].code,docs[line.document_id].created_at,docs[line.document_id].status,actor=docs[line.document_id].created_by,supplier=docs[line.document_id].supplier_id,product=line.product_id,path='/procurement',_warehouse=str(docs[line.document_id].warehouse_id or ''),due_on=docs[line.document_id].due_on,uom=ctx.uoms[line.base_uom_id],quantity=line.base_quantity,accepted=accepted[line.id],remaining=max(ZERO,line.base_quantity-accepted[line.id]),net=line.net_amount,tax=line.tax_amount,total=line.net_amount+line.tax_amount,currency=docs[line.document_id].currency) for line in lines.values() if ctx.during(docs[line.document_id].created_at)]
 
 def delivery_rows(ctx):
     runs={r.id:r for r in ctx.own(logistics.Run)};drivers={r.id:r for r in ctx.own(master.Driver)}
@@ -112,7 +113,7 @@ def delivery_rows(ctx):
         for index,line in enumerate(transport.quantities(ctx.db,row)):
             quantity=D(line['quantity']);given=D(line['delivered'])
             product=ctx.products[uuid.UUID(line['product_id'])]
-            record=ctx.row(row,row.code,row.promised_date,row.status,actor=row.created_by,customer=order.customer_id,product=product.id,path='/logistics',run=run.code if run else 'Unassigned',driver=driver.name if driver else 'Unassigned',uom=ctx.uoms[product.uom_id],promised=row.promised_date,quantity=quantity,delivered=given,returned=D(line['returned']),fill_percent=round(given*100/quantity,2) if quantity else None,on_time_in_full=row.status=='delivered' and row.completed_at is not None and ctx.local(row.completed_at)<=row.promised_date)
+            record=ctx.row(row,row.code,row.promised_date,row.status,actor=row.created_by,customer=order.customer_id,product=product.id,path='/logistics',_warehouse=str(run.warehouse_id if run else row.data.get('warehouse_id','')),run=run.code if run else 'Unassigned',driver=driver.name if driver else 'Unassigned',uom=ctx.uoms[product.uom_id],promised=row.promised_date,quantity=quantity,delivered=given,returned=D(line['returned']),fill_percent=round(given*100/quantity,2) if quantity else None,on_time_in_full=row.status=='delivered' and row.completed_at is not None and ctx.local(row.completed_at)<=row.promised_date)
             record['id']+=':'+str(index);result.append(record)
     return result
 

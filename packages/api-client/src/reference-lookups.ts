@@ -7,7 +7,7 @@ export async function referenceLookup(client:ReturnType<typeof createApiClient>,
   return rows.map(row=>({id:String(row.id||row.code),code:String(row.code||row.name),name:String(row.name||row.description),is_active:true}))
    .filter(row=>params.has('include')?row.id===params.get('include'):`${row.code} ${row.name}`.toLowerCase().includes((params.get('q')||'').toLowerCase()));
  }
- for(const [prefix,path] of [['service-','service'],['fin-','finance'],['logistics-','logistics'],['srm-','srm'],['vendor-','supplier'],['wms-','wms']])
+ for(const [prefix,path] of [['operations-','operations'],['service-','service'],['fin-','finance'],['logistics-','logistics'],['srm-','srm'],['vendor-','supplier'],['wms-','wms']])
   if(resource.startsWith(prefix))return client.request<Lookup[]>(`/${path}/lookups/${resource.slice(prefix.length)}?${params}`);
  if(resource.startsWith('sales-'))return client.salesLookup(resource.slice(6),query);
  if(resource.startsWith('crm-'))return client.crmLookup(resource.slice(4),query);

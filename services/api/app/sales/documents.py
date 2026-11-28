@@ -253,11 +253,15 @@ def close_order(db, item, data, user):
     return order_output(db, item, user)
 
 
-def cancel_order(db, item, data, user):
+def cancel_order(db, item, data, user, customer_checkout=False):
     check_version(item, data.version)
+    if customer_checkout:
+        from app.commerce.service import identity
+        _,customer,_=identity(db,user)
+        if item.customer_id!=customer.id or item.source!='ecommerce' or item.status not in ('draft','confirmed','credit_approved'):fail(403,'customer_order_scope','Only your own undispatched storefront order can be cancelled here.')
     if not data.note: fail(422, 'cancellation_reason_required', 'Record the cancellation reason.')
     if item.status in ('dispatched', 'delivered', 'closed', 'cancelled'): fail(409, 'order_transition', 'A dispatched/delivered/closed order needs the return or finance workflow.')
-    if item.status != 'draft' and not c.permitted(user, 'sales.manage'): fail(403, 'permission_denied', 'A sales manager must cancel a confirmed order.')
+    if item.status != 'draft' and not customer_checkout and not c.permitted(user, 'sales.manage'): fail(403, 'permission_denied', 'A sales manager must cancel a confirmed order.')
     if credit.coverage(db, item.id, user) > 0: fail(409, 'finance_reversal_required', 'Reverse the accounted finance exposure before cancellation.')
     if item.status in ('allocated', 'picking', 'packed') and (not c.permitted(user, 'sales.fulfilment') or not data.release_reference):
         fail(422, 'release_evidence_required', 'A warehouse-authorized cancellation needs the actual allocation/stock-release reference.')

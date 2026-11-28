@@ -16,6 +16,7 @@ AR_CREDITS={'receipt','credit_note','legacy_coverage'}
 AP_DEBITS={'payment','debit_note'}
 AP_CREDITS={'supplier_invoice','opening_ap'}
 NAMES={'AR':'Accounts receivable','AP':'Accounts payable','STOCK':'Warehouse inventory','TRANSIT':'Goods on delivery vehicles','GRNI':'Goods received not invoiced','COGS':'Cost of goods sold','SALES':'Sales revenue','GST_OUTPUT':'Output GST','GST_INPUT_PENDING':'Input GST awaiting verification','GST_INPUT':'Eligible input GST','TAX_EXPENSE':'Non-recoverable tax','VARIANCE':'Purchase / stock variance','FREIGHT':'Freight expense','BANK':'Cash and bank','SETTLEMENT_CLEARING':'Unassigned settlements','OPENING':'Opening balance equity','BANK_FEES':'Bank charges','INTEREST':'Interest income'}
+NAMES['NONSTOCK_EXPENSE']='Non-stock goods and services expense'
 NAMES['SUPPLIER_RETURN']='Returned goods awaiting supplier settlement'
 
 def own(db,model,ident,user):return company_record(db,model,ident,user.company_id)

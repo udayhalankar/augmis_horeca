@@ -15,7 +15,9 @@ read = require_permission('srm.internal')
 portal_user = require_permission('srm.portal')
 KINDS = {'requisitions':'requisition','rfqs':'rfq','quotations':'quotation','awards':'award','purchase-orders':'po','asns':'asn','invoices':'invoice','payments':'payment'}
 NEW = {
-    'requirements':('Manual purchase requirement',s.ManualRequirement,'srm.write',sourcing.requirement),
+    'adhoc-requirements':('Manual purchase requirement',s.AdHocRequirement,'srm.write',sourcing.adhoc_requirement),
+    'map-requirement':('Map requirement to catalogue item',s.MapRequirement,'srm.write',sourcing.map_requirement),
+    'requirements':('Catalogue item exception',s.ManualRequirement,'srm.write',sourcing.requirement),
     'requisitions':('Purchase requisition',s.Requisition,'srm.write',sourcing.requisition),
     'rfqs':('Create RFQ / select suppliers',s.RFQ,'srm.write',sourcing.rfq),
     'quotations':('Record supplier quotation',s.Quote,'srm.write',sourcing.quote),
@@ -27,6 +29,7 @@ NEW = {
     'access':('Link supplier login',s.Access,'srm.accounts.manage',reporting.save_access),
 }
 ACTION = {
+    'accept-nonstock':('Accept non-stock goods / service',s.NonStockAcceptance,'srm.write',buying.accept_nonstock),
     'submit':('Submit for approval',s.Version,'srm.write',sourcing.submit),
     'review':('Review approval',s.Decision,None,buying.review),
     'distribute':('Publish to supplier inboxes',s.Version,'srm.write',sourcing.distribute),
@@ -63,8 +66,8 @@ def catalog(user:User=Depends(read)):
 
 @router.get('/srm/requirements')
 def requirements(q:str=Query(default='',max_length=100),page:int=Query(default=1,ge=1),user:User=Depends(read),db:Session=Depends(get_db)):
-    stmt = select(m.Requirement).join(master.Product,master.Product.id == m.Requirement.product_id).where(m.Requirement.company_id == user.company_id,m.Requirement.status == 'open')
-    if q:stmt = stmt.where(or_(master.Product.code.icontains(q,autoescape=True),master.Product.name.icontains(q,autoescape=True)))
+    stmt = select(m.Requirement).outerjoin(master.Product,master.Product.id == m.Requirement.product_id).where(m.Requirement.company_id == user.company_id,m.Requirement.status == 'open')
+    if q:stmt = stmt.where(or_(master.Product.code.icontains(q,autoescape=True),master.Product.name.icontains(q,autoescape=True),m.Requirement.code.icontains(q,autoescape=True),m.Requirement.data['description'].astext.icontains(q,autoescape=True)))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     return {'items':[sourcing.requirement_output(db,row,user) for row in db.scalars(stmt.order_by(m.Requirement.created_at.desc(),m.Requirement.id).offset((page-1)*25).limit(25))], 'total':total,'page':page,'page_size':25}
 
@@ -110,6 +113,7 @@ def lookup(db,resource,user,q,page,include=None,portal=False):
         if include:stmt = stmt.where(model.id == include)
         else:
             stmt = stmt.where(model.is_active,or_(label.icontains(q,autoescape=True),code.icontains(q,autoescape=True)))
+            if resource=='products':stmt=stmt.where(master.Product.in_catalogue,master.Product.catalogue_status=='approved',master.Product.procurement_eligible)
             if resource == 'suppliers':stmt = stmt.where(master.Supplier.status == 'approved')
         values = []
         for row in db.scalars(stmt.order_by(label,model.id).offset((page-1)*50).limit(50)):
@@ -117,9 +121,9 @@ def lookup(db,resource,user,q,page,include=None,portal=False):
             values.append({'id':row.id,'code':row.email if model == User else row.code,'name':row.full_name if model == User else row.name,'is_active':row.is_active})
         return values
     if resource == 'requirements' and not portal:
-        stmt = select(m.Requirement).join(master.Product,master.Product.id == m.Requirement.product_id).where(m.Requirement.company_id == user.company_id)
+        stmt = select(m.Requirement).outerjoin(master.Product,master.Product.id == m.Requirement.product_id).where(m.Requirement.company_id == user.company_id)
         if include:stmt = stmt.where(m.Requirement.id == include)
-        else:stmt = stmt.where(m.Requirement.status == 'open',master.Product.code.icontains(q,autoescape=True))
+        else:stmt = stmt.where(m.Requirement.status == 'open',or_(master.Product.code.icontains(q,autoescape=True),m.Requirement.code.icontains(q,autoescape=True),m.Requirement.data['description'].astext.icontains(q,autoescape=True)))
         values = []
         for row in db.scalars(stmt.order_by(m.Requirement.created_at.desc()).offset((page-1)*50).limit(50)):
             info = sourcing.requirement_output(db,row,user)
@@ -229,3 +233,24 @@ register_portal('asns',s.ASN,buying.asn)
 register_portal('invoices',s.Invoice,buying.invoice)
 register_portal('acknowledge',s.Acknowledge,buying.acknowledge,'po')
 register_portal('track',s.Track,buying.track,'asn')
+
+
+@router.get('/srm/requirement-matches')
+def requirement_matches(q:str=Query(min_length=3,max_length=2000),user:User=Depends(read),db:Session=Depends(get_db)):
+    return sourcing.matching_products(db,user,q)
+
+@router.get('/srm/replenishment')
+def replenishment_evaluations(page:int=Query(default=1,ge=1),user:User=Depends(read),db:Session=Depends(get_db)):
+    stmt=select(m.ReplenishmentEvaluation).where(m.ReplenishmentEvaluation.company_id==user.company_id)
+    total=db.scalar(select(func.count()).select_from(stmt.subquery()))
+    items=[]
+    for row in db.scalars(stmt.order_by(m.ReplenishmentEvaluation.evaluated_at.desc()).offset((page-1)*25).limit(25)):
+        product=p.own(db,master.Product,row.product_id,user);warehouse=p.own(db,master.Warehouse,row.warehouse_id,user)
+        items.append(c.encode({'id':row.id,'product_code':product.code,'product_name':product.name,'warehouse_name':warehouse.name,'state':row.state,'reason':row.reason,'evidence':row.evidence,'evaluated_at':row.evaluated_at}))
+    return {'items':items,'total':total,'page':page,'page_size':25}
+
+@router.post('/srm/replenishment/evaluate')
+def evaluate_replenishment(data:s.Command,request:Request,user:User=Depends(require_permission('srm.write')),db:Session=Depends(get_db)):
+    allowed(user,'srm.internal')
+    from .replenishment import sweep_company
+    return c.command(db,user,request.state.request_id,'replenishment.sweep',data,lambda:sweep_company(db,user))

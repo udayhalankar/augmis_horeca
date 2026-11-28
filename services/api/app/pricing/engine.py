@@ -102,7 +102,7 @@ def unit_rule(ctx, rules, product, requested_uom):
 def price_line(ctx, line, slab_base_quantity=None):
     db = ctx.db
     product = company_record(db, Product, line.product_id, ctx.user.company_id)
-    if not product.is_active:
+    if not product.is_active or not product.in_catalogue or product.catalogue_status!='approved' or not product.sales_eligible or product.item_type!='stock_goods':
         fail(409, 'product_unavailable', 'This product is inactive.')
     if ctx.channel == 'ecommerce' and not product.publish_to_ecommerce:
         fail(409, 'product_not_published', 'This product is not enabled for e-commerce.')

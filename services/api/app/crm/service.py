@@ -176,6 +176,13 @@ def save(db, resource, data, user, request_id, ident=None, commit=True, duplicat
             visit = get(db, m.Visit, data.visit_id, user)
             if (visit.prospect_id, visit.customer_id, visit.executive_id) != (data.prospect_id, data.customer_id, assigned):
                 fail(422, 'visit_target_mismatch', 'The visit must belong to the same target and executive.')
+    if resource.key in ('prospects','locations') and getattr(data,'location_id',None):
+        from app.operations.locations import selected
+        pin=selected(db,user,data.location_id,coordinates_required=resource.key=='locations')
+        if not manager(user):fail(403,'coordinates_manager_only','A manager must approve master location changes.')
+        values['latitude'],values['longitude']=pin.latitude,pin.longitude
+    if resource.key=='locations' and (values.get('latitude') is None or values.get('longitude') is None):
+        fail(422,'location_required','Confirm a map pin for this customer location.')
     if resource.key == 'locations':
         customer = company_record(db, master.Customer, data.customer_id, user.company_id)
         if not customer.is_active:
@@ -273,28 +280,30 @@ def command(db, user, request_id, path, data, execute):
 
 
 def start_day(db, user, data):
-    validate_position(db, data.position, user)
+    if data.position:validate_position(db, data.position, user)
     if db.scalar(select(m.Attendance.id).where(m.Attendance.company_id == user.company_id, m.Attendance.executive_id == user.id,
             (m.Attendance.ended_at.is_(None)) | (m.Attendance.work_date == local_today(db, user)))):
         fail(409, 'day_already_started', 'Today is already recorded, or a previous day is still open.')
-    item = m.Attendance(company_id=user.company_id, executive_id=user.id, work_date=local_today(db, user), start_position=data.position.model_dump(mode='json'))
+    item = m.Attendance(company_id=user.company_id, executive_id=user.id, work_date=local_today(db, user), start_position=data.position.model_dump(mode='json') if data.position else {'verification':'manual_unverified','reason':data.exception_reason})
     db.add(item); db.flush()
+    if not data.position:location_exception(db,user,item.id,'attendance',data.exception_reason)
     return output(db, BY_KEY['attendance'], item, user), 'attendance', item.id
 
 
 def end_day(db, user, data):
-    validate_position(db, data.position, user)
+    if data.position:validate_position(db, data.position, user)
     item = db.scalar(select(m.Attendance).where(m.Attendance.company_id == user.company_id, m.Attendance.executive_id == user.id, m.Attendance.ended_at.is_(None)))
     if not item: fail(409, 'day_not_started', 'Start your day first.')
     if db.scalar(select(m.Visit.id).where(m.Visit.company_id == user.company_id, m.Visit.executive_id == user.id, m.Visit.ended_at.is_(None))):
         fail(409, 'visit_in_progress', 'Finish your current visit before ending the day.')
-    item.ended_at = utcnow(); item.end_position = data.position.model_dump(mode='json'); item.version += 1
+    item.ended_at = utcnow(); item.end_position = data.position.model_dump(mode='json') if data.position else {'verification':'manual_unverified','reason':data.exception_reason}; item.version += 1
     db.flush()
+    if not data.position:location_exception(db,user,item.id,'attendance',data.exception_reason)
     return output(db, BY_KEY['attendance'], item, user), 'attendance', item.id
 
 
 def start_visit(db, user, data):
-    settings = validate_position(db, data.position, user)
+    settings = validate_position(db, data.position, user) if data.position else policy(db,user)
     attendance = db.scalar(select(m.Attendance).where(m.Attendance.company_id == user.company_id, m.Attendance.executive_id == user.id,
         m.Attendance.ended_at.is_(None), m.Attendance.work_date == local_today(db, user)))
     if not attendance: fail(409, 'attendance_required', 'Start your day before checking in.')
@@ -310,15 +319,20 @@ def start_visit(db, user, data):
     else:
         location = db.scalar(select(m.CustomerLocation).where(m.CustomerLocation.company_id == user.company_id, m.CustomerLocation.customer_id == data.customer_id))
         lat, lon = (location.latitude, location.longitude) if location else (None, None)
-    if lat is None or lon is None:
+    if data.position and (lat is None or lon is None):
         fail(422, 'reference_location_missing', 'Ask your manager to set this prospect/customer’s reference coordinates.')
-    metres = distance(lat, lon, data.position.latitude, data.position.longitude)
-    if metres > settings.radius_metres:
+    metres = distance(lat, lon, data.position.latitude, data.position.longitude) if data.position else None
+    if metres is not None and metres > settings.radius_metres:
         fail(422, 'outside_visit_radius', f'You are {round(metres)} m away; the allowed radius is {settings.radius_metres} m.')
+    if data.planned_location_id:
+        from app.operations.locations import selected
+        selected(db,user,data.planned_location_id)
     item = m.Visit(company_id=user.company_id, executive_id=user.id, prospect_id=data.prospect_id, customer_id=data.customer_id,
-        attendance_id=attendance.id, work_plan_id=data.work_plan_id, position=data.position.model_dump(mode='json'),
-        reference_latitude=lat, reference_longitude=lon, distance_metres=round(metres, 2), radius_metres=settings.radius_metres)
+        planned_location_id=data.planned_location_id,verification_status='gps_verified' if data.position else 'manual_unverified',
+        attendance_id=attendance.id, work_plan_id=data.work_plan_id, position=data.position.model_dump(mode='json') if data.position else {'verification':'manual_unverified','reason':data.exception_reason},
+        reference_latitude=lat, reference_longitude=lon, distance_metres=round(metres, 2) if metres is not None else None, radius_metres=settings.radius_metres)
     db.add(item); db.flush()
+    if not data.position:location_exception(db,user,item.id,'visit',data.exception_reason)
     return output(db, BY_KEY['visits'], item, user), 'visits', item.id
 
 
@@ -421,3 +435,11 @@ def is_new_account(db, prospect, user):
 
 
 
+
+
+def location_exception(db,user,ident,kind,reason):
+    from app.work.service import integration_task
+    return integration_task(db,user,'crm-location-exception:'+str(ident),
+        'Review unverified '+kind+' location',
+        'Manual/unverified '+kind+' evidence from '+user.full_name+'. Reason: '+reason+'. A selected pin is not GPS proof. Review the source; completing this task does not retroactively verify GPS.',
+        path='/crm',permission='crm.manage')

@@ -36,6 +36,7 @@ def source(db, ident, user):
     if not warehouse.is_active: fail(409,'auction_warehouse','Use an active receiving warehouse.')
     lines = []
     for line in p.rows(db, doc):
+        if not line.product_id:fail(409,'auction_canonical_item_required','Ad hoc purchases use the standard RFQ path; auction lines require approved canonical catalogue items.')
         product = p.product(db, line.product_id, user)
         uom = company_record(db, master.Uom, line.uom_id, user.company_id)
         if not uom.is_active: fail(409,'auction_uom','The source uses an inactive UOM.')

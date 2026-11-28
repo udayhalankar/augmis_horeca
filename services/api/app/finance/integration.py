@@ -124,11 +124,12 @@ def sync(db,user):
         rows=list(db.scalars(select(procurement.Line).where(procurement.Line.document_id==source.id)))
         net=sum((r.net_amount for r in rows),f.ZERO)+D(source.data.get('freight',0))+D(source.data.get('other_charges',0));tax=source.total_amount-net
         supplier=f.own(db,master.Supplier,source.supplier_id,user);place=db.get(CompanySettings,user.company_id).state_code
-        standard=sum((f.money(db,user,r.base_quantity*receipt_cost(db,user,source.parent_id,r.product_id)) for r in rows),f.ZERO)
+        standard=sum((f.money(db,user,r.base_quantity*receipt_cost(db,user,source.parent_id,r.product_id)) for r in rows if r.data.get('item_type','stock_goods')=='stock_goods'),f.ZERO)
+        nonstock=sum((r.net_amount for r in rows if r.data.get('item_type') in ('service','non_stock_goods')),f.ZERO)
         row=f.new(db,user,'supplier_invoice',local_day(db,user,when),supplier_id=source.supplier_id,source_key=key,source_kind='procurement_invoice',source_id=source.id,
             amount=source.total_amount,net=net,tax=tax,due_on=source.due_on,reference=source.reference,data=c.encode({'supplier_invoice_date':source.data['invoice_date'],'supplier_invoice_number':source.reference,'procurement_code':source.code,'purchase_order_id':source.parent_id,'three_way_match':source.data.get('match_result'),
-            'place_of_supply':place,'tax_split':f.tax_split(db,user,tax,place,state_from(supplier.gstin,supplier.address)),'standard_cost':standard,'charges':D(source.data.get('freight',0))+D(source.data.get('other_charges',0)),
-            'supplier':{'code':supplier.code,'name':supplier.name,'gstin':supplier.gstin,'address':supplier.address},'lines':[{'key':str(r.id),'product_id':str(r.product_id),'description':f.own(db,master.Product,r.product_id,user).name,'quantity':str(r.quantity),'net':str(r.net_amount),'tax':str(r.tax_amount),'tax_rate':str(r.tax_rate)} for r in rows]}))
+            'place_of_supply':place,'tax_split':f.tax_split(db,user,tax,place,state_from(supplier.gstin,supplier.address)),'standard_cost':standard,'nonstock_net':nonstock,'charges':D(source.data.get('freight',0))+D(source.data.get('other_charges',0)),
+            'supplier':{'code':supplier.code,'name':supplier.name,'gstin':supplier.gstin,'address':supplier.address},'lines':[{'key':str(r.id),'product_id':str(r.product_id) if r.product_id else None,'description':r.data.get('product_name',r.data.get('description','Non-catalogue purchase')),'item_type':r.data.get('item_type','stock_goods'),'hsn_sac':r.data.get('hsn_sac',''),'quantity':str(r.quantity),'net':str(r.net_amount),'tax':str(r.tax_amount),'tax_rate':str(r.tax_rate)} for r in rows]}))
         v.post(db,row,user)
     for source in db.scalars(select(procurement.Document).where(procurement.Document.company_id==user.company_id,procurement.Document.kind=='payment',procurement.Document.status=='posted',procurement.Document.updated_at>=control.started_at,missing(m.Document,user,'payment:',procurement.Document.id))):
         key='payment:'+str(source.id)

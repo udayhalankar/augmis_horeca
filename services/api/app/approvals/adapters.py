@@ -15,16 +15,17 @@ from app.logistics import models as logistics
 from app.customer_service import models as service
 from app.masters import models as master
 from app.pricing import models as pricing
+from app.migration.models import Project as MigrationProject
 from .models import Proposal
 from app.auctions.models import Auction, Award as AuctionAward
 
-MODELS={'quotation':sales.Quotation,'commercial':sales.SalesOrder,'credit':sales.SalesOrder,
+MODELS={'agreement':procurement.SourceAgreement,'migration':MigrationProject,'quotation':sales.Quotation,'commercial':sales.SalesOrder,'credit':sales.SalesOrder,
     'procurement':procurement.Document,'finance':finance.Document,'stock':wms.Operation,
     'expense':crm.Expense,'supplier':onboarding.Application,'rma':service.Rma,
     'cod':logistics.Collection,'freight':logistics.Freight,'proposal':Proposal,'auction':Auction,'auction_award':AuctionAward}
 TYPES=['discount','price','credit_limit','credit','expense','supplier_onboarding','po','requisition','award',
-    'supplier_invoice','stock_adjustment','credit_note','refund','payment','finance','rma','cod','freight','auction_configuration','auction_award']
-MODULES=['sales','pricing','crm','srm','wms','finance','service','logistics']
+    'supplier_invoice','stock_adjustment','credit_note','refund','payment','finance','rma','cod','freight','auction_configuration','auction_award','migration_cutover','approved_source']
+MODULES=['sales','pricing','crm','srm','wms','finance','service','logistics','migration']
 PROPOSAL_TARGETS={'price':(master.Product,'standard_selling_price'),'credit_limit':(master.Customer,'credit_limit'),
     'price_list_price':(pricing.PriceListItem,'unit_price'),'customer_price':(pricing.CustomerPrice,'unit_price')}
 
@@ -66,12 +67,13 @@ def describe(db,source,row):
     elif source=='procurement':
         if status!='pending_approval':return None
         kind={'invoice':'supplier_invoice'}.get(row.kind,row.kind);module='srm'
+        if row.data.get('submitted_by'):excluded.append(uuid.UUID(row.data['submitted_by']))
         permission='srm.payment.approve' if row.kind=='payment' else 'srm.invoice.approve' if row.kind=='invoice' else 'srm.approve'
         if row.kind not in ('requisition','award','po','invoice','payment'):return None
         match=row.data.get('match_result',{})
-        summary={'reference':row.reference,'matching':{'matched':match.get('matched'),'reasons':match.get('reasons',[])}}
+        summary={'request_context':row.data.get('requirements',[]),'reference':row.reference,'matching':{'matched':match.get('matched'),'reasons':match.get('reasons',[])}}
         if row.supplier_id:summary['supplier']=db.get(master.Supplier,row.supplier_id).name
-        summary['items']=[{'product':db.get(master.Product,line.product_id).name,'quantity':str(line.quantity),'uom':db.get(master.Uom,line.uom_id).code,'unit_price':str(line.unit_price)} for line in db.scalars(select(procurement.Line).where(procurement.Line.document_id==row.id))]
+        summary['items']=[{'product':db.get(master.Product,line.product_id).name if line.product_id else line.data.get('product_name','Non-catalogue purchase'),'quantity':str(line.quantity),'uom':db.get(master.Uom,line.uom_id).code,'unit_price':str(line.unit_price)} for line in db.scalars(select(procurement.Line).where(procurement.Line.document_id==row.id))]
     elif source=='auction_award':
         if status!='pending_approval':return None
         from app.auctions.models import Evaluation
@@ -147,6 +149,21 @@ def describe(db,source,row):
         if status!=('unreconciled' if source=='cod' else 'pending'):return None
         module='logistics';permission='logistics.finance';summary={'reference':row.reference}
         if source=='freight':amount=row.amount+row.tax
+    elif source=='agreement':
+        if status!='pending_approval':return None
+        kind='approved_source';module='srm';permission='srm.approve'
+        amount=D(row.config['maximum_quantity'])*D(row.config['unit_price']);fingerprint=__import__('app.sales.common',fromlist=['digest']).digest(row.config)
+        summary={'agreement':row.name,'supplier':db.get(master.Supplier,row.supplier_id).name,'product':db.get(master.Product,row.product_id).name,**row.config}
+    elif source=='migration':
+        if status!='in_review':return None
+        from app.migration import service as migration,models as migration_models
+        from types import SimpleNamespace
+        current,_=migration.reconciliation(db,row,SimpleNamespace(company_id=row.company_id))
+        excluded.extend([b.created_by for b in db.scalars(select(migration_models.Batch).where(migration_models.Batch.project_id==row.id))])
+        excluded.extend([b.committed_by for b in db.scalars(select(migration_models.Batch).where(migration_models.Batch.project_id==row.id))])
+        kind='migration_cutover';module='migration';permission='migration.approve';amount=sum((D(str(row.expected.get(k,0))) for k in ('stock_value','ar','ap')),D(0))
+        fingerprint=__import__('app.sales.common',fromlist=['digest']).digest(current)
+        summary={'name':row.name,'cutover_on':str(row.cutover_on),'reconciliation':current,'reason':'Opening data cutover; current independent reconciliation is mandatory.'}
     elif source=='proposal':
         if status!='pending':return None
         kind='credit_limit' if row.kind=='credit_limit' else 'price';module='sales' if kind=='credit_limit' else 'pricing';permission='sales.credit.manage' if kind=='credit_limit' else 'pricing.manage'
@@ -164,12 +181,15 @@ def describe(db,source,row):
     return {'code':getattr(row,'code',source.upper()+'-'+str(row.id)[:8]),'approval_type':kind,'module':module,
         'requested_by':owner,'excluded':[str(v) for v in excluded if v], 'permission':permission,
         'context':{'amount':str(amount or 0),'percentage':str(percent),'territory_id':str(territory) if territory else None,
+            'warehouse_id':str(getattr(row,'warehouse_id',None) or (db.get(master.Bin,uuid.UUID(row.data['bin_id'])).warehouse_id if source=='stock' else '')) or None,
+            'margin':min((str(line['margin_percent']) for line in summary.get('lines',[]) if line.get('margin_percent') is not None),key=D,default=None),
+            'risk':'critical' if source=='credit' and 'customer_blocked' in summary.get('credit',{}).get('reasons',[]) else 'high' if source in ('credit','stock','migration') or percent>10 else 'normal',
             'currency':getattr(row,'currency',settings.currency if settings else 'INR'),'source_fingerprint':fingerprint,'summary':summary}}
 
 def pending(db,company):
     for source,model in MODELS.items():
         states={'quotation':['pending_approval'],'commercial':['draft'],'credit':['confirmed','credit_approved','allocated','picking','packed'],
-            'expense':['submitted'],'supplier':['finance_validated'],'cod':['unreconciled'],'freight':['pending'],'proposal':['pending']}.get(source,['pending_approval'])
+            'expense':['submitted'],'supplier':['finance_validated'],'cod':['unreconciled'],'freight':['pending'],'proposal':['pending'],'migration':['in_review']}.get(source,['pending_approval'])
         statement=select(model).where(model.company_id==company,model.status.in_(states))
         if source=='commercial':statement=statement.where(model.commercial_status=='pending')
         if source=='credit':statement=statement.where(model.credit_status=='hold')
@@ -224,6 +244,14 @@ def execute(db,request,user,decision):
     if source in ('cod','freight'):
         from app.logistics.service import review
         return review(db,row,data,user)
+    if source=='agreement':
+        from app.procurement.agreements import validate_live
+        if decision.action=='approve':validate_live(db,row,user)
+        row.status='approved' if decision.action=='approve' else 'rejected';row.version+=1
+        return
+    if source=='migration':
+        from app.migration import service as migration
+        return migration.cutover(db,row,data,user) if decision.action=='approve' else migration.return_project(db,row,data,user)
     if source=='proposal':
         if decision.action=='approve':
             model,field=PROPOSAL_TARGETS[row.kind];target=db.get(model,row.target_id)
@@ -232,6 +260,9 @@ def execute(db,request,user,decision):
         row.status='approved' if decision.action=='approve' else 'rejected';row.version+=1
 
 def legacy_output(db,source,row,user):
+    if source=='migration':
+        from app.migration.service import project_output
+        return project_output(db,row,user)
     if source in ('quotation','commercial','credit'):
         from app.sales.documents import quote_output,order_output
         return (quote_output if source=='quotation' else order_output)(db,row,user)

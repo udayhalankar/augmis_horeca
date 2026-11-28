@@ -7,7 +7,7 @@ from app.masters.service import company_record
 from app.sales import common as c
 from app.masters import models as master
 
-TYPES={'customer':('Customer','/masters/customers'),'supplier':('Supplier','/masters/suppliers'),
+TYPES={'purchase_requirement':('Purchase Requirement','/procurement'),'requisition':('Purchase Requisition','/procurement'),'customer':('Customer','/masters/customers'),'supplier':('Supplier','/masters/suppliers'),
  'quotation':('Quotation','/sales'),'so':('Sales Order','/sales'),'rfq':('RFQ','/procurement'),'po':('Purchase Order','/procurement'),
  'grn':('GRN','/wms'),'invoice':('Finance Invoice','/finance'),'supplier_invoice':('Supplier Invoice','/procurement'),
  'pod':('POD / Delivery','/logistics'),'rma':('RMA','/service'),'product':('Product','/masters/products'),
@@ -27,7 +27,7 @@ def source(db,kind,ident,user,write=False):
     from app.crm.models import Expense
     from app.commerce.models import PackagingEnquiry
     from app.auctions.models import Auction
-    models={'customer':master.Customer,'supplier':master.Supplier,'product':master.Product,'quotation':sales.Quotation,'so':sales.SalesOrder,
+    models={'purchase_requirement':pm.Requirement,'requisition':pm.Document,'customer':master.Customer,'supplier':master.Supplier,'product':master.Product,'quotation':sales.Quotation,'so':sales.SalesOrder,
         'rfq':pm.Document,'po':pm.Document,'supplier_invoice':pm.Document,'grn':Operation,'invoice':Invoice,'pod':Delivery,
         'rma':sm.Rma,'supplier_application':Application,'expense':Expense,'customer_case':sm.Case,'packaging_enquiry':PackagingEnquiry,'auction':Auction}
     if kind not in models:fail(404,'document_source','Unknown document record type.')
@@ -55,6 +55,9 @@ def source(db,kind,ident,user,write=False):
         else:
             permission(f'masters.{kind+"s"}.{"manage" if write else "view"}')
             if kind=='customer' and c.permitted(user,'sales.write') and not c.all_access(user) and row.sales_executive_id!=user.id:fail(404,'document_source','This customer is not assigned to you.')
+    elif kind in ('purchase_requirement','requisition'):
+        permission('srm.write' if write else 'srm.internal')
+        if kind=='requisition' and row.kind!='requisition':fail(404,'document_source','This is not a requisition.')
     elif kind in ('quotation','so'):
         if not write and c.permitted(user,'commerce.customer'):
             from app.commerce.service import identity
@@ -121,7 +124,7 @@ def describe(row,kind):
 def model_for(kind):
     from app.auctions.models import Auction
     from app.sales import models as s
-    from app.procurement.models import Document as P
+    from app.procurement.models import Document as P, Requirement
     from app.wms.models import Operation
     from app.finance.models import Document as F
     from app.logistics.models import Delivery
@@ -129,6 +132,6 @@ def model_for(kind):
     from app.onboarding.models import Application
     from app.crm.models import Expense
     from app.commerce.models import PackagingEnquiry
-    return {'customer':master.Customer,'supplier':master.Supplier,'product':master.Product,'quotation':s.Quotation,'so':s.SalesOrder,
+    return {'purchase_requirement':Requirement,'requisition':P,'customer':master.Customer,'supplier':master.Supplier,'product':master.Product,'quotation':s.Quotation,'so':s.SalesOrder,
         'rfq':P,'po':P,'supplier_invoice':P,'grn':Operation,'invoice':F,'pod':Delivery,'rma':Rma,
         'supplier_application':Application,'expense':Expense,'customer_case':Case,'packaging_enquiry':PackagingEnquiry,'auction':Auction}.get(kind)

@@ -31,6 +31,8 @@ def handle(db,event,user):
         if order.status!='credit_approved':raise Blocked('credit_approval_required','Release the order credit check before reservation.')
         warehouses=list(db.scalars(select(Warehouse).where(Warehouse.company_id==user.company_id,Warehouse.is_active)))
         warehouse=next((r for r in warehouses if policy and r.id==policy.warehouse_id),None) if policy and policy.warehouse_id else warehouses[0] if len(warehouses)==1 else None
+        storefront_sites=(order.fulfilment or {}).get('warehouse_ids',[])
+        if len(storefront_sites)==1:warehouse=next((r for r in warehouses if str(r.id)==storefront_sites[0]),None)
         if not warehouse:raise Blocked('warehouse_required','Configure the default reservation warehouse, or complete the reservation manually.')
         active=list(db.scalars(select(wm.Reservation).where(wm.Reservation.company_id==user.company_id,wm.Reservation.order_id==order.id,wm.Reservation.status.in_(['reserved','picked']))))
         if active:return {'state':'manual_or_partial_reservation_preserved','order_id':str(order.id)}

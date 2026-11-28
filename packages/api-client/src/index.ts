@@ -26,7 +26,7 @@ export type PriceResult = components["schemas"]["PriceResult"];
 export type BasketResult = components["schemas"]["BasketResult"];
 export type CommercialPolicy = components["schemas"]["PolicyInput-Output"];
 export type PricingRecord = { id: string; values: Record<string, unknown>; labels: Record<string, string>; created_at: string; updated_at: string };
-export type Schema = { type?: string; readOnly?: boolean; title?: string; label?: string; description?: string; default?: unknown; $ref?: string; anyOf?: Schema[]; enum?: string[]; properties?: Record<string, Schema>; required?: string[]; $defs?: Record<string, Schema>; items?: Schema; reference?: string; multiple?: boolean; bank?: boolean; minLength?: number; maxLength?: number; minimum?: number; maximum?: number; format?: string };
+export type Schema = { type?: string; readOnly?: boolean; title?: string; label?: string; description?: string; default?: unknown; $ref?: string; anyOf?: Schema[]; enum?: string[]; properties?: Record<string, Schema>; required?: string[]; $defs?: Record<string, Schema>; items?: Schema; reference?: string; multiple?: boolean; bank?: boolean; minLength?: number; maxLength?: number; minimum?: number; maximum?: number; format?: string; location_picker?: boolean };
 export type ResourceDefinition = { key: string; title: string; group: string; can_manage: boolean; schema: Schema };
 export type MasterRecord = { id: string; values: Record<string, unknown>; created_at: string; updated_at: string; bank_account_masked?: string | null };
 export type Page<T> = { items: T[]; total: number; page: number; page_size: number };
@@ -193,16 +193,16 @@ export type SalesOverview = { today: string; orders: number; quotations: number;
 
 
 
-export type StoreInfo = { slug: string; title: string; introduction: string; is_enabled?: boolean; version?: number | null };
+export type StoreInfo = { slug: string; title: string; introduction: string; is_enabled?: boolean; version?: number | null; fulfilment?: {out_of_stock:string;warehouse_ids:string[];disclose_quantity:boolean;fulfilment_policy:string} };
 export type StoreCategory = { id: string; name: string; parent_id: string | null };
-export type StoreProduct = { id: string; code: string; name: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: { status: string; label: string; available_quantity: string | null } };
+export type StoreProduct = { id: string; code: string; name: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: { status: string; label: string; available_quantity: string | null;policy?:string;can_order?:boolean;estimated_lead_days?:number|null } };
 export type PortalIdentity = { customer: { id: string; code: string; name: string; legal_name: string; gstin: string; status: string; is_active: boolean; billing_address: Record<string, string | null> }; store: StoreInfo; addresses: { id: string; label: string; address: Record<string,string | null> }[]; payment_terms: { id: string; name: string; days: number } | null };
 export type CartLine = { product_id: string; quantity: string; uom_id?: string | null };
 export type PortalCart = { id: string | null; version: number | null; lines: CartLine[] };
 export type PortalPriceLine = { product_id: string; product_code: string; product_name: string; uom_id: string; uom_code: string; quantity: string; base_unit_price: string; final_unit_price: string; gross_amount: string; discount_amount: string; discount_percent: string; net_amount: string; tax_rate: string; tax_amount: string; line_total: string };
 export type PortalPrice = { currency: string; gross_amount: string; discount_amount: string; net_amount: string; tax_amount: string; total_before_delivery: string; minimum_order: string; minimum_order_met: boolean; free_delivery_eligible: boolean | null; requires_review: boolean; lines: PortalPriceLine[] };
-export type PortalQuote = { cart: PortalCart; pricing: PortalPrice; quote_token: string; delivery_charge: string; delivery_note: string };
-export type PortalOrder = { id: string; code: string; status: string; commercial_status: string; credit_status: string; customer_reference: string; created_at: string; confirmed_at: string | null; delivery: { method: string; address: Record<string,string | null>; requested_date: string | null; charge: string; tax_amount: string }; payment_terms: { name: string; days: number }; pricing: PortalPrice; total_amount: string; currency: string; timeline: { stage: string; at: string }[]; invoices: {id:string;code:string;kind:string;posted_on:string;due_on:string|null;amount:string;outstanding:string;currency:string}[]; invoices_available: boolean; delivery_status: string };
+export type PortalQuote = { cart: PortalCart; pricing: PortalPrice; quote_token: string; delivery_charge: string; delivery_note: string;fulfilment?:import('./extended').FulfilmentPlan };
+export type PortalOrder = { fulfilment?:import('./extended').FulfilmentPlan;version?:number;id: string; code: string; status: string; commercial_status: string; credit_status: string; customer_reference: string; created_at: string; confirmed_at: string | null; delivery: { method: string; address: Record<string,string | null>; requested_date: string | null; charge: string; tax_amount: string }; payment_terms: { name: string; days: number }; pricing: PortalPrice; total_amount: string; currency: string; timeline: { stage: string; at: string }[]; invoices: {id:string;code:string;kind:string;posted_on:string;due_on:string|null;amount:string;outstanding:string;currency:string}[]; invoices_available: boolean; delivery_status: string };
 export type PortalAccount = { credit_limit: string; currency: string; outstanding: string | null; overdue: string | null; verified_as_of: string | null; balance_current: boolean; invoices: {id:string;code:string;kind:string;posted_on:string;due_on:string|null;amount:string;outstanding:string;currency:string}[]; invoices_available: boolean; outstanding_invoice_count: number | null; statement_scope: string };
 export type PackagingEnquiry = { id: string; version: number; customer_id: string; customer_name: string; product_id: string | null; title: string; branding_requirements: string; quantity: string; unit: string; needed_by: string | null; status: string; response: string; quotation_id: string | null; offer: { code: string; revision: number; valid_until: string; pricing: PortalPrice; total_amount: string; currency: string } | null; files: { id: string; filename: string; content_type: string; size_bytes: number }[] };
 
@@ -226,3 +226,7 @@ export * from './security';
 
 export * from './business-events';
 export * from './auctions';
+
+export * from './operations';
+
+export * from './extended';

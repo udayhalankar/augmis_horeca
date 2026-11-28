@@ -1,4 +1,5 @@
 export const MODULE_NAV = [
+  { id: "operations", name: "Operations & progress", permission: "operations.view", icon: "O" },
   { id: "reports", name: "Reports & Analytics", permission: "reports.view", icon: "▥" },
   { id: "masters", name: "Master Data", permission: "masters.view", icon: "◫" },
   { id: "crm", name: "Sales CRM", permission: "crm.view", icon: "◎" },
@@ -151,3 +152,20 @@ export function hasUnselectedReference(value: unknown): boolean {
 
 export * from './audit';
 export * from './auction-time';
+
+/** Business ownership is shared; permission-filtered consumers supply the actual links. */
+export const BUSINESS_NAVIGATION = [
+ {label:'Enterprise / Control Tower',ids:['dashboard','owner','reports','operations']},
+ {label:'Sales / O2C',ids:['crm','pricing','sales','commerce']},
+ {label:'Supply Chain',ids:['onboarding','sourcing','auctions','srm','wms','logistics'],children:[
+  {label:'SRM & Sourcing',ids:['onboarding','sourcing','auctions']},
+  {label:'Purchasing / P2P',ids:['srm']},
+  {label:'Warehouse & Logistics',ids:['wms','logistics']}
+ ]},
+ {label:'Finance',ids:['finance']},
+ {label:'Master Data',ids:['masters']},
+ {label:'Customer Service',ids:['service']},
+ {label:'Approvals',ids:['approvals']},
+ {label:'Tasks & Documents',ids:['work','documents']},
+ {label:'Administration',ids:['users','organisation','roles','admin','migration','events','audit','design-system']}
+] as const;

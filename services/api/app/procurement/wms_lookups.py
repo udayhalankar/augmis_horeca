@@ -19,7 +19,7 @@ def lookup(db,resource,user,q,page,include):
                 'name':f"QC pending {r.received-r.damaged-r.accepted-r.rejected-r.hold}, hold {r.hold}, putaway {r.accepted-r.putaway}, damage {damage}, rejected {rejected} {line.data['base_uom_code']}",'is_active':True})
         return values
     if resource == 'po-lines':
-        stmt = select(m.Line,m.Document).join(m.Document,m.Document.id == m.Line.document_id).where(m.Line.company_id == user.company_id,m.Document.kind == 'po',m.Document.status.in_(['acknowledged','in_transit','part_received']))
+        stmt = select(m.Line,m.Document).join(m.Document,m.Document.id == m.Line.document_id).where(m.Line.company_id == user.company_id,m.Document.kind == 'po',or_(m.Line.data['item_type'].astext.is_(None),m.Line.data['item_type'].astext=='stock_goods'),m.Document.status.in_(['acknowledged','in_transit','part_received']))
         stmt = stmt.where(m.Line.id == include) if include else stmt.where(or_(m.Document.code.icontains(q,autoescape=True),m.Line.data['product_code'].astext.icontains(q,autoescape=True)))
         return [{'id':r.id,'code':doc.code+' / '+r.data['product_code'],'name':f"{r.data['product_name']} · ordered {r.base_quantity} {r.data['base_uom_code']}",'is_active':True}
             for r,doc in db.execute(stmt.order_by(m.Document.created_at.desc(),m.Line.id).offset((page-1)*50).limit(50))]

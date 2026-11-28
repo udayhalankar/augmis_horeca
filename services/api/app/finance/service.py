@@ -108,8 +108,8 @@ def post(db,row,user):
         legs=[f.leg('OPENING' if kind=='legacy_coverage' else 'SALES',row.net),f.leg('GST_OUTPUT',row.tax),f.leg('AR',-row.amount,**customer)]
     elif kind=='refund':legs=[f.leg('AR',row.amount,**customer),f.leg('BANK',-row.amount,**bank_values)]
     elif kind=='supplier_invoice':
-        standard=D(row.data.get('standard_cost',row.net));charges=D(row.data.get('charges',0));
-        legs=[f.leg('GRNI',standard),f.leg('VARIANCE',row.net-charges-standard),f.leg('FREIGHT',charges),f.leg('GST_INPUT_PENDING',row.tax),f.leg('AP',-row.amount,**supplier)]
+        standard=D(row.data.get('standard_cost',row.net));charges=D(row.data.get('charges',0));nonstock=D(row.data.get('nonstock_net',0))
+        legs=[f.leg('GRNI',standard),f.leg('VARIANCE',row.net-charges-standard-nonstock),f.leg('NONSTOCK_EXPENSE',nonstock),f.leg('FREIGHT',charges),f.leg('GST_INPUT_PENDING',row.tax),f.leg('AP',-row.amount,**supplier)]
     elif kind=='payment':legs=[f.leg('AP',row.amount,**supplier),f.leg('BANK' if row.bank_account_id else 'SETTLEMENT_CLEARING',-row.amount,**(bank_values if row.bank_account_id else {}))]
     elif kind=='debit_note':
         parent=f.own(db,m.Document,row.parent_id,user);assessment=db.scalar(select(m.TaxAssessment).where(m.TaxAssessment.document_id==parent.id))

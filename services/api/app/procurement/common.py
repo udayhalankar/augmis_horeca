@@ -31,8 +31,21 @@ def supplier(db,ident,user,active=True,new_business=False):
         require_eligible(db,row)
     return row
 def product(db,ident,user):
-    from app.wms.service import product as validate
-    return validate(db,ident,user)
+    row=own(db,master.Product,ident,user)
+    if not row.is_active or not row.in_catalogue or row.catalogue_status!='approved' or not row.procurement_eligible:
+        fail(409,'procurement_item_ineligible','Use an active, approved procurement catalogue item.')
+    return row
+
+def line_product(db,row,user):
+    """A non-stock purchase carries its approved specification, never a dummy SKU."""
+    if row.product_id:return product(db,row.product_id,user)
+    from types import SimpleNamespace
+    data=row.data
+    if data.get('item_type') not in ('non_stock_goods','service'):
+        fail(409,'canonical_item_required','Map stock-controlled ad hoc goods to an approved canonical item before requisition/sourcing.')
+    uom=row.uom_id if hasattr(row,'uom_id') else None
+    return SimpleNamespace(id=None,code=data.get('product_code','NON-CATALOGUE'),name=data.get('product_name',data.get('description','Non-catalogue purchase')),uom_id=uom,purchase_uom_id=uom,conversion_factor=D(1),gst_rate=D(str(data.get('gst_rate',0))),item_type=data['item_type'])
+
 def precision(db,uom,qty):
     if qty != qty.quantize(D(1).scaleb(-uom.decimal_places)):fail(422,'procurement_quantity_precision','Use the selected UOM decimal precision.')
 def note(data):
@@ -59,11 +72,11 @@ def line(db,user,item,p,uom,qty,factor,source=None,requirement=None,unit_price=Z
     row = m.Line(company_id=user.company_id,document_id=item.id,source_line_id=source.id if source else None,requirement_id=requirement.id if requirement else None,
         product_id=p.id,uom_id=uom.id,base_uom_id=p.uom_id,quantity=qty,base_quantity=base,factor=factor,unit_price=unit_price,
         discount_percent=discount,tax_rate=tax,net_amount=net,tax_amount=tax_amount,
-        data={'product_code':p.code,'product_name':p.name,'uom_code':uom.code,'base_uom_code':own(db,master.Uom,p.uom_id,user).code})
+        data={**{key:value for key,value in (source.data if source else requirement.data if requirement else {}).items() if key in ('description','item_type','category_id','service_scope','gst_rate','hsn_sac')},'product_code':p.code,'product_name':p.name,'uom_code':uom.code,'base_uom_code':own(db,master.Uom,p.uom_id,user).code,'item_type':p.item_type})
     db.add(row);db.flush();return row
 def copy_lines(db,item,target,user):
     for src in rows(db,item):
-        p = product(db,src.product_id,user)
+        p = line_product(db,src,user)
         if p.uom_id != src.base_uom_id:fail(409,'procurement_uom_changed','The product base UOM changed after this offer.')
         row = line(db,user,target,p,own(db,master.Uom,src.uom_id,user),src.quantity,src.factor,source=src,
             unit_price=src.unit_price,discount=src.discount_percent,tax=src.tax_rate)
@@ -99,6 +112,11 @@ def output(db,item,user,portal=False):
     return c.encode(result)
 def finish(db,item,user,action,data):
     item.version += 1;db.flush();event(db,user,item,action,data.note,{'status':item.status,'snapshot':output(db,item,user) | {'history':[]}});db.flush()
+    if item.warehouse_id and not db.info.get('replenishing'):
+        from app.wms.service import refresh_requirements
+        refresh_requirements(db,user,item.warehouse_id)
+        from .service_coverage import evaluate_company
+        evaluate_company(db,user,warehouse_id=item.warehouse_id)
     return output(db,item,user)
 def independent(item,user):
     if item.created_by == user.id:fail(403,'procurement_self_approval','A different authorized person must review this document.')

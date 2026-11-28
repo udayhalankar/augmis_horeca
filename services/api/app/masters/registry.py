@@ -18,6 +18,9 @@ class Resource:
 
 RESOURCES = [
     Resource('products', 'Products', 'products', m.Product, s.ProductInput, 'PRD'),
+    Resource('product-families','Product families','products',m.ProductFamily,s.MasterInput,'FAM'),
+    Resource('replenishment-policies','Warehouse replenishment policies','products',m.ReplenishmentPolicy,s.WarehouseReplenishmentInput,'REPL'),
+    Resource('service-coverage-policies','Service coverage policies','products',m.ServiceCoveragePolicy,s.ServiceCoverageInput,'SCOV'),
     Resource('customers', 'Customers', 'customers', m.Customer, s.CustomerInput, 'CUS'),
     Resource('suppliers', 'Suppliers', 'suppliers', m.Supplier, s.SupplierInput, 'SUP'),
     Resource('warehouses', 'Warehouses', 'warehouses', m.Warehouse, s.WarehouseInput, 'WH'),

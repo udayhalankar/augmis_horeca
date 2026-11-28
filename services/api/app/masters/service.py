@@ -132,6 +132,26 @@ def cipher():
 
 
 def validate_references(db, resource, data, user, item=None):
+    from app.operations.locations import selected
+    def validate_locations(value):
+        if isinstance(value, dict):
+            if value.get('location_id'): selected(db,user,value['location_id'])
+            for child in value.values():validate_locations(child)
+        elif isinstance(value,list):
+            for child in value:validate_locations(child)
+    validate_locations(data)
+    if resource.key=='bins' and data.get('storage',{}).get('layout_configured'):
+        box=data['storage']
+        for other in db.scalars(select(m.Bin).where(m.Bin.company_id==user.company_id,m.Bin.warehouse_id==data['warehouse_id'])):
+            b=other.storage or {}
+            if not b.get('layout_configured') or item and other.id==item.id:continue
+            if box['x']<b['x']+b['width'] and b['x']<box['x']+box['width'] and box['y']<b['y']+b['height'] and b['y']<box['y']+box['height']:
+                fail(422,'storage_layout_overlap','This layout rectangle overlaps '+other.code+'. Choose a vacant layout position.')
+    if resource.key=='bins' and data.get('storage',{}).get('overflow_bin_id'):
+        overflow=company_record(db,m.Bin,data['storage']['overflow_bin_id'],user.company_id)
+        if overflow.warehouse_id!=data['warehouse_id'] or item and overflow.id==item.id:
+            fail(422,'invalid_overflow','Choose another bin in the same warehouse for overflow.')
+
     for field, definition in resource.schema.model_fields.items():
         extra = definition.json_schema_extra or {}
         target = extra.get('reference')
@@ -146,7 +166,16 @@ def validate_references(db, resource, data, user, item=None):
                 fail(422, 'inactive_reference', f'{field}: select an active record.')
             if field == 'sales_executive_id' and 'crm.write' not in permission_codes(record):
                 fail(422, 'invalid_sales_executive', 'Assigned sales executive must have CRM field-work permission.')
+    if resource.key=='service-coverage-policies':
+        product=company_record(db,m.Product,data['product_id'],user.company_id)
+        if product.item_type!='service':fail(422,'service_policy_item','Use an approved canonical service item; stock goods use warehouse replenishment policies.')
     if resource.key == 'products':
+        if item and item.item_type!=data['item_type']:
+            from app.wms.models import Balance
+            from app.procurement.models import Line
+            from app.sales.models import OrderLine, QuotationLine
+            if any(db.scalar(select(model.id).where(model.product_id==item.id)) for model in (OrderLine,QuotationLine)) or db.scalar(select(Balance.id).where(Balance.product_id==item.id)) or db.scalar(select(Line.id).where(Line.product_id==item.id)):
+                fail(409,'item_type_in_use','Transaction history fixes the item stock classification. Create a new canonical item for a different type.')
         if item and item.uom_id != data['uom_id']:
             from app.crm.models import Sample
             if db.scalar(select(Sample.id).where(Sample.company_id == user.company_id, Sample.product_id == item.id)):
@@ -225,8 +254,7 @@ def _save(db, resource, payload, user, request_id, record_id=None):
     data = payload.model_dump()
     item = company_record(db, resource.model, record_id, user.company_id, lock=True) if record_id else None
     before = values(resource, item, user) if item else None
-    replenish_changed = resource.key == 'products' and ((not item and data.get('reorder_level',0) > 0) or
-        (item and any(getattr(item,key) != data.get(key) for key in ('reorder_level','safety_stock','is_active','uom_id'))))
+    replenish_changed = resource.key in ('products','replenishment-policies')
     if item:
         check_version(item, data.pop('version'))
         if data['code'].upper() != item.code:
@@ -237,6 +265,12 @@ def _save(db, resource, payload, user, request_id, record_id=None):
     if item:
         from app.wms.models import Balance
         from app.procurement.models import Line as PurchaseLine
+        if resource.key=='products' and (not data.get('is_active',True) or data.get('catalogue_status')=='blocked' or not data.get('in_catalogue',True)):
+            from app.sales.models import SalesOrder,OrderLine
+            from app.procurement.models import Document as PurchaseDocument
+            sales_open=db.scalar(select(OrderLine.id).join(SalesOrder,SalesOrder.id==OrderLine.order_id).where(OrderLine.company_id==user.company_id,OrderLine.product_id==item.id,SalesOrder.status.notin_(['draft','cancelled','closed','delivered'])).limit(1))
+            purchase_open=db.scalar(select(PurchaseLine.id).join(PurchaseDocument,PurchaseDocument.id==PurchaseLine.document_id).where(PurchaseLine.company_id==user.company_id,PurchaseLine.product_id==item.id,PurchaseDocument.kind=='po',PurchaseDocument.status.notin_(['cancelled','rejected','received','supplier_rejected'])).limit(1))
+            if sales_open or purchase_open:fail(409,'catalogue_commitments','Resolve open Sales Order and Purchase Order commitments before blocking or deactivating this canonical item. You may unpublish it to prevent new storefront orders.')
         if resource.key == 'products' and item.uom_id != data.get('uom_id'):
             if db.scalar(select(PurchaseLine.id).where(PurchaseLine.company_id == user.company_id,PurchaseLine.product_id == item.id)):
                 fail(409,'procurement_uom_in_use','Procurement history fixes this product base UOM. Create a new SKU for a different base UOM.')
@@ -331,7 +365,23 @@ def _save(db, resource, payload, user, request_id, record_id=None):
     if resource.key == 'warehouses' or replenish_changed:
         from app.wms.service import refresh_requirements
         warehouses = [item] if resource.key == 'warehouses' else list(db.scalars(select(m.Warehouse).where(m.Warehouse.company_id == user.company_id)))
-        for warehouse in warehouses: refresh_requirements(db,user,warehouse.id,item.id if resource.key == 'products' else None)
+        if resource.key=='products':
+            # A new zero-threshold disabled item has no stock/demand to reconcile.
+            if not before and not item.auto_replenish and not item.reorder_level and not item.safety_stock:
+                warehouses=[]
+            elif item.auto_replenish:
+                from app.procurement.models import Requirement,ReplenishmentEvaluation
+                from app.wms.models import Balance
+                relevant=set(db.scalars(select(m.ReplenishmentPolicy.warehouse_id).where(m.ReplenishmentPolicy.company_id==user.company_id,m.ReplenishmentPolicy.product_id==item.id)))
+                for model in (Requirement,ReplenishmentEvaluation,Balance):
+                    relevant.update(db.scalars(select(model.warehouse_id).where(model.company_id==user.company_id,model.product_id==item.id)))
+                warehouses=[warehouse for warehouse in warehouses if warehouse.replenishment_enabled or warehouse.id in relevant]
+        for warehouse in warehouses:
+            if resource.key=='replenishment-policies' and warehouse.id!=item.warehouse_id:continue
+            refresh_requirements(db,user,warehouse.id,item.id if resource.key == 'products' else item.product_id if resource.key=='replenishment-policies' else None)
+    if resource.key=='service-coverage-policies':
+        from app.procurement.service_coverage import evaluate_company
+        evaluate_company(db,user,policy_id=item.id)
     audit(db, user, request_id, f'{resource.key}.{"updated" if record_id else "created"}', resource.key, item.id, before, after)
     db.commit()
     return output(resource, item, user)

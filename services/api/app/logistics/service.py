@@ -103,6 +103,10 @@ def create_delivery(db,data,user,require_collection_review=False):
     if len(warehouses)!=1: fail(409,'single_dispatch_warehouse','Pack the order from one dispatch warehouse before planning delivery.')
     if data.cod_due>order.total_amount: fail(422,'cod_amount','COD due cannot exceed the Sales Order total.')
     lat,lon=data.latitude,data.longitude
+    if data.location_id:
+        from app.operations.locations import selected
+        pin=selected(db,user,data.location_id,coordinates_required=True)
+        lat,lon=pin.latitude,pin.longitude
     if lat is None:
         location=db.scalar(select(CustomerLocation).where(CustomerLocation.company_id==user.company_id,CustomerLocation.customer_id==order.customer_id))
         if not location or order.snapshot['delivery'].get('address_id'): fail(422,'delivery_coordinates','Provide verified coordinates for this specific delivery address.')
@@ -114,7 +118,7 @@ def create_delivery(db,data,user,require_collection_review=False):
     row=m.Delivery(company_id=user.company_id,created_by=user.id,code=allocate_number(db,user.company_id,'DELIVERY'),
         order_id=order.id,planned_date=data.planned_date,promised_date=date.fromisoformat(order.snapshot['delivery']['requested_date']) if order.snapshot['delivery'].get('requested_date') else data.planned_date,
         latitude=lat,longitude=lon,radius_m=data.radius_m,cod_due=data.cod_due,cod_collected=0,status='draft',sequence=0,version=1,
-        data=c.encode({'collection_review_required':require_collection_review,'order_code':order.code,'address':order.snapshot['delivery']['address'],
+        data=c.encode({'location_id':str(data.location_id) if data.location_id else None,'collection_review_required':require_collection_review,'order_code':order.code,'address':order.snapshot['delivery']['address'],
             'customer':{'id':subject.id,'name':subject.name,'phone':next((p.phone for p in subject.contacts if p.is_active and p.phone),''),'email':next((p.email for p in subject.contacts if p.is_active and p.email),'')},
             'warehouse_id':next(iter(warehouses)),'weight_kg':packing.data['weight_kg'],'currency':order.currency,
             'lines':[{'order_line_id':l.id,'product_id':l.product_id,'product_code':l.snapshot['product_code'],'product_name':l.snapshot['product_name'],
@@ -392,7 +396,12 @@ def coordinates(db,row,data,user):
     if row.status not in ('draft','planned','in_transit','partial','failed'):fail(409,'location_locked','Correct the location before check-in or after recording a delivery exception.')
     if not data.note:fail(422,'location_reason','Record how the corrected delivery address was verified.')
     previous={'latitude':row.latitude,'longitude':row.longitude,'radius_m':row.radius_m}
-    row.latitude=data.latitude;row.longitude=data.longitude;row.radius_m=data.radius_m;row.version+=1
+    lat,lon=data.latitude,data.longitude
+    if data.location_id:
+        from app.operations.locations import selected
+        pin=selected(db,user,data.location_id,coordinates_required=True);lat,lon=pin.latitude,pin.longitude
+    if lat is None or lon is None:fail(422,'location_required','Confirm a map pin for the delivery destination.')
+    row.latitude=lat;row.longitude=lon;row.radius_m=data.radius_m;row.version+=1
     event(db,user,'delivery.location_corrected',row,data={'previous':previous,'current':{'latitude':row.latitude,'longitude':row.longitude,'radius_m':row.radius_m},'reason':data.note})
     return delivery_output(db,row,user)
 

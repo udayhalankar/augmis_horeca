@@ -29,7 +29,7 @@ def committed_purchase(engine,committed_sales_company):
         def act(item,key,execute,person=actor,**fields):
             data=s.Decision(command_id=uuid.uuid4(),version=item['version'],decision='approve',note='Independent evidence review') if key=='review' else s.Version(command_id=uuid.uuid4(),version=item['version'],note='Supporting source evidence')
             return c.command(db,person,'concurrency-test',f"srm.{item['id']}.{key}",data,lambda:execute(db,p.doc(db,uuid.UUID(item['id']),person),data,person))
-        req=run('requirements',s.ManualRequirement(command_id=uuid.uuid4(),product_id=ids['product'],warehouse_id=warehouse.id,quantity=12,needed_on=due),sourcing.requirement)
+        req=run('requirements',s.ManualRequirement(command_id=uuid.uuid4(),note='Verified independent project catalogue demand',product_id=ids['product'],warehouse_id=warehouse.id,quantity=12,needed_on=due),sourcing.requirement)
         pr=run('requisitions',s.Requisition(command_id=uuid.uuid4(),needed_on=due,lines=[{'requirement_id':req['id'],'quantity':12}]),sourcing.requisition)
         pr=act(pr,'submit',sourcing.submit);pr=act(pr,'review',buying.review,reviewer)
         rfq=run('rfqs',s.RFQ(command_id=uuid.uuid4(),requisition_id=pr['id'],closes_on=day,supplier_ids=[supplier.id]),sourcing.rfq);rfq=act(rfq,'distribute',sourcing.distribute)

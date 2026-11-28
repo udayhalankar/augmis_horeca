@@ -297,3 +297,14 @@ extend('auditor',{'auctions.view','auctions.export'})
 extend('supplier',{'auctions.bid'})
 ROLE_DEFINITIONS['auction_manager']=('Auction Manager',BASE|{'auctions.view','auctions.write','auctions.publish','auctions.manage','auctions.award','work.view','approvals.view','documents.view','documents.write','documents.share'})
 ROLE_DEFINITIONS['auction_approver']=('Auction Approver',BASE|{'auctions.view','auctions.approve','auctions.award.approve','approvals.view','work.view','documents.view'})
+
+# ES-006–010: visibility and leadership are distinct from transaction approvals.
+OPERATIONS_PERMISSIONS={'operations.view':'View authorized process progress and operational dashboards','operations.export':'Export authorized operational evidence',**{f'operations.{area}.leadership':f'View {area} leadership dashboard' for area in ('sales','supply_chain','procurement','warehouse','logistics','finance')}}
+PERMISSIONS.update(OPERATIONS_PERMISSIONS)
+extend('owner',OPERATIONS_PERMISSIONS)
+extend('auditor',OPERATIONS_PERMISSIONS)
+for role in ('sales_executive','sales_manager','buyer','procurement_manager','warehouse','operations','logistics_manager','finance','customer_service'):extend(role,{'operations.view','operations.export'})
+for role,area in [('sales_manager','sales'),('procurement_manager','procurement'),('warehouse','warehouse'),('operations','warehouse'),('logistics_manager','logistics'),('finance','finance')]:extend(role,{'operations.'+area+'.leadership'})
+ROLE_DEFINITIONS['supply_chain_head']=('Supply Chain Head',BASE|{'operations.view','operations.export','operations.supply_chain.leadership','operations.procurement.leadership','operations.warehouse.leadership','operations.logistics.leadership','srm.view','srm.internal','wms.view','logistics.view','logistics.all.view','masters.view','masters.products.view','masters.suppliers.view','masters.warehouses.view','masters.logistics.view','masters.supporting.view','reports.view','reports.procurement.view','reports.inventory.view','reports.logistics.view','work.view','documents.view','sales.demand.view'})
+
+extend('supply_chain_head',{'onboarding.view'})

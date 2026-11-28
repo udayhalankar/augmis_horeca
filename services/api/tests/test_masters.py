@@ -158,7 +158,9 @@ def test_logistics_supporting_master_references(client, owner):
     vehicle = create(client, owner, 'vehicles', {'name': 'Van one', 'registration_number': 'MH01AB1234', 'driver_id': driver['id'], 'transporter_id': transporter['id'], 'capacity_kg': '2500'})
     assert vehicle['values']['driver_id'] == driver['id']
     assert client.post('/api/v1/masters/vehicles', headers=owner, json={**vehicle['values'], 'code': '', 'name': 'Duplicate van'}).status_code == 409
-    assert len(client.get('/api/v1/masters/catalog', headers=owner).json()) == 18
+    catalog=client.get('/api/v1/masters/catalog', headers=owner).json()
+    assert len(catalog)==21
+    assert {'product-families','replenishment-policies','service-coverage-policies'} <= {row['key'] for row in catalog}
 
 
 def test_authenticated_product_files_and_tenant_isolation(client, owner, accounts, db, tmp_path, monkeypatch):

@@ -11,10 +11,43 @@ Percent = Annotated[Decimal,Field(ge=0,le=100,max_digits=7,decimal_places=4)]
 def ref(resource,default=...):return Field(default=default,json_schema_extra={'reference':'srm-'+resource})
 
 class ManualRequirement(Command):
+    purpose_reference: str = Field(default='',max_length=160,description='Project, emergency or other independent demand reference; required to distinguish overlapping catalogue exceptions.')
+    note: str = Field(min_length=5,max_length=3000)
     product_id: UUID = ref('products')
     warehouse_id: UUID = ref('warehouses')
     quantity: Qty
     needed_on: date
+
+class AdHocRequirement(Command):
+    description: str = Field(min_length=5,max_length=2000)
+    item_type: Literal['stock_goods','non_stock_goods','service']
+    category_id: UUID = Field(json_schema_extra={'reference':'product-categories'})
+    warehouse_id: UUID = ref('warehouses')
+    uom_id: UUID = Field(json_schema_extra={'reference':'uoms','label':'Request UOM'})
+    quantity: Qty
+    estimated_unit_cost: Money
+    gst_rate: Percent
+    hsn_sac: str = Field(min_length=1,max_length=20)
+    purpose: str = Field(min_length=5,max_length=1000)
+    department: str = Field(min_length=1,max_length=150)
+    budget_reference: str = Field(min_length=1,max_length=150)
+    service_scope: str = Field(default='',max_length=3000)
+    needed_on: date
+    duplicate_override_reason: str = Field(default='',max_length=1000)
+
+
+class MapRequirement(Command):
+    requirement_id: UUID = ref('requirements')
+    product_id: UUID = ref('products')
+    note: str = Field(min_length=5,max_length=3000)
+
+
+class NonStockAcceptance(Version):
+    po_line_id: UUID = ref('po-lines')
+    quantity: Qty
+    accepted_on: date
+    note: str = Field(min_length=5,max_length=3000)
+
 
 class RequisitionLine(Input):
     requirement_id: UUID = ref('requirements')

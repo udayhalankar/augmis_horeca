@@ -2,11 +2,25 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
-from pydantic import Field
+from pydantic import Field, model_validator
 from app.masters.schemas import Input
 from app.sales.schemas import SalesCommand, VersionCommand
 
+class FulfilmentSchedule(VersionCommand):
+    expected_dispatch_date: date | None = Field(description='An estimate, not a guaranteed delivery date. Blank clears the estimate.')
+
+class StoreFulfilment(Input):
+    out_of_stock: Literal['hide','show_unavailable','allow_backorder'] = 'show_unavailable'
+    warehouse_ids: list[UUID] = Field(default_factory=list,max_length=100,json_schema_extra={'reference':'warehouses','multiple':True})
+    disclose_quantity: bool = False
+    fulfilment_policy: Literal['wait_complete'] = 'wait_complete'
+    @model_validator(mode='after')
+    def unique_sites(self):
+        if len(set(self.warehouse_ids))!=len(self.warehouse_ids):raise ValueError('Select each fulfilment warehouse once.')
+        return self
+
 class StoreInput(SalesCommand):
+    fulfilment: StoreFulfilment = Field(default_factory=StoreFulfilment)
     slug: str = Field(min_length=3,max_length=60,pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
     title: str = Field(min_length=1,max_length=200)
     introduction: str = Field(default='',max_length=2000)
@@ -30,6 +44,7 @@ class CartInput(SalesCommand):
     version: int | None = Field(default=None,ge=1)
     lines: list[CartLine] = Field(default_factory=list,max_length=100)
 class CheckoutInput(VersionCommand):
+    accept_backorder: bool = False
     quote_token: str = Field(min_length=64,max_length=64)
     delivery_method: Literal['delivery','pickup'] = 'delivery'
     delivery_address_id: UUID | None = None

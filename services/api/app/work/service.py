@@ -23,6 +23,20 @@ def source_allowed(db,row,user):
     return True
 
 def notification_allowed(db,row,user):
+    if row.event_key.startswith('commerce-order:'):
+        from app.commerce import models as commerce
+        try:ident=uuid.UUID(row.event_key.split(':')[1])
+        except (ValueError,IndexError):return False
+        order=db.get(sales.SalesOrder,ident)
+        if not order or order.company_id!=user.company_id:return False
+        if row.required_permission=='commerce.customer' and not db.scalar(select(commerce.CustomerAccess.id).where(commerce.CustomerAccess.company_id==user.company_id,commerce.CustomerAccess.user_id==user.id,commerce.CustomerAccess.customer_id==order.customer_id,commerce.CustomerAccess.is_active)):return False
+    if row.event_key.startswith('approval:'):
+        from app.approvals.models import Request
+        from app.approvals.service import visible as approval_visible
+        try:ident=uuid.UUID(row.event_key.split(':')[1])
+        except (ValueError,IndexError):return False
+        request=db.get(Request,ident)
+        if not request or not approval_visible(request,user):return False
     if row.event_key.startswith('auction-participant:'):
         from app.auctions import models as am, participants as ap
         try:ident=uuid.UUID(row.event_key.split(':')[1])
@@ -246,6 +260,9 @@ def scheduled_sweep():
                 sync(db,company)
                 from app.auctions.participants import reminders
                 reminders(db,company)
+                from app.procurement.replenishment import sweep_company
+                actor=next((person for person in users(db,company) if allowed(person,'srm.write')),None)
+                if actor:sweep_company(db,actor)
                 db.commit()
         except Exception:logging.getLogger('nexahoreca').warning('Exception rules will retry for company %s.',company)
 

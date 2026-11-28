@@ -24,6 +24,10 @@ from app.documents import models as document_models
 from app.business_events import models as business_event_models
 from app.auctions import models as auction_models
 
+from app.crm import discovery as discovery_models
+from app.operations import models as operations_models
+from app.operations import locations as location_models
+
 config = context.config
 if config.config_file_name:
     fileConfig(config.config_file_name)

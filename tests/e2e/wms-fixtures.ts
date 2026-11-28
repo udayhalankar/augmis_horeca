@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {expect,type Page,type Locator} from '@playwright/test';
 export const origin='http://127.0.0.1:3005';
 export async function login(page:Page,email='browser-owner@example.com'){await page.goto('/login');await page.getByLabel('Work email').fill(email);await page.getByLabel('Password',{exact:true}).fill('Browser-test-only!2026');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/,{timeout:15000});}
-export async function post(page:Page,path:string,data:unknown){const r=await page.request.post(`/api/${path}`,{headers:{Origin:origin},data});expect(r.status(),await r.text()).toBe(200);return r.json();}
+export async function post(page:Page,path:string,data:unknown){const r=await page.request.post(`/api/${path}`,{headers:{Origin:origin},data:path==='srm/requirements'?{note:'Approved test project catalogue exception',purpose_reference:'Independent browser demand '+randomUUID(),...(data as object)}:data});expect(r.status(),await r.text()).toBe(200);return r.json();}
 export async function choose(scope:Page|Locator,label:string,id:string,search:string){await chooseReference(scope,label,search,id);}
 export async function warehouse(page:Page,productId:string,quantity=0){
  const stamp=`${Date.now()}-${Math.floor(Math.random()*10000)}`;

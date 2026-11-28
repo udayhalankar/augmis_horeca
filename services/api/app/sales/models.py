@@ -55,6 +55,7 @@ class QuotationLine(DemandLine, Owned, Base):
 
 class SalesOrder(Document, Base):
     __tablename__ = 'sales_orders'
+    fulfilment: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
     __table_args__ = (UniqueConstraint('company_id', 'code'), UniqueConstraint('quotation_id'),
         CheckConstraint("status IN ('draft','confirmed','credit_approved','allocated','picking','packed','dispatched','delivered','closed','cancelled')", name='ck_order_status'),
         CheckConstraint('total_amount >= 0', name='ck_order_amount'),

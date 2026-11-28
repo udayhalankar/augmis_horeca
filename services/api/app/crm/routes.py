@@ -43,7 +43,7 @@ def catalog(user: User = Depends(read)):
         if not svc.manager(user):
             schema['properties'].pop('executive_id', None)
             if resource.key == 'prospects':
-                for key in ('latitude', 'longitude'): schema['properties'].pop(key, None)
+                for key in ('latitude', 'longitude', 'location_id'): schema['properties'].pop(key, None)
         result.append({'key': resource.key, 'title': resource.title, 'group': 'crm', 'schema': schema,
             'can_manage': 'crm.write' in permission_codes(user) and not resource.readonly and (not resource.manager_only or svc.manager(user)),
             'readonly': resource.readonly})

@@ -32,6 +32,7 @@ def lookups(entity:str,q:str=Query(default='',max_length=100),include:uuid.UUID|
     stmt=select(model).where(model.company_id==user.company_id)
     if include:stmt=stmt.where(model.id==include)
     if entity in ('rfq','po','supplier_invoice'):stmt=stmt.where(model.kind=={'rfq':'rfq','po':'po','supplier_invoice':'invoice'}[entity])
+    if entity=='requisition':stmt=stmt.where(model.kind=='requisition')
     if entity=='grn':stmt=stmt.where(model.kind=='receiving')
     if entity=='invoice':stmt=stmt.where(model.kind.in_(['customer_invoice','supplier_invoice','opening_ar','opening_ap']))
     if q and not include:

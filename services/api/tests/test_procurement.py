@@ -30,6 +30,9 @@ def procurement(client,sales,inventory,db):
 
 
 def send(client,data,path,actor='buyer',**values):
+    if path=='srm/requirements':
+        values.setdefault('note','Authorised catalogue exception for verified business demand')
+        values.setdefault('purpose_reference','Independent test demand '+str(uuid.uuid4()))
     result = client.post('/api/v1/'+path,headers=data[actor],json={'command_id':str(uuid.uuid4()),**values})
     assert result.status_code == 200,result.text
     return result.json()

@@ -68,9 +68,9 @@ def matrix_update(ident:uuid.UUID,data:s.MatrixInput,request:Request,user=Depend
 
 @router.get('/lookups/{kind}')
 def lookups(kind:str,q:str=Query(default='',max_length=100),include:str=Query(default='',max_length=60),page:int=Query(default=1,ge=1),user=Depends(current_user),db:Session=Depends(get_db)):
-    model={'users':User,'roles':Role,'territories':master.Territory,'products':master.Product,'customers':master.Customer,'price-items':a.PROPOSAL_TARGETS['price_list_price'][0],'customer-prices':a.PROPOSAL_TARGETS['customer_price'][0]}.get(kind)
+    model={'users':User,'roles':Role,'territories':master.Territory,'products':master.Product,'customers':master.Customer,'price-items':a.PROPOSAL_TARGETS['price_list_price'][0],'warehouses':master.Warehouse,'customer-prices':a.PROPOSAL_TARGETS['customer_price'][0]}.get(kind)
     if not model:fail(404,'lookup_missing','Unknown approval reference.')
-    if kind in ('roles','territories') and 'approvals.manage' not in permission_codes(user):fail(403,'matrix_permission','Matrix administration is required.')
+    if kind in ('roles','territories','warehouses') and 'approvals.manage' not in permission_codes(user):fail(403,'matrix_permission','Matrix administration is required.')
     if kind in ('products','price-items','customer-prices') and 'pricing.manage' not in permission_codes(user):fail(403,'price_permission','Pricing management is required.')
     if kind=='customers' and 'sales.credit.manage' not in permission_codes(user):fail(403,'credit_permission','Credit management is required.')
     stmt=select(model).where((model.company_id==user.company_id)|(model.company_id.is_(None)) if model==Role else model.company_id==user.company_id)
@@ -122,3 +122,9 @@ def proposal(data:s.ProposalInput,request:Request,user=Depends(current_user),db:
         row=m.Proposal(company_id=user.company_id,kind=data.kind,target_id=target.id,target_version=target.version,before=str(getattr(target,field)),after=str(data.value),reason=data.reason,created_by=user.id)
         db.add(row);db.flush();approval=v.ensure(db,'proposal',row);return v.output(db,approval,user,True)
     return c.command(db,user,request.state.request_id,'approvals.proposal',data,execute)
+
+
+@router.get('/processes')
+def processes(process:str=Query(default='',max_length=60),page:int=Query(default=1,ge=1),user=Depends(current_user),db:Session=Depends(get_db)):
+    from .queues import build
+    return build(db,user,process,page)

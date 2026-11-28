@@ -12,11 +12,12 @@ from app.sales.models import Owned
 class Requirement(Owned, Base):
     __tablename__ = 'procurement_requirements'
     __table_args__ = (UniqueConstraint('company_id', 'source_key'), CheckConstraint('quantity >= 0', name='ck_requirement_quantity'))
-    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('products.id'), index=True)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('products.id'), index=True)
     warehouse_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('warehouses.id'), index=True)
     uom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('uoms.id'))
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('sales_orders.id'), index=True)
     source_key: Mapped[str] = mapped_column(String(160))
+    data: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
     reason: Mapped[str] = mapped_column(String(30))
     quantity: Mapped[Decimal] = mapped_column(Numeric(30, 6))
     status: Mapped[str] = mapped_column(String(20), default='open')
@@ -61,7 +62,7 @@ class Line(Owned, Base):
     document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('procurement_documents.id'),index=True)
     source_line_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('procurement_lines.id'),index=True)
     requirement_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('procurement_requirements.id'),index=True)
-    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('products.id'),index=True)
+    product_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('products.id'),index=True)
     uom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('uoms.id'))
     base_uom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('uoms.id'))
     quantity: Mapped[Decimal] = mapped_column(Numeric(30,6))
@@ -121,3 +122,35 @@ class Event(Owned, Base):
     action: Mapped[str] = mapped_column(String(60))
     note: Mapped[str] = mapped_column(Text,default='')
     data: Mapped[dict] = mapped_column(JSONB,default=dict)
+
+
+class ReplenishmentEvaluation(Owned, Base):
+    __tablename__ = 'replenishment_evaluations'
+    __table_args__ = (UniqueConstraint('company_id','product_id','warehouse_id'),)
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('products.id'))
+    warehouse_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('warehouses.id'))
+    state: Mapped[str] = mapped_column(String(30))
+    reason: Mapped[str] = mapped_column(Text,default='')
+    evidence: Mapped[dict] = mapped_column(JSONB,default=dict)
+    evaluated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=utcnow)
+
+
+class NonStockAcceptance(Owned, Base):
+    __tablename__ = 'procurement_nonstock_acceptances'
+    po_line_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('procurement_lines.id'))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(30,6))
+    accepted_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    evidence: Mapped[str] = mapped_column(Text)
+    accepted_on: Mapped[date] = mapped_column(Date)
+
+
+class SourceAgreement(Owned,Base):
+    __tablename__='procurement_source_agreements'
+    name:Mapped[str]=mapped_column(String(200))
+    supplier_id:Mapped[uuid.UUID]=mapped_column(ForeignKey('suppliers.id'))
+    product_id:Mapped[uuid.UUID]=mapped_column(ForeignKey('products.id'))
+    warehouse_id:Mapped[uuid.UUID]=mapped_column(ForeignKey('warehouses.id'))
+    created_by:Mapped[uuid.UUID]=mapped_column(ForeignKey('users.id'))
+    version:Mapped[int]=mapped_column(default=1)
+    status:Mapped[str]=mapped_column(String(30),default='pending_approval')
+    config:Mapped[dict]=mapped_column(JSONB)

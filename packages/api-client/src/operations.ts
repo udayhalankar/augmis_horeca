@@ -1,0 +1,9 @@
+export type LocationSelection = {address_parts?:Record<string,string>;id:string;latitude:number|null;longitude:number|null;address:string;source:string;accuracy_m:number|null;reason:string;created_at:string;provider_reference:string};
+export type MapConfig = {tile_url:string;search_enabled:boolean;provider:string};
+export type AddressResult = {address_parts?:Record<string,string>;latitude:number;longitude:number;address:string;provider_reference:string};
+export type OperationRow = Record<string,unknown>;
+export type OperationsCatalog = {dashboards:{key:string;label:string}[];progress:string[];storage:boolean;daily:boolean;can_export:boolean};
+export type OperationsDashboard = {view:string;as_of:string;metrics:{key:string;label:string;value:unknown;unit:string;basis:string}[];warnings:string[];scope:string;refresh_basis:string};
+export type ProgressDetail = {summary:OperationRow;as_of:string;documents:OperationRow[];timeline:OperationRow[];lines:OperationRow[];approvals:OperationRow[];statuses:OperationRow;money:OperationRow;blockers:string[];next_action:string;stage_elapsed_hours:number|null;stage_started_at?:string|null;stage_clock_basis?:string;sla_hours?:number|null;sla_breached?:boolean|null;rules:Record<string,unknown>};
+export type Workload = {day:string;timezone:string;window_start:string;window_end:string;as_of:string;incoming:OperationRow[];outgoing:OperationRow[];actual:OperationRow[];basis:string};
+export type StorageLocation = {id:string;code:string;name:string;warehouse?:string;zone?:string;rack?:string;warehouse_id:string;zone_id:string|null;rack_id:string|null;area_type:string;status:string;basis:string;capacity:string|null;used:string|null;remaining:string|null;reserved_inbound:string|null;overflow:string|null;layout:{layout_configured?:boolean;x?:number;y?:number;width?:number;height?:number}};

@@ -12,6 +12,7 @@
   "dependencies": {
     "@nexahoreca/api-client": "*",
     "@nexahoreca/shared": "*",
+    "leaflet": "1.9.4",
     "next": "https://registry.npmjs.org/next/-/next-16.4.6.tgz",
     "react": "19.3.0",
     "react-dom": "19.3.0"

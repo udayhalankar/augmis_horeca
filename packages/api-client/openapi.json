@@ -2594,6 +2594,714 @@
         }
       }
     },
+    "/api/v1/masters/product-families": {
+      "get": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Listing Product-Families",
+        "operationId": "listing_product_families",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Active"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MasterInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Create Product-Families",
+        "operationId": "create_product_families",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_MasterInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/masters/product-families/{record_id}": {
+      "get": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Detail Product-Families",
+        "operationId": "detail_product_families",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_MasterInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Update Product-Families",
+        "operationId": "update_product_families",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_MasterInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/masters/replenishment-policies": {
+      "get": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Listing Replenishment-Policies",
+        "operationId": "listing_replenishment_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Active"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_WarehouseReplenishmentInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Create Replenishment-Policies",
+        "operationId": "create_replenishment_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseReplenishmentInput-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_WarehouseReplenishmentInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/masters/replenishment-policies/{record_id}": {
+      "get": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Detail Replenishment-Policies",
+        "operationId": "detail_replenishment_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_WarehouseReplenishmentInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Update Replenishment-Policies",
+        "operationId": "update_replenishment_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarehouseReplenishmentInput-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_WarehouseReplenishmentInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/masters/service-coverage-policies": {
+      "get": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Listing Service-Coverage-Policies",
+        "operationId": "listing_service_coverage_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 25,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Active"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ServiceCoverageInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Create Service-Coverage-Policies",
+        "operationId": "create_service_coverage_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceCoverageInput-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_ServiceCoverageInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/masters/service-coverage-policies/{record_id}": {
+      "get": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Detail Service-Coverage-Policies",
+        "operationId": "detail_service_coverage_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_ServiceCoverageInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Master data"
+        ],
+        "summary": "Update Service-Coverage-Policies",
+        "operationId": "update_service_coverage_policies",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceCoverageInput-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Record_ServiceCoverageInput_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/masters/customers": {
       "get": {
         "tags": [
@@ -3877,7 +4585,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BinInput"
+                "$ref": "#/components/schemas/BinInput-Input"
               }
             }
           }
@@ -3981,7 +4689,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BinInput"
+                "$ref": "#/components/schemas/BinInput-Input"
               }
             }
           }
@@ -9414,6 +10122,116 @@
                 "schema": {
                   "$ref": "#/components/schemas/BasketResult"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/crm/discovery/policy": {
+      "get": {
+        "tags": [
+          "External business discovery"
+        ],
+        "summary": "Policy",
+        "operationId": "policy_api_v1_crm_discovery_policy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "External business discovery"
+        ],
+        "summary": "Save",
+        "operationId": "save_api_v1_crm_discovery_policy_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Policy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/crm/discovery/search": {
+      "post": {
+        "tags": [
+          "External business discovery"
+        ],
+        "summary": "Search",
+        "operationId": "search_api_v1_crm_discovery_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Search"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -16303,6 +17121,208 @@
         }
       }
     },
+    "/api/v1/commerce/admin/waiting-orders": {
+      "get": {
+        "tags": [
+          "Customer storefront"
+        ],
+        "summary": "Waiting Orders",
+        "operationId": "waiting_orders_api_v1_commerce_admin_waiting_orders_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/commerce/admin/allocate-waiting": {
+      "post": {
+        "tags": [
+          "Customer storefront"
+        ],
+        "summary": "Allocate Waiting",
+        "operationId": "allocate_waiting_api_v1_commerce_admin_allocate_waiting_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllocateWaiting"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/portal/orders/{ident}/cancel": {
+      "post": {
+        "tags": [
+          "Customer storefront"
+        ],
+        "summary": "Cancel Customer Order",
+        "operationId": "cancel_customer_order_api_v1_portal_orders__ident__cancel_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/commerce/admin/orders/{ident}/schedule": {
+      "post": {
+        "tags": [
+          "Customer storefront"
+        ],
+        "summary": "Schedule Customer Order",
+        "operationId": "schedule_customer_order_api_v1_commerce_admin_orders__ident__schedule_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FulfilmentSchedule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/wms/catalog": {
       "get": {
         "tags": [
@@ -17701,6 +18721,230 @@
         }
       }
     },
+    "/api/v1/srm/agreements/catalog": {
+      "get": {
+        "tags": [
+          "Approved repeat purchase sources"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_api_v1_srm_agreements_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/srm/agreements": {
+      "get": {
+        "tags": [
+          "Approved repeat purchase sources"
+        ],
+        "summary": "Listing",
+        "operationId": "listing_api_v1_srm_agreements_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Approved repeat purchase sources"
+        ],
+        "summary": "Save",
+        "operationId": "save_api_v1_srm_agreements_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/srm/agreements/call-off": {
+      "post": {
+        "tags": [
+          "Approved repeat purchase sources"
+        ],
+        "summary": "Purchase",
+        "operationId": "purchase_api_v1_srm_agreements_call_off_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallOff"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/srm/agreements/{ident}/withdraw": {
+      "post": {
+        "tags": [
+          "Approved repeat purchase sources"
+        ],
+        "summary": "Withdraw",
+        "operationId": "withdraw_api_v1_srm_agreements__ident__withdraw_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Version"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/srm/catalog": {
       "get": {
         "tags": [
@@ -18265,6 +19509,94 @@
         }
       }
     },
+    "/api/v1/srm/adhoc-requirements": {
+      "post": {
+        "tags": [
+          "Supplier relationship & procurement"
+        ],
+        "summary": "Srm Create Adhoc Requirements",
+        "operationId": "srm_create_adhoc_requirements_api_v1_srm_adhoc_requirements_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdHocRequirement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/srm/map-requirement": {
+      "post": {
+        "tags": [
+          "Supplier relationship & procurement"
+        ],
+        "summary": "Srm Create Map Requirement",
+        "operationId": "srm_create_map_requirement_api_v1_srm_map_requirement_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapRequirement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/srm/requisitions": {
       "post": {
         "tags": [
@@ -18615,6 +19947,62 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/srm/documents/{ident}/accept-nonstock": {
+      "post": {
+        "tags": [
+          "Supplier relationship & procurement"
+        ],
+        "summary": "Srm Action Accept Nonstock",
+        "operationId": "srm_action_accept_nonstock_api_v1_srm_documents__ident__accept_nonstock_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NonStockAcceptance"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/srm/documents/{ident}/submit": {
@@ -19565,6 +20953,144 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/srm/requirement-matches": {
+      "get": {
+        "tags": [
+          "Supplier relationship & procurement"
+        ],
+        "summary": "Requirement Matches",
+        "operationId": "requirement_matches_api_v1_srm_requirement_matches_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 2000,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/srm/replenishment": {
+      "get": {
+        "tags": [
+          "Supplier relationship & procurement"
+        ],
+        "summary": "Replenishment Evaluations",
+        "operationId": "replenishment_evaluations_api_v1_srm_replenishment_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/srm/replenishment/evaluate": {
+      "post": {
+        "tags": [
+          "Supplier relationship & procurement"
+        ],
+        "summary": "Evaluate Replenishment",
+        "operationId": "evaluate_replenishment_api_v1_srm_replenishment_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__wms__schemas__Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/public/suppliers/{slug}": {
@@ -26089,6 +27615,64 @@
         ]
       }
     },
+    "/api/v1/approvals/processes": {
+      "get": {
+        "tags": [
+          "Central approval engine"
+        ],
+        "summary": "Processes",
+        "operationId": "processes_api_v1_approvals_processes_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "process",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60,
+              "default": "",
+              "title": "Process"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/work/catalog": {
       "get": {
         "tags": [
@@ -29652,6 +31236,1726 @@
           }
         }
       }
+    },
+    "/api/v1/operations/catalog": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Catalog",
+        "operationId": "catalog_api_v1_operations_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/dashboard/{view}": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Dashboard",
+        "operationId": "dashboard_api_v1_operations_dashboard__view__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "View"
+            }
+          },
+          {
+            "name": "starts_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Starts On"
+            }
+          },
+          {
+            "name": "ends_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ends On"
+            }
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Territory Id"
+            }
+          },
+          {
+            "name": "executive_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Executive Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/dashboard/{view}/evidence/{key}": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Evidence",
+        "operationId": "evidence_api_v1_operations_dashboard__view__evidence__key__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "View"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "starts_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Starts On"
+            }
+          },
+          {
+            "name": "ends_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ends On"
+            }
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Territory Id"
+            }
+          },
+          {
+            "name": "executive_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Executive Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/progress/{kind}": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Orders",
+        "operationId": "orders_api_v1_operations_progress__kind__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 150,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "starts_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Starts On"
+            }
+          },
+          {
+            "name": "ends_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ends On"
+            }
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Territory Id"
+            }
+          },
+          {
+            "name": "executive_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Executive Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/progress/{kind}/{ident}": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_api_v1_operations_progress__kind___ident__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/daily": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Workload",
+        "operationId": "workload_api_v1_operations_daily_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/storage": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Locations",
+        "operationId": "locations_api_v1_operations_storage_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/storage/{ident}": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Location",
+        "operationId": "location_api_v1_operations_storage__ident__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/capacity-reservations": {
+      "post": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Reserve Capacity",
+        "operationId": "reserve_capacity_api_v1_operations_capacity_reservations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReserveCapacity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/capacity-reservations/{ident}/release": {
+      "post": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Release Capacity",
+        "operationId": "release_capacity_api_v1_operations_capacity_reservations__ident__release_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseCapacity"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/policy": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Get Policy",
+        "operationId": "get_policy_api_v1_operations_policy_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Save Policy",
+        "operationId": "save_policy_api_v1_operations_policy_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationsPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/operations/dashboard/{view}/evidence/{key}/export": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Export Evidence",
+        "operationId": "export_evidence_api_v1_operations_dashboard__view__evidence__key__export_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "View"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "starts_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Starts On"
+            }
+          },
+          {
+            "name": "ends_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ends On"
+            }
+          },
+          {
+            "name": "territory_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Territory Id"
+            }
+          },
+          {
+            "name": "executive_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Executive Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          },
+          {
+            "name": "supplier_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "name": "product_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Warehouse Id"
+            }
+          },
+          {
+            "name": "role_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/lookups/inbound-transfers": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Inbound Transfers",
+        "operationId": "inbound_transfers_api_v1_operations_lookups_inbound_transfers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operations/lookups/{resource}": {
+      "get": {
+        "tags": [
+          "Process progress and operational control"
+        ],
+        "summary": "Filter Lookup",
+        "operationId": "filter_lookup_api_v1_operations_lookups__resource__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Resource"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Include"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/locations/config": {
+      "get": {
+        "tags": [
+          "Shared location selection"
+        ],
+        "summary": "Config",
+        "operationId": "config_api_v1_locations_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/locations/search": {
+      "get": {
+        "tags": [
+          "Shared location selection"
+        ],
+        "summary": "Search",
+        "operationId": "search_api_v1_locations_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 200,
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/locations/confirm": {
+      "post": {
+        "tags": [
+          "Shared location selection"
+        ],
+        "summary": "Confirm",
+        "operationId": "confirm_api_v1_locations_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmLocation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/locations/selections/{ident}": {
+      "get": {
+        "tags": [
+          "Shared location selection"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_api_v1_locations_selections__ident__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/locations/target": {
+      "get": {
+        "tags": [
+          "Shared location selection"
+        ],
+        "summary": "Target Location",
+        "operationId": "target_location_api_v1_locations_target_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "prospect_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Prospect Id"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Customer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/locations/evidence-exceptions": {
+      "post": {
+        "tags": [
+          "Shared location selection"
+        ],
+        "summary": "Evidence Exception",
+        "operationId": "evidence_exception_api_v1_locations_evidence_exceptions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceException"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/locations/map-assets/{filename}": {
+      "get": {
+        "tags": [
+          "Shared location selection"
+        ],
+        "summary": "Map Asset",
+        "operationId": "map_asset_api_v1_locations_map_assets__filename__get",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Filename"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -29988,8 +33292,170 @@
         ],
         "title": "Activate"
       },
+      "AdHocRequirement": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Description"
+          },
+          "item_type": {
+            "type": "string",
+            "enum": [
+              "stock_goods",
+              "non_stock_goods",
+              "service"
+            ],
+            "title": "Item Type"
+          },
+          "category_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Category Id",
+            "reference": "product-categories"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "reference": "srm-warehouses"
+          },
+          "uom_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uom Id",
+            "label": "Request UOM",
+            "reference": "uoms"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "estimated_unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Estimated Unit Cost"
+          },
+          "gst_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Gst Rate"
+          },
+          "hsn_sac": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Hsn Sac"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 5,
+            "title": "Purpose"
+          },
+          "department": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Department"
+          },
+          "budget_reference": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Budget Reference"
+          },
+          "service_scope": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Service Scope",
+            "default": ""
+          },
+          "needed_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Needed On"
+          },
+          "duplicate_override_reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Duplicate Override Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "description",
+          "item_type",
+          "category_id",
+          "warehouse_id",
+          "uom_id",
+          "quantity",
+          "estimated_unit_cost",
+          "gst_rate",
+          "hsn_sac",
+          "purpose",
+          "department",
+          "budget_reference",
+          "needed_on"
+        ],
+        "title": "AdHocRequirement"
+      },
       "Address": {
         "properties": {
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id",
+            "description": "Confirmed planning pin; manual fallback remains unverified.",
+            "location_picker": true
+          },
           "line1": {
             "type": "string",
             "maxLength": 200,
@@ -30030,6 +33496,49 @@
         "additionalProperties": false,
         "type": "object",
         "title": "Address"
+      },
+      "AddressParts": {
+        "properties": {
+          "line1": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Line1",
+            "default": ""
+          },
+          "line2": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Line2",
+            "default": ""
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "City",
+            "default": ""
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "State",
+            "default": ""
+          },
+          "postal_code": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Postal Code",
+            "default": ""
+          },
+          "country": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Country",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AddressParts"
       },
       "Adjustment": {
         "properties": {
@@ -30104,6 +33613,118 @@
         ],
         "title": "Adjustment"
       },
+      "AgreementInput": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Name"
+          },
+          "supplier_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Supplier Id",
+            "reference": "srm-suppliers"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "reference": "products"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "reference": "warehouses"
+          },
+          "payment_term_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Payment Term Id",
+            "reference": "payment-terms"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "maximum_quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Maximum Quantity",
+            "description": "Maximum base UOM quantity across all non-cancelled POs."
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Price",
+            "description": "Price per base UOM; fixed on independent source approval."
+          },
+          "tax_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Tax Rate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "name",
+          "supplier_id",
+          "product_id",
+          "warehouse_id",
+          "payment_term_id",
+          "starts_on",
+          "ends_on",
+          "maximum_quantity",
+          "unit_price",
+          "tax_rate"
+        ],
+        "title": "AgreementInput"
+      },
       "Allocate": {
         "properties": {
           "command_id": {
@@ -30147,6 +33768,27 @@
           "reference"
         ],
         "title": "Allocate"
+      },
+      "AllocateWaiting": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "warehouse_id"
+        ],
+        "title": "AllocateWaiting"
       },
       "AllocationInput": {
         "properties": {
@@ -30333,6 +33975,36 @@
           "decision"
         ],
         "title": "ApprovalCommand"
+      },
+      "Area": {
+        "properties": {
+          "territory_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Territory Id",
+            "reference": "territories"
+          },
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id",
+            "location_picker": true
+          },
+          "radius_metres": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 100.0,
+            "title": "Radius Metres"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "territory_id",
+          "location_id",
+          "radius_metres"
+        ],
+        "title": "Area"
       },
       "AssignBank": {
         "properties": {
@@ -30852,7 +34524,7 @@
         ],
         "title": "BidLotBreakdown"
       },
-      "BinInput": {
+      "BinInput-Input": {
         "properties": {
           "code": {
             "type": "string",
@@ -30891,6 +34563,106 @@
             ],
             "title": "Version",
             "description": "Required when updating; stale edits return 409."
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageConfiguration-Input"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "reference": "warehouses"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id",
+            "reference": "zones"
+          },
+          "rack_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rack Id",
+            "reference": "racks"
+          },
+          "area_type": {
+            "type": "string",
+            "enum": [
+              "storage",
+              "receiving",
+              "dispatch",
+              "returns",
+              "hold",
+              "damage"
+            ],
+            "title": "Area Type",
+            "default": "storage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "warehouse_id"
+        ],
+        "title": "BinInput"
+      },
+      "BinInput-Output": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9_.\\-/]*$",
+            "title": "Code",
+            "description": "Leave blank to allocate a code.",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Description",
+            "default": ""
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Required when updating; stale edits return 409."
+          },
+          "storage": {
+            "$ref": "#/components/schemas/StorageConfiguration-Output"
           },
           "warehouse_id": {
             "type": "string",
@@ -31216,6 +34988,46 @@
           "updated_at"
         ],
         "title": "CRMRecord"
+      },
+      "CallOff": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "agreement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Agreement Id"
+          },
+          "requisition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requisition Id",
+            "reference": "srm-requisitions"
+          },
+          "requisition_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Requisition Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "agreement_id",
+          "requisition_id",
+          "requisition_version"
+        ],
+        "title": "CallOff"
       },
       "CancelCommand": {
         "properties": {
@@ -31651,6 +35463,11 @@
             "title": "Note",
             "default": ""
           },
+          "accept_backorder": {
+            "type": "boolean",
+            "title": "Accept Backorder",
+            "default": false
+          },
           "quote_token": {
             "type": "string",
             "maxLength": 64,
@@ -31867,6 +35684,38 @@
           "message"
         ],
         "title": "Comment"
+      },
+      "CommercePolicy": {
+        "properties": {
+          "out_of_stock": {
+            "type": "string",
+            "enum": [
+              "inherit",
+              "hide",
+              "show_unavailable",
+              "allow_backorder"
+            ],
+            "title": "Out Of Stock",
+            "default": "inherit"
+          },
+          "backorder_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 730.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backorder Lead Days",
+            "description": "Estimate only; does not guarantee inbound or dispatch."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CommercePolicy"
       },
       "Commit": {
         "properties": {
@@ -32104,6 +35953,94 @@
         ],
         "title": "Configuration"
       },
+      "ConfirmLocation": {
+        "properties": {
+          "address_parts": {
+            "$ref": "#/components/schemas/AddressParts"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Address"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "map_pin",
+              "address_search",
+              "device_fix",
+              "manual_address"
+            ],
+            "title": "Source"
+          },
+          "accuracy_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy M"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Reason"
+          },
+          "provider_reference": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Provider Reference",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "address",
+          "source",
+          "reason"
+        ],
+        "title": "ConfirmLocation"
+      },
       "Contact": {
         "properties": {
           "id": {
@@ -32214,16 +36151,43 @@
             "minimum": 1.0,
             "title": "Version"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id",
+            "location_picker": true
+          },
           "latitude": {
-            "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Latitude"
           },
           "longitude": {
-            "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Longitude"
           },
           "radius_m": {
@@ -32238,9 +36202,7 @@
         "type": "object",
         "required": [
           "command_id",
-          "version",
-          "latitude",
-          "longitude"
+          "version"
         ],
         "title": "Coordinates"
       },
@@ -32493,6 +36455,19 @@
             "maxLength": 2000,
             "title": "Note",
             "default": ""
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id",
+            "location_picker": true
           },
           "order_id": {
             "type": "string",
@@ -33488,14 +37463,26 @@
             "title": "Command Id"
           },
           "position": {
-            "$ref": "#/components/schemas/Position"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Position"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exception_reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Exception Reason",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "command_id",
-          "position"
+          "command_id"
         ],
         "title": "DayCommand"
       },
@@ -34410,6 +38397,46 @@
         ],
         "title": "EventOutput"
       },
+      "EvidenceException": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "delivery_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Delivery Id"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "delivery_id",
+          "reason"
+        ],
+        "title": "EvidenceException"
+      },
       "Expected": {
         "properties": {
           "stock_quantity": {
@@ -34988,6 +39015,47 @@
           "quantity"
         ],
         "title": "FulfilmentLine"
+      },
+      "FulfilmentSchedule": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          },
+          "expected_dispatch_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Dispatch Date",
+            "description": "An estimate, not a guaranteed delivery date. Blank clears the estimate."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "version",
+          "expected_dispatch_date"
+        ],
+        "title": "FulfilmentSchedule"
       },
       "HTTPValidationError": {
         "properties": {
@@ -35589,6 +39657,19 @@
             ],
             "title": "Version"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id",
+            "location_picker": true
+          },
           "customer_id": {
             "type": "string",
             "format": "uuid",
@@ -35596,15 +39677,29 @@
             "reference": "crm-customers"
           },
           "latitude": {
-            "type": "number",
-            "maximum": 90.0,
-            "minimum": -90.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 90.0,
+                "minimum": -90.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Latitude"
           },
           "longitude": {
-            "type": "number",
-            "maximum": 180.0,
-            "minimum": -180.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 180.0,
+                "minimum": -180.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Longitude"
           },
           "notes": {
@@ -35617,9 +39712,7 @@
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "customer_id",
-          "latitude",
-          "longitude"
+          "customer_id"
         ],
         "title": "LocationInput"
       },
@@ -35731,8 +39824,15 @@
           },
           "note": {
             "type": "string",
-            "maxLength": 2000,
-            "title": "Note",
+            "maxLength": 3000,
+            "minLength": 5,
+            "title": "Note"
+          },
+          "purpose_reference": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Purpose Reference",
+            "description": "Project, emergency or other independent demand reference; required to distinguish overlapping catalogue exceptions.",
             "default": ""
           },
           "product_id": {
@@ -35770,12 +39870,49 @@
         "type": "object",
         "required": [
           "command_id",
+          "note",
           "product_id",
           "warehouse_id",
           "quantity",
           "needed_on"
         ],
         "title": "ManualRequirement"
+      },
+      "MapRequirement": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 5,
+            "title": "Note"
+          },
+          "requirement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Requirement Id",
+            "reference": "srm-requirements"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "reference": "srm-products"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "note",
+          "requirement_id",
+          "product_id"
+        ],
+        "title": "MapRequirement"
       },
       "MasterInput": {
         "properties": {
@@ -35997,6 +40134,63 @@
               }
             ],
             "title": "Territory Id"
+          },
+          "warehouse_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warehouse Id"
+          },
+          "risk_levels": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "normal",
+                "high",
+                "critical"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Risk Levels"
+          },
+          "minimum_margin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -1000000.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Margin"
+          },
+          "maximum_margin": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": -1000000.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Margin"
           },
           "steps": {
             "items": {
@@ -36225,6 +40419,61 @@
         ],
         "title": "Move"
       },
+      "NonStockAcceptance": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 5,
+            "title": "Note"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "po_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Po Line Id",
+            "reference": "srm-po-lines"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "accepted_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Accepted On"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "note",
+          "version",
+          "po_line_id",
+          "quantity",
+          "accepted_on"
+        ],
+        "title": "NonStockAcceptance"
+      },
       "NoteLine": {
         "properties": {
           "line_key": {
@@ -36350,6 +40599,82 @@
           "reference"
         ],
         "title": "OpeningPayment"
+      },
+      "OperatingWindow": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Timezone",
+            "description": "Blank uses company timezone.",
+            "default": ""
+          },
+          "shift_start": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Shift Start",
+            "default": "00:00"
+          },
+          "shift_end": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Shift End",
+            "description": "Equal start/end means 24 hours; an end before start crosses midnight.",
+            "default": "00:00"
+          },
+          "cutoff": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Cutoff",
+            "default": "00:00"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "OperatingWindow"
+      },
+      "OperationsPolicy": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version"
+          },
+          "stale_after_minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Stale After Minutes",
+            "default": 5
+          },
+          "stage_slas": {
+            "items": {
+              "$ref": "#/components/schemas/StageSla"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Stage Slas"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "version",
+          "note"
+        ],
+        "title": "OperationsPolicy"
       },
       "OpportunityInput": {
         "properties": {
@@ -37301,6 +41626,37 @@
         ],
         "title": "Page[RackInput]"
       },
+      "Page_ServiceCoverageInput_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Record_ServiceCoverageInput_"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[ServiceCoverageInput]"
+      },
       "Page_SupplierInput_": {
         "properties": {
           "items": {
@@ -37517,6 +41873,37 @@
           "page_size"
         ],
         "title": "Page[WarehouseInput]"
+      },
+      "Page_WarehouseReplenishmentInput_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Record_WarehouseReplenishmentInput_"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[WarehouseReplenishmentInput]"
       },
       "Page_ZoneInput_": {
         "properties": {
@@ -37924,6 +42311,65 @@
           "quantity"
         ],
         "title": "PodLine"
+      },
+      "Policy": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "provider_terms_acknowledged": {
+            "type": "boolean",
+            "title": "Provider Terms Acknowledged",
+            "default": false
+          },
+          "maximum_radius_metres": {
+            "type": "integer",
+            "maximum": 3000.0,
+            "minimum": 100.0,
+            "title": "Maximum Radius Metres",
+            "default": 1000
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/Area"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Areas"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "reason"
+        ],
+        "title": "Policy"
       },
       "PolicyInput-Output": {
         "properties": {
@@ -39259,6 +43705,154 @@
             "title": "Version",
             "description": "Required when updating; stale edits return 409."
           },
+          "auto_replenish": {
+            "type": "boolean",
+            "title": "Auto Replenish",
+            "default": false
+          },
+          "target_stock": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Target Stock",
+            "description": "Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.",
+            "default": "0"
+          },
+          "purchase_pack": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Purchase Pack",
+            "description": "Round purchases upward to this multiple of the purchase UOM.",
+            "default": "1"
+          },
+          "minimum_purchase": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Minimum Purchase",
+            "description": "Minimum order quantity in purchase UOM.",
+            "default": "1"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Lead Time Days",
+            "default": 0
+          },
+          "buyer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Id",
+            "reference": "users"
+          },
+          "preferred_supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Supplier Id",
+            "reference": "suppliers"
+          },
+          "supplier_required": {
+            "type": "boolean",
+            "title": "Supplier Required",
+            "default": false
+          },
+          "commerce_policy": {
+            "$ref": "#/components/schemas/CommercePolicy"
+          },
+          "storage_profile": {
+            "$ref": "#/components/schemas/StorageProfile-Input"
+          },
+          "item_type": {
+            "type": "string",
+            "enum": [
+              "stock_goods",
+              "non_stock_goods",
+              "service"
+            ],
+            "title": "Item Type",
+            "default": "stock_goods"
+          },
+          "in_catalogue": {
+            "type": "boolean",
+            "title": "In Catalogue",
+            "default": true
+          },
+          "catalogue_status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "blocked"
+            ],
+            "title": "Catalogue Status",
+            "default": "approved"
+          },
+          "procurement_eligible": {
+            "type": "boolean",
+            "title": "Procurement Eligible",
+            "default": true
+          },
+          "sales_eligible": {
+            "type": "boolean",
+            "title": "Sales Eligible",
+            "default": true
+          },
+          "family_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Id",
+            "reference": "product-families"
+          },
+          "variant_description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Variant Description",
+            "default": ""
+          },
           "category_id": {
             "anyOf": [
               {
@@ -39496,6 +44090,127 @@
             ],
             "title": "Version",
             "description": "Required when updating; stale edits return 409."
+          },
+          "auto_replenish": {
+            "type": "boolean",
+            "title": "Auto Replenish",
+            "default": false
+          },
+          "target_stock": {
+            "type": "string",
+            "title": "Target Stock",
+            "description": "Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.",
+            "default": "0"
+          },
+          "purchase_pack": {
+            "type": "string",
+            "title": "Purchase Pack",
+            "description": "Round purchases upward to this multiple of the purchase UOM.",
+            "default": "1"
+          },
+          "minimum_purchase": {
+            "type": "string",
+            "title": "Minimum Purchase",
+            "description": "Minimum order quantity in purchase UOM.",
+            "default": "1"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Lead Time Days",
+            "default": 0
+          },
+          "buyer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Id",
+            "reference": "users"
+          },
+          "preferred_supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Supplier Id",
+            "reference": "suppliers"
+          },
+          "supplier_required": {
+            "type": "boolean",
+            "title": "Supplier Required",
+            "default": false
+          },
+          "commerce_policy": {
+            "$ref": "#/components/schemas/CommercePolicy"
+          },
+          "storage_profile": {
+            "$ref": "#/components/schemas/StorageProfile-Output"
+          },
+          "item_type": {
+            "type": "string",
+            "enum": [
+              "stock_goods",
+              "non_stock_goods",
+              "service"
+            ],
+            "title": "Item Type",
+            "default": "stock_goods"
+          },
+          "in_catalogue": {
+            "type": "boolean",
+            "title": "In Catalogue",
+            "default": true
+          },
+          "catalogue_status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "blocked"
+            ],
+            "title": "Catalogue Status",
+            "default": "approved"
+          },
+          "procurement_eligible": {
+            "type": "boolean",
+            "title": "Procurement Eligible",
+            "default": true
+          },
+          "sales_eligible": {
+            "type": "boolean",
+            "title": "Sales Eligible",
+            "default": true
+          },
+          "family_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Family Id",
+            "reference": "product-families"
+          },
+          "variant_description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Variant Description",
+            "default": ""
           },
           "category_id": {
             "anyOf": [
@@ -39918,6 +44633,19 @@
               }
             ],
             "title": "Version"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id",
+            "location_picker": true
           },
           "name": {
             "type": "string",
@@ -41071,7 +45799,7 @@
             "title": "Id"
           },
           "values": {
-            "$ref": "#/components/schemas/BinInput"
+            "$ref": "#/components/schemas/BinInput-Output"
           },
           "created_at": {
             "type": "string",
@@ -41432,6 +46160,47 @@
         ],
         "title": "Record[RackInput]"
       },
+      "Record_ServiceCoverageInput_": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "values": {
+            "$ref": "#/components/schemas/ServiceCoverageInput-Output"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "bank_account_masked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Account Masked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "values",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Record[ServiceCoverageInput]"
+      },
       "Record_SupplierInput_": {
         "properties": {
           "id": {
@@ -41719,6 +46488,47 @@
         ],
         "title": "Record[WarehouseInput]"
       },
+      "Record_WarehouseReplenishmentInput_": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "values": {
+            "$ref": "#/components/schemas/WarehouseReplenishmentInput-Output"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "bank_account_masked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bank Account Masked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "values",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Record[WarehouseReplenishmentInput]"
+      },
       "Record_ZoneInput_": {
         "properties": {
           "id": {
@@ -41837,6 +46647,34 @@
           "reference"
         ],
         "title": "Refund"
+      },
+      "ReleaseCapacity": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "version",
+          "note"
+        ],
+        "title": "ReleaseCapacity"
       },
       "ReminderCommand": {
         "properties": {
@@ -42126,6 +46964,72 @@
           "warehouse_id"
         ],
         "title": "Reserve"
+      },
+      "ReserveCapacity": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "bin_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Bin Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "source_kind": {
+            "type": "string",
+            "pattern": "^(purchase_order|stock_transfer)$",
+            "title": "Source Kind"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 5,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "command_id",
+          "bin_id",
+          "product_id",
+          "quantity",
+          "source_kind",
+          "source_id",
+          "expires_at",
+          "note"
+        ],
+        "title": "ReserveCapacity"
       },
       "Resolve": {
         "properties": {
@@ -42740,6 +47644,42 @@
         ],
         "title": "SavingsBaseline"
       },
+      "Search": {
+        "properties": {
+          "location_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Location Id",
+            "location_picker": true
+          },
+          "territory_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Territory Id",
+            "reference": "territories"
+          },
+          "radius_metres": {
+            "type": "integer",
+            "maximum": 3000.0,
+            "minimum": 100.0,
+            "title": "Radius Metres",
+            "default": 500
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^(all|restaurant|cafe|hotel|caterer)$",
+            "title": "Category",
+            "default": "all"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "location_id",
+          "territory_id"
+        ],
+        "title": "Search"
+      },
       "SequenceInput": {
         "properties": {
           "prefix": {
@@ -42780,6 +47720,411 @@
           "version"
         ],
         "title": "SequenceInput"
+      },
+      "ServiceCoverageInput-Input": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9_.\\-/]*$",
+            "title": "Code",
+            "description": "Leave blank to allocate a code.",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Description",
+            "default": ""
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Required when updating; stale edits return 409."
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "reference": "products"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "reference": "warehouses"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity",
+            "description": "Service/contract units in the canonical base UOM; never physical stock.",
+            "default": "1"
+          },
+          "trigger_basis": {
+            "type": "string",
+            "enum": [
+              "expiry",
+              "entitlement",
+              "calendar"
+            ],
+            "title": "Trigger Basis",
+            "default": "expiry"
+          },
+          "covered_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered Until"
+          },
+          "first_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Due On"
+          },
+          "cycle_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Cycle Days",
+            "default": 30
+          },
+          "remaining_entitlement": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Entitlement"
+          },
+          "minimum_entitlement": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Minimum Entitlement",
+            "default": "0"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Lead Time Days",
+            "default": 0
+          },
+          "auto_renew": {
+            "type": "boolean",
+            "title": "Auto Renew",
+            "default": false
+          },
+          "buyer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Id",
+            "reference": "users"
+          },
+          "preferred_supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Supplier Id",
+            "reference": "suppliers"
+          },
+          "contract_reference": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Contract Reference"
+          },
+          "budget_reference": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Budget Reference"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 5,
+            "title": "Purpose"
+          },
+          "service_scope": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 5,
+            "title": "Service Scope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "product_id",
+          "warehouse_id",
+          "contract_reference",
+          "budget_reference",
+          "purpose",
+          "service_scope"
+        ],
+        "title": "ServiceCoverageInput"
+      },
+      "ServiceCoverageInput-Output": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9_.\\-/]*$",
+            "title": "Code",
+            "description": "Leave blank to allocate a code.",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Description",
+            "default": ""
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Required when updating; stale edits return 409."
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "reference": "products"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "reference": "warehouses"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity",
+            "description": "Service/contract units in the canonical base UOM; never physical stock.",
+            "default": "1"
+          },
+          "trigger_basis": {
+            "type": "string",
+            "enum": [
+              "expiry",
+              "entitlement",
+              "calendar"
+            ],
+            "title": "Trigger Basis",
+            "default": "expiry"
+          },
+          "covered_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered Until"
+          },
+          "first_due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Due On"
+          },
+          "cycle_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 1.0,
+            "title": "Cycle Days",
+            "default": 30
+          },
+          "remaining_entitlement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Entitlement"
+          },
+          "minimum_entitlement": {
+            "type": "string",
+            "title": "Minimum Entitlement",
+            "default": "0"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Lead Time Days",
+            "default": 0
+          },
+          "auto_renew": {
+            "type": "boolean",
+            "title": "Auto Renew",
+            "default": false
+          },
+          "buyer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Id",
+            "reference": "users"
+          },
+          "preferred_supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Supplier Id",
+            "reference": "suppliers"
+          },
+          "contract_reference": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 3,
+            "title": "Contract Reference"
+          },
+          "budget_reference": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Budget Reference"
+          },
+          "purpose": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 5,
+            "title": "Purpose"
+          },
+          "service_scope": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 5,
+            "title": "Service Scope"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "product_id",
+          "warehouse_id",
+          "contract_reference",
+          "budget_reference",
+          "purpose",
+          "service_scope"
+        ],
+        "title": "ServiceCoverageInput"
       },
       "Sla": {
         "properties": {
@@ -43104,6 +48449,34 @@
         ],
         "title": "SlabInput"
       },
+      "StageSla": {
+        "properties": {
+          "process": {
+            "type": "string",
+            "pattern": "^(sales|purchasing)$",
+            "title": "Process"
+          },
+          "stage": {
+            "type": "string",
+            "pattern": "^[a-z_]{2,40}$",
+            "title": "Stage"
+          },
+          "hours": {
+            "type": "integer",
+            "maximum": 8760.0,
+            "minimum": 1.0,
+            "title": "Hours"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "process",
+          "stage",
+          "hours"
+        ],
+        "title": "StageSla"
+      },
       "Start": {
         "properties": {
           "receipt_key": {
@@ -43251,12 +48624,383 @@
         ],
         "title": "Stops"
       },
+      "StorageConfiguration-Input": {
+        "properties": {
+          "layout_configured": {
+            "type": "boolean",
+            "title": "Layout Configured",
+            "description": "Enable explicitly measured 2D grid placement; otherwise the map is an automatic schematic.",
+            "default": false
+          },
+          "x": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "X",
+            "default": 0
+          },
+          "y": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "default": 0
+          },
+          "width": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "default": 1
+          },
+          "height": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Height",
+            "default": 1
+          },
+          "capacity_basis": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "weight_kg",
+              "volume_m3",
+              "carton_positions",
+              "pallet_positions"
+            ],
+            "title": "Capacity Basis",
+            "default": "unknown"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "mixed_sku": {
+            "type": "boolean",
+            "title": "Mixed Sku",
+            "default": true
+          },
+          "segregation": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Segregation",
+            "default": ""
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked",
+            "default": false
+          },
+          "overflow_bin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overflow Bin Id",
+            "reference": "bins"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StorageConfiguration"
+      },
+      "StorageConfiguration-Output": {
+        "properties": {
+          "layout_configured": {
+            "type": "boolean",
+            "title": "Layout Configured",
+            "description": "Enable explicitly measured 2D grid placement; otherwise the map is an automatic schematic.",
+            "default": false
+          },
+          "x": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "X",
+            "default": 0
+          },
+          "y": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "default": 0
+          },
+          "width": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Width",
+            "default": 1
+          },
+          "height": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Height",
+            "default": 1
+          },
+          "capacity_basis": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "weight_kg",
+              "volume_m3",
+              "carton_positions",
+              "pallet_positions"
+            ],
+            "title": "Capacity Basis",
+            "default": "unknown"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "mixed_sku": {
+            "type": "boolean",
+            "title": "Mixed Sku",
+            "default": true
+          },
+          "segregation": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Segregation",
+            "default": ""
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked",
+            "default": false
+          },
+          "overflow_bin_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overflow Bin Id",
+            "reference": "bins"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StorageConfiguration"
+      },
+      "StorageProfile-Input": {
+        "properties": {
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg",
+            "description": "Weight per canonical base unit."
+          },
+          "volume_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume M3",
+            "description": "Occupied volume per canonical base unit."
+          },
+          "carton_positions": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carton Positions"
+          },
+          "pallet_positions": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pallet Positions"
+          },
+          "segregation": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Segregation",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StorageProfile"
+      },
+      "StorageProfile-Output": {
+        "properties": {
+          "weight_kg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight Kg",
+            "description": "Weight per canonical base unit."
+          },
+          "volume_m3": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume M3",
+            "description": "Occupied volume per canonical base unit."
+          },
+          "carton_positions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carton Positions"
+          },
+          "pallet_positions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pallet Positions"
+          },
+          "segregation": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Segregation",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StorageProfile"
+      },
+      "StoreFulfilment": {
+        "properties": {
+          "out_of_stock": {
+            "type": "string",
+            "enum": [
+              "hide",
+              "show_unavailable",
+              "allow_backorder"
+            ],
+            "title": "Out Of Stock",
+            "default": "show_unavailable"
+          },
+          "warehouse_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Warehouse Ids",
+            "multiple": true,
+            "reference": "warehouses"
+          },
+          "disclose_quantity": {
+            "type": "boolean",
+            "title": "Disclose Quantity",
+            "default": false
+          },
+          "fulfilment_policy": {
+            "type": "string",
+            "const": "wait_complete",
+            "title": "Fulfilment Policy",
+            "default": "wait_complete"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StoreFulfilment"
+      },
       "StoreInput": {
         "properties": {
           "command_id": {
             "type": "string",
             "format": "uuid",
             "title": "Command Id"
+          },
+          "fulfilment": {
+            "$ref": "#/components/schemas/StoreFulfilment"
           },
           "slug": {
             "type": "string",
@@ -44872,15 +50616,40 @@
             ],
             "title": "Work Plan Id"
           },
+          "planned_location_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Location Id",
+            "location_picker": true
+          },
           "position": {
-            "$ref": "#/components/schemas/Position"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Position"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exception_reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Exception Reason",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
-          "command_id",
-          "position"
+          "command_id"
         ],
         "title": "VisitStart"
       },
@@ -44924,6 +50693,15 @@
             "title": "Version",
             "description": "Required when updating; stale edits return 409."
           },
+          "operating_window": {
+            "$ref": "#/components/schemas/OperatingWindow"
+          },
+          "replenishment_enabled": {
+            "type": "boolean",
+            "title": "Replenishment Enabled",
+            "description": "Apply explicitly enabled product replenishment defaults at this site. Item/warehouse overrides are configured separately.",
+            "default": false
+          },
           "address": {
             "$ref": "#/components/schemas/Address"
           },
@@ -44946,6 +50724,317 @@
           "name"
         ],
         "title": "WarehouseInput"
+      },
+      "WarehouseReplenishmentInput-Input": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9_.\\-/]*$",
+            "title": "Code",
+            "description": "Leave blank to allocate a code.",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Description",
+            "default": ""
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Required when updating; stale edits return 409."
+          },
+          "auto_replenish": {
+            "type": "boolean",
+            "title": "Auto Replenish",
+            "default": false
+          },
+          "target_stock": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Target Stock",
+            "description": "Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.",
+            "default": "0"
+          },
+          "purchase_pack": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Purchase Pack",
+            "description": "Round purchases upward to this multiple of the purchase UOM.",
+            "default": "1"
+          },
+          "minimum_purchase": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Minimum Purchase",
+            "description": "Minimum order quantity in purchase UOM.",
+            "default": "1"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Lead Time Days",
+            "default": 0
+          },
+          "buyer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Id",
+            "reference": "users"
+          },
+          "preferred_supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Supplier Id",
+            "reference": "suppliers"
+          },
+          "supplier_required": {
+            "type": "boolean",
+            "title": "Supplier Required",
+            "default": false
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "reference": "products"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "reference": "warehouses"
+          },
+          "reorder_level": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Reorder Level",
+            "default": "0"
+          },
+          "safety_stock": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 999999999999.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Safety Stock",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "product_id",
+          "warehouse_id"
+        ],
+        "title": "WarehouseReplenishmentInput"
+      },
+      "WarehouseReplenishmentInput-Output": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[A-Za-z0-9_.\\-/]*$",
+            "title": "Code",
+            "description": "Leave blank to allocate a code.",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Description",
+            "default": ""
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Required when updating; stale edits return 409."
+          },
+          "auto_replenish": {
+            "type": "boolean",
+            "title": "Auto Replenish",
+            "default": false
+          },
+          "target_stock": {
+            "type": "string",
+            "title": "Target Stock",
+            "description": "Order-up-to target in base UOM; must exceed reorder level and safety stock when enabled.",
+            "default": "0"
+          },
+          "purchase_pack": {
+            "type": "string",
+            "title": "Purchase Pack",
+            "description": "Round purchases upward to this multiple of the purchase UOM.",
+            "default": "1"
+          },
+          "minimum_purchase": {
+            "type": "string",
+            "title": "Minimum Purchase",
+            "description": "Minimum order quantity in purchase UOM.",
+            "default": "1"
+          },
+          "lead_time_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Lead Time Days",
+            "default": 0
+          },
+          "buyer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer Id",
+            "reference": "users"
+          },
+          "preferred_supplier_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Supplier Id",
+            "reference": "suppliers"
+          },
+          "supplier_required": {
+            "type": "boolean",
+            "title": "Supplier Required",
+            "default": false
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id",
+            "reference": "products"
+          },
+          "warehouse_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Warehouse Id",
+            "reference": "warehouses"
+          },
+          "reorder_level": {
+            "type": "string",
+            "title": "Reorder Level",
+            "default": "0"
+          },
+          "safety_stock": {
+            "type": "string",
+            "title": "Safety Stock",
+            "default": "0"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "product_id",
+          "warehouse_id"
+        ],
+        "title": "WarehouseReplenishmentInput"
       },
       "WorkPlanInput": {
         "properties": {

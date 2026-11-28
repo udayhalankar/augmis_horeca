@@ -10,10 +10,10 @@ function resolve(field:Schema,root:Schema):Schema {
   return field;
 }
 export function wmsDefaults(schema:Schema,root=schema):Record<string,unknown> {
-  return Object.fromEntries(Object.entries(schema.properties || {}).map(([key,value])=>{const field=resolve(value,root);return [key,field.type === 'array' ? [] : (field.properties ? wmsDefaults(field,root) : field.default!==undefined?field.default:field.enum?.[0]??initialCRMValues({properties:{[key]:field}},'')[key])];}));
+  return Object.fromEntries(Object.entries(schema.properties || {}).filter(([key])=>!(schema.properties?.location_id?.location_picker&&["latitude","longitude"].includes(key))).map(([key,value])=>{const field=resolve(value,root);return [key,field.type === 'array' ? [] : (field.properties ? wmsDefaults(field,root) : field.default!==undefined?field.default:field.enum?.[0]??initialCRMValues({properties:{[key]:field}},'')[key])];}));
 }
 export function WmsFields({schema,root=schema,values,onChange,disabled}: {schema:Schema;root?:Schema;values:Record<string,unknown>;onChange:(v:Record<string,unknown>)=>void;disabled?:boolean}) {
-  return <View style={{gap:18}}>{Object.entries(schema.properties || {}).map(([key,value])=>{
+  return <View style={{gap:18}}>{Object.entries(schema.properties || {}).filter(([key])=>!(schema.properties?.location_id?.location_picker&&["latitude","longitude"].includes(key))).map(([key,value])=>{
     const field=resolve(value,root); const label=key.replaceAll('_',' '); const set=(next:unknown)=>onChange({...values,[key]:next});
     if(field.reference&&field.multiple)return <NativeReferenceInput key={key} resource={field.reference} label={label} value={values[key]} onChange={set} multiple disabled={disabled}/>;
     if(field.type === 'array') {

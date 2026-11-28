@@ -63,6 +63,8 @@ def received(db,plan,op,user):
 def update_receipt_status(db,item,user):
     lines = p.rows(db,item)
     def quantity(line):
+        if item.kind=='po' and line.data.get('item_type') in ('service','non_stock_goods'):
+            return sum((r.quantity for r in db.scalars(select(m.NonStockAcceptance).where(m.NonStockAcceptance.company_id==user.company_id,m.NonStockAcceptance.po_line_id==line.id))),D(0))
         condition = m.ReceiptLine.po_line_id == line.id if item.kind == 'po' else m.ReceiptLine.asn_line_id == line.id
         return sum((r.received for r in db.scalars(select(m.ReceiptLine).where(m.ReceiptLine.company_id == user.company_id,condition))),D(0))
     item.status = 'received' if all(quantity(line) == line.base_quantity for line in lines) else 'part_received';item.version += 1

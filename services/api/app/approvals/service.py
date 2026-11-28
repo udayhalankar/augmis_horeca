@@ -13,7 +13,7 @@ from . import models as m, adapters as a
 
 ACTIVE=('pending','clarification')
 def changed_context(before,after):
-    return any(D(before[k])!=D(after[k]) for k in ('amount','percentage')) or any(before.get(k)!=after.get(k) for k in ('territory_id','source_fingerprint'))
+    return any(D(before[k])!=D(after[k]) for k in ('amount','percentage')) or any(before.get(k)!=after.get(k) for k in ('territory_id','warehouse_id','risk','margin','source_fingerprint'))
 def guard_master_change(db,item,kind,value):
     """Configured price/credit approval routes also govern direct edit screens."""
     if db.info.get('approval_execution'):return
@@ -43,6 +43,12 @@ def role_codes(user):return {r.code for r in user.roles if r.company_id in (None
 def visible(row,user):return row.company_id==user.company_id and (row.requested_by==user.id or row.permission in permission_codes(user) or bool({'approvals.manage','platform.audit.view'} & permission_codes(user)))
 def matches(rule,data):
     ctx=data['context'];amount=D(ctx['amount']);pct=D(ctx['percentage'])
+    margin=ctx.get('margin')
+    if rule.get('warehouse_id') and rule['warehouse_id']!=ctx.get('warehouse_id'):return False
+    if rule.get('risk_levels') and ctx.get('risk','normal') not in rule['risk_levels']:return False
+    for key,lower in [('minimum_margin',True),('maximum_margin',False)]:
+        bound=rule.get(key)
+        if bound is not None and (margin is None or (D(str(margin))<D(str(bound)) if lower else D(str(margin))>D(str(bound)))):return False
     return (rule['module'] in ('*',data['module']) and rule['approval_type'] in ('*',data['approval_type'])
         and amount>=D(rule['minimum_amount']) and (rule['maximum_amount'] is None or amount<=D(rule['maximum_amount']))
         and D(rule['minimum_percentage'])<=pct<=D(rule['maximum_percentage'])
@@ -69,6 +75,8 @@ def ensure(db,source,row,data=None):
         **{k:v for k,v in data.items() if k!='context'},context=context,steps=steps,
         due_at=utcnow()+timedelta(hours=steps[0]['hours']))
     db.add(item);db.flush();event(db,item,None,'submitted','Approval route frozen for this source version.',{'steps':steps,'matrix_id':context['matrix_id']})
+    from .notifications import notify
+    notify(db,item,'submitted')
     return item
 
 def sync(db,company):
@@ -80,10 +88,16 @@ def sync(db,company):
             request.status='superseded';request.version+=1;event(db,request,None,'superseded','Source is no longer awaiting review.')
         elif request.status=='pending' and request.due_at<=utcnow() and not request.escalated:
             request.escalated=True;request.version+=1;event(db,request,None,'escalated','Approval deadline passed; escalation role may now review this level.')
+            from .notifications import notify
+            notify(db,request,'escalated')
     db.flush()
 
 def already_reviewed(db,row):
-    return {str(e.actor_id) for e in db.scalars(select(m.Event).where(m.Event.request_id==row.id,m.Event.action=='level_approved'))} | {str(e.data.get('on_behalf_of','')) for e in db.scalars(select(m.Event).where(m.Event.request_id==row.id,m.Event.action=='level_approved'))}
+    cache=db.info.setdefault('approval_reviewed',{});key=(row.id,row.version)
+    if key not in cache:
+        events=list(db.scalars(select(m.Event).where(m.Event.request_id==row.id,m.Event.action=='level_approved')))
+        cache[key]={str(e.actor_id) for e in events}|{str(e.data.get('on_behalf_of','')) for e in events}
+    return cache[key]
 
 def eligible(db,row,user,delegated=False):
     if not user or not user.is_active or user.company_id!=row.company_id or row.permission not in permission_codes(user):return False
@@ -108,7 +122,10 @@ def output(db,row,user,detail=False):
     requester=db.get(User,row.requested_by) if row.requested_by else None
     result=c.encode({key:getattr(row,key) for key in ('id','source','source_id','source_version','code','approval_type','module','context','steps','level','status','version','due_at','escalated','created_at')})
     result.update({'requested_by':requester.full_name if requester else 'External supplier','actions':actions,'delegated':bool(principal and principal.id!=user.id)})
+    result['process']=row.approval_type
+    result['current_role']=row.steps[row.level]['role'] or 'Authorized source approver'
     if detail:
+        result['eligible_approvers']=[person.full_name for person in db.scalars(select(User).where(User.company_id==row.company_id,User.is_active)) if row.status=='pending' and authority(db,row,person)]
         def actor_label(e):
             actor=db.get(User,e.actor_id) if e.actor_id else None
             label=actor.full_name if actor else 'System'
@@ -118,7 +135,7 @@ def output(db,row,user,detail=False):
                 if person and person.company_id==row.company_id:label+=' (on behalf of '+person.full_name+')'
             return label
         result['history']=[c.encode({'id':e.id,'action':e.action,'note':e.note,'data':e.data,'created_at':e.created_at,'actor':actor_label(e)}) for e in db.scalars(select(m.Event).where(m.Event.request_id==row.id).order_by(m.Event.created_at,m.Event.id))]
-        result['source_path']={'quotation':'/sales','commercial':'/sales','credit':'/sales','procurement':'/procurement','finance':'/finance','stock':'/wms','expense':'/crm','supplier':'/onboarding','rma':'/service','cod':'/logistics','freight':'/logistics','proposal':'/masters','auction':'/auctions','auction_award':'/auctions'}[row.source]
+        result['source_path']={'quotation':'/sales','commercial':'/sales','credit':'/sales','procurement':'/procurement','finance':'/finance','stock':'/wms','expense':'/crm','supplier':'/onboarding','rma':'/service','cod':'/logistics','freight':'/logistics','proposal':'/masters','auction':'/auctions','auction_award':'/auctions','migration':'/migration','agreement':'/procurement/sourcing'}[row.source]
     return result
 
 def decide(db,row,data,user):
@@ -152,6 +169,8 @@ def decide(db,row,data,user):
             row.status='approved' if data.action=='approve' else 'rejected'
             event(db,row,user,row.status,data.note,{'level':row.level+1,'on_behalf_of':str(principal.id),'reference':data.reference})
     row.version+=1;row.updated_at=utcnow();db.flush()
+    from .notifications import notify
+    notify(db,row,data.action)
     return output(db,row,user,True)
 
 def bridge(source):
@@ -190,6 +209,10 @@ def expense_bridge(fn):
 def save_matrix(db,data,user,ident=None):
     rule=data.model_dump(mode='json',exclude={'command_id','version','name','is_active','priority'})
     if rule['module'] not in ['*',*a.MODULES] or rule['approval_type'] not in ['*',*a.TYPES]:fail(422,'matrix_scope','Choose a known module and approval type.')
+    if data.warehouse_id:
+        from app.masters.models import Warehouse
+        from app.masters.service import company_record
+        company_record(db,Warehouse,data.warehouse_id,user.company_id)
     if data.territory_id:
         from app.masters.models import Territory
         territory=db.get(Territory,data.territory_id)

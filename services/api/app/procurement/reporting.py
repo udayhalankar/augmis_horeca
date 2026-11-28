@@ -40,7 +40,9 @@ def performance(db,user,supplier_id=None):
                 completed.append(po)
                 last = max((p.own(db,stock.Operation,r.grn_id,user).created_at for r in receipts),default=None)
                 from zoneinfo import ZoneInfo
-                if last and last.astimezone(ZoneInfo(p.settings(db,user).timezone)).date() <= po.due_on:ontime += 1
+                dates=[last.astimezone(ZoneInfo(p.settings(db,user).timezone)).date()] if last else []
+                dates.extend(row.accepted_on for row in db.scalars(select(m.NonStockAcceptance).where(m.NonStockAcceptance.company_id==user.company_id,m.NonStockAcceptance.po_line_id.in_(ids))))
+                if dates and max(dates)<=po.due_on:ontime+=1
             elif po.due_on < p.day(db,user):overdue += 1
         inspected = [r for r in inspections if r.received > 0 and r.received == r.damaged+r.accepted+r.rejected and not r.hold]
         passed = sum(r.accepted == r.received for r in inspected)

@@ -97,6 +97,9 @@ def command(db, user, request_id, key, data, execute):
             if legacy.get('evaluation_policy') is None and str(legacy.get('charges_tax_rate','0'))=='0':
                 legacy.pop('evaluation_policy',None);legacy.pop('charges_tax_rate',None)
                 compatible=compatible or digest({'path':key,'body':legacy})==receipt.fingerprint
+        if receipt.fingerprint!=fingerprint and key=='srm.requirements' and not getattr(data,'purpose_reference',''):
+            legacy=data.model_dump(mode='json');legacy.pop('purpose_reference',None)
+            compatible=digest({'path':key,'body':legacy})==receipt.fingerprint
         if receipt.fingerprint != fingerprint and key.startswith('wms.'):
             # Step 8 adds optional PO provenance to existing Step 7 stock forms.
             # An absent/null new field must not invalidate an old command receipt.

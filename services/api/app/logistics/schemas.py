@@ -21,6 +21,7 @@ class DeliveryPosition(Input):
     accuracy_m: float = Field(ge=0, le=100, allow_inf_nan=False)
     captured_at: datetime
 class CreateDelivery(Command):
+    location_id: UUID | None = Field(default=None,json_schema_extra={'location_picker':True})
     order_id: UUID = ref('packed-orders')
     planned_date: date
     latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
@@ -79,8 +80,9 @@ class Review(Version):
     reference: str = Field(min_length=1, max_length=200)
 
 class Coordinates(Version):
-    latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
-    longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    location_id: UUID | None = Field(default=None,json_schema_extra={'location_picker':True})
+    latitude: float | None = Field(default=None,ge=-90, le=90, allow_inf_nan=False)
+    longitude: float | None = Field(default=None,ge=-180, le=180, allow_inf_nan=False)
     radius_m: int = Field(default=200, ge=20, le=1000)
 
 class CollectionTerms(Version):

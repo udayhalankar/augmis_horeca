@@ -18,8 +18,9 @@ from . import models as m, schemas as s
 
 
 def store_data(db, company_id):
+    from .fulfilment import settings as fulfilment_settings
     row = db.get(m.Store, company_id)
-    return {'slug':row.slug,'title':row.title,'introduction':row.introduction,'is_enabled':row.is_enabled,'version':row.version} if row else {'slug':f'store-{str(company_id)[:8]}','title':db.get(Company,company_id).name,'introduction':'Foodservice supplies for your business.','is_enabled':False,'version':None}
+    return {'slug':row.slug,'title':row.title,'introduction':row.introduction,'is_enabled':row.is_enabled,'version':row.version,'fulfilment':fulfilment_settings(db,company_id)} if row else {'slug':f'store-{str(company_id)[:8]}','title':db.get(Company,company_id).name,'introduction':'Foodservice supplies for your business.','is_enabled':False,'version':None}
 
 def public_store(db, slug):
     row = db.scalar(select(m.Store).join(Company,Company.id == m.Store.company_id).where(m.Store.slug == slug,m.Store.is_enabled,Company.is_active))
@@ -38,11 +39,11 @@ def identity(db, user, ordering=False):
 
 def published(db, company, ident):
     row = company_record(db,master.Product,ident,company)
-    if not row.is_active or not row.publish_to_ecommerce: fail(404,'product_unavailable','This product is not available in the catalogue.')
+    if not row.is_active or not row.publish_to_ecommerce or not row.in_catalogue or row.catalogue_status!='approved' or not row.sales_eligible or row.item_type!='stock_goods' or not db.get(master.Uom,row.sales_uom_id).is_active: fail(404,'product_unavailable','This product is not available in the catalogue.')
     return row
 
 def catalogue(db, store, q='', category=None, page=1):
-    statement = select(master.Product).where(master.Product.company_id == store.company_id,master.Product.is_active,master.Product.publish_to_ecommerce)
+    statement = select(master.Product).where(master.Product.company_id == store.company_id,master.Product.is_active,master.Product.publish_to_ecommerce,master.Product.in_catalogue,master.Product.catalogue_status=='approved',master.Product.sales_eligible,master.Product.item_type=='stock_goods')
     if q: statement = statement.where(or_(master.Product.name.icontains(q,autoescape=True),master.Product.code.icontains(q,autoescape=True),master.Product.description.icontains(q,autoescape=True)))
     if category:
         ids, seen = {category}, set()
@@ -50,8 +51,11 @@ def catalogue(db, store, q='', category=None, page=1):
         while ids-seen:
             parent = (ids-seen).pop(); seen.add(parent); ids.update(row.id for row in categories if row.parent_id == parent)
         statement = statement.where(or_(master.Product.category_id.in_(ids),master.Product.subcategory_id.in_(ids)))
-    total = db.scalar(select(func.count()).select_from(statement.subquery()))
-    rows = list(db.scalars(statement.order_by(master.Product.name,master.Product.id).offset((page-1)*24).limit(24)))
+    from .fulfilment import availability,Supply
+    supply=Supply(db,store.company_id)
+    eligible=[r for r in db.scalars(statement.order_by(master.Product.name,master.Product.id)) if db.get(master.Uom,r.sales_uom_id).is_active]
+    eligible=[r for r in eligible if (lambda a:a['policy']!='hide' or a['status']=='in_stock')(availability(db,r,public=True,supply=supply))]
+    total=len(eligible);rows=eligible[(page-1)*24:page*24]
     items = []
     for row in rows:
         uom = company_record(db,master.Uom,row.sales_uom_id,store.company_id)
@@ -63,12 +67,12 @@ def catalogue(db, store, q='', category=None, page=1):
         items.append({'id':row.id,'code':row.code,'name':row.name,'description':row.description,'category_id':row.category_id,'subcategory_id':row.subcategory_id,
             'uom_id':uom.id,'uom_code':uom.code,'quantity_decimal_places':uom.decimal_places,
             'images':[{'id':f.id,'url':f'/public/stores/{store.slug}/images/{f.id}'} for f in media],
-            'availability':stock_availability(db,row)})
+            'availability':stock_availability(db,row,supply)})
     return c.encode({'items':items,'total':total,'page':page,'page_size':24})
 
-def stock_availability(db,product):
-    from app.wms.service import catalogue_availability
-    return catalogue_availability(db,product)
+def stock_availability(db,product,supply=None):
+    from .fulfilment import availability
+    return availability(db,product,public=True,supply=supply)
 
 def me(db,user):
     _,subject,store = identity(db,user)
@@ -111,12 +115,12 @@ def priced_cart(db,user,subject,row):
 
 def price_token(db,user,subject,row,basket):
     payload = {'cart':row.id,'version':row.version,'customer':subject.id,'customer_version':subject.version,'store':store_data(db,user.company_id)['version'],
-        'day':c.today(db,user),'pricing':c.commercial_fingerprint(basket)}
+        'day':c.today(db,user),'pricing':c.commercial_fingerprint(basket),'fulfilment':__import__('app.commerce.fulfilment',fromlist=['plan']).plan(db,user.company_id,row.lines)}
     return hmac.new(get_settings().jwt_secret.encode(),c.digest(payload).encode(),hashlib.sha256).hexdigest()
 
 def quote_cart(db,user):
     _,subject,_ = identity(db,user,ordering=True); row = cart_row(db,user,subject); basket = priced_cart(db,user,subject,row)
-    return {'cart':cart_output(row),'pricing':public_price(basket),'quote_token':price_token(db,user,subject,row,basket),'delivery_charge':'0','delivery_note':'Delivery scheduling is confirmed by your account team.'}
+    return {'cart':cart_output(row),'pricing':public_price(basket),'quote_token':price_token(db,user,subject,row,basket),'delivery_charge':'0','delivery_note':'Delivery scheduling is confirmed by your account team.','fulfilment':__import__('app.commerce.fulfilment',fromlist=['plan']).plan(db,user.company_id,row.lines)}
 
 def visible_orders():
     return or_(sales.SalesOrder.confirmed_at.is_not(None), and_(sales.SalesOrder.source == "ecommerce",sales.SalesOrder.commercial_status.in_(["pending","approved","rejected"])))
@@ -137,6 +141,7 @@ def order_output(db,row):
         'customer_reference':row.input_data.get('customer_reference',''),'created_at':row.created_at,'confirmed_at':row.confirmed_at,
         'delivery':snapshot['delivery'],'payment_terms':{'name':snapshot['terms']['name'],'days':snapshot['terms']['days']},
         'pricing':public_price(snapshot['pricing']),'total_amount':snapshot['total_amount'],'currency':row.currency,
+        'fulfilment':__import__('app.commerce.fulfilment',fromlist=['progress']).progress(db,row),'version':row.version,
         'timeline':[{'stage':e.action.split('.')[-1],'at':e.created_at} for e in events], 'invoices':portal_invoices(db,row), 'invoices_available':finance_active(db,row.company_id),
         'delivery_status':delivery.status if delivery else 'delivered' if row.status in ('delivered','closed') else 'in_transit' if row.status == 'dispatched' else 'cancelled' if row.status == 'cancelled' else 'not_dispatched'})
 
@@ -145,16 +150,31 @@ def checkout(db,user,data):
     if not row: fail(409,'cart_conflict','Reload your cart before checkout.')
     check_version(row,data.version); basket = priced_cart(db,user,subject,row)
     if not hmac.compare_digest(data.quote_token,price_token(db,user,subject,row,basket)): fail(409,'price_changed','Prices or account terms changed. Refresh cart prices and review them before placing the order.')
+    from .fulfilment import plan
+    fulfilment=plan(db,user.company_id,row.lines)
+    if fulfilment['requires_acknowledgement'] and not data.accept_backorder:fail(422,'backorder_acknowledgement','Review and accept the unavailable quantities and uncertain lead times before checkout.')
     if not subject.payment_term_id: fail(409,'payment_terms_required','Your account needs agreed payment terms. Contact your account team.')
     payload = ss.OrderInput(command_id=data.command_id,customer_id=subject.id,source='ecommerce',source_reference=f'cart-{row.id}-v{row.version}',
         payment_term_id=subject.payment_term_id,delivery_method=data.delivery_method,delivery_address_id=data.delivery_address_id,delivery_date=data.delivery_date,
         customer_reference=data.customer_reference,notes=data.notes,lines=row.lines)
     created = documents.create_order(db,payload,user,customer_checkout=True); order = db.get(sales.SalesOrder,uuid.UUID(created['id']))
+    order.fulfilment=c.encode(fulfilment)
     action = ss.VersionCommand(command_id=data.command_id,version=order.version,note='Business customer checkout')
     if order.snapshot['approval_required']: documents.submit_order(db,order,action,user,customer_checkout=True)
     else:
         documents.confirm_order(db,order,action,user,customer_checkout=True)
         documents.release_credit(db,order,ss.VersionCommand(command_id=data.command_id,version=order.version,note='Checkout credit check'),user)
+    from .waiting import notify_change
+    notify_change(db,order,'submitted')
+    if fulfilment['requires_acknowledgement']:
+        from app.work.service import integration_task
+        from app.wms.service import refresh_requirements
+        from app.db.models import User
+        actor=db.get(User,order.executive_id)
+        integration_task(db,actor,'backorder:'+str(order.id),'Waiting customer order: '+order.code,'Review warehouse routing, usable stock, uncovered demand and incoming supply.','/wms','wms.reserve')
+        sites=fulfilment['warehouse_ids']
+        if not sites:sites=[str(v) for v in db.scalars(select(master.Warehouse.id).where(master.Warehouse.company_id==user.company_id,master.Warehouse.is_active))]
+        if sites:refresh_requirements(db,actor,uuid.UUID(sites[0]))
     row.lines = []; row.version += 1; db.flush(); return order_output(db,order)
 
 def reorder(db,user,ident,version):

@@ -67,6 +67,8 @@ class PriceList(MasterMixin, Base):
 
 
 class Warehouse(MasterMixin, Base):
+    operating_window: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
+    replenishment_enabled: Mapped[bool] = mapped_column(Boolean,default=False,server_default='false')
     __tablename__ = 'warehouses'
     address: Mapped[dict] = mapped_column(JSONB, default=dict)
     contact_name: Mapped[str] = mapped_column(String(150), default='')
@@ -85,6 +87,7 @@ class Rack(MasterMixin, Base):
 
 
 class Bin(MasterMixin, Base):
+    storage: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
     __tablename__ = 'warehouse_bins'
     warehouse_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('warehouses.id'))
     zone_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('warehouse_zones.id'), nullable=True)
@@ -119,8 +122,32 @@ class Vehicle(MasterMixin, Base):
     transporter_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('transporters.id'), nullable=True)
 
 
-class Product(MasterMixin, Base):
+class ReplenishmentFields:
+    auto_replenish: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+    target_stock: Mapped[Decimal] = mapped_column(Numeric(24,6), default=0, server_default='0')
+    purchase_pack: Mapped[Decimal] = mapped_column(Numeric(24,6), default=1, server_default='1')
+    minimum_purchase: Mapped[Decimal] = mapped_column(Numeric(24,6), default=1, server_default='1')
+    lead_time_days: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    buyer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
+    preferred_supplier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('suppliers.id'))
+    supplier_required: Mapped[bool] = mapped_column(Boolean, default=False, server_default='false')
+
+
+class ProductFamily(MasterMixin, Base):
+    __tablename__ = 'product_families'
+
+
+class Product(ReplenishmentFields, MasterMixin, Base):
+    commerce_policy: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
+    storage_profile: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
     __tablename__ = 'products'
+    item_type: Mapped[str] = mapped_column(String(30), default='stock_goods', server_default='stock_goods')
+    in_catalogue: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
+    catalogue_status: Mapped[str] = mapped_column(String(20), default='approved', server_default='approved')
+    procurement_eligible: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
+    sales_eligible: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')
+    family_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('product_families.id'))
+    variant_description: Mapped[str] = mapped_column(String(500), default='', server_default='')
     category_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('product_categories.id'), nullable=True)
     subcategory_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('product_categories.id'), nullable=True)
     uom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('uoms.id'))
@@ -218,3 +245,37 @@ class ProductAttachment(Base):
     storage_key: Mapped[str] = mapped_column(String(80))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ReplenishmentPolicy(ReplenishmentFields, MasterMixin, Base):
+    __tablename__ = 'replenishment_policies'
+    __table_args__ = (UniqueConstraint('company_id','code',name='uq_replenishment_policies_company_code'),UniqueConstraint('company_id','product_id','warehouse_id'))
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('products.id'))
+    warehouse_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('warehouses.id'))
+    reorder_level: Mapped[Decimal] = mapped_column(Numeric(24,6), default=0)
+    safety_stock: Mapped[Decimal] = mapped_column(Numeric(24,6), default=0)
+
+
+class ServiceCoveragePolicy(MasterMixin, Base):
+    __tablename__ = 'service_coverage_policies'
+    __table_args__ = (UniqueConstraint('company_id','code',name='uq_service_coverage_policies_company_code'),UniqueConstraint('company_id','product_id','warehouse_id'))
+    product_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('products.id'))
+    warehouse_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('warehouses.id'))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(24,6),default=1)
+    trigger_basis: Mapped[str] = mapped_column(String(30),default='expiry')
+    covered_until: Mapped[date | None] = mapped_column(Date)
+    first_due_on: Mapped[date | None] = mapped_column(Date)
+    cycle_days: Mapped[int] = mapped_column(Integer,default=30)
+    remaining_entitlement: Mapped[Decimal | None] = mapped_column(Numeric(24,6))
+    minimum_entitlement: Mapped[Decimal] = mapped_column(Numeric(24,6),default=0)
+    lead_time_days: Mapped[int] = mapped_column(Integer,default=0)
+    auto_renew: Mapped[bool] = mapped_column(Boolean,default=False)
+    buyer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
+    preferred_supplier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('suppliers.id'))
+    contract_reference: Mapped[str] = mapped_column(String(160))
+    budget_reference: Mapped[str] = mapped_column(String(160))
+    purpose: Mapped[str] = mapped_column(Text)
+    service_scope: Mapped[str] = mapped_column(Text)
+    last_token: Mapped[str] = mapped_column(String(160),default='')
+    cycle_number: Mapped[int] = mapped_column(Integer,default=0)
+    last_request_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('procurement_documents.id'))

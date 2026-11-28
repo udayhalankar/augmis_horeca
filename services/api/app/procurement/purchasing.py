@@ -97,7 +97,13 @@ def review(db,item,data,user):
         p.supplier(db,item.supplier_id,user,new_business=True)
         if item.data['valid_until'] < p.day(db,user).isoformat():fail(409,'offer_expired','This supplier offer expired before PO approval.')
         item.data = {**item.data,'approved_at':p.utcnow().isoformat()}
-        award = p.doc(db,item.parent_id,user,'award');rfq = p.doc(db,award.parent_id,user,'rfq');req = p.doc(db,rfq.parent_id,user,'requisition')
+        if item.data.get('approved_source_id'):
+            from .agreements import validate_live
+            source=p.own(db,m.SourceAgreement,uuid.UUID(item.data['approved_source_id']),user);validate_live(db,source,user)
+            if source.status!='approved' or source.version!=item.data['approved_source_version']:fail(409,'approved_source_changed','The approved source changed; re-source this purchase.')
+            req=p.doc(db,item.parent_id,user,'requisition')
+        else:
+            award = p.doc(db,item.parent_id,user,'award');rfq = p.doc(db,award.parent_id,user,'rfq');req = p.doc(db,rfq.parent_id,user,'requisition')
         req.status = 'ordered';req.version += 1
     elif item.kind == 'invoice':
         result = match_result(db,item,user)
@@ -140,6 +146,7 @@ def asn(db,data,user):
     prepared = []
     for value in data.lines:
         src = sources.get(value.po_line_id)
+        if src and src.data.get('item_type') in ('service','non_stock_goods'):fail(422,'nonstock_asn','Non-stock goods and services use verified acceptance, not a stock ASN.')
         if not src:fail(422,'asn_po_line','Use lines from this Purchase Order.')
         received = sum((r.received for r in db.scalars(select(m.ReceiptLine).where(m.ReceiptLine.company_id == user.company_id,m.ReceiptLine.po_line_id == src.id))),D(0))
         pending = D(0)
@@ -152,7 +159,7 @@ def asn(db,data,user):
     item = p.new(db,user,'asn',data,parent=po,status='in_transit',reference=data.tracking_reference);item.due_on = data.estimated_arrival
     item.data = {key:str(getattr(data,key)) for key in ('dispatch_on','estimated_arrival','carrier','tracking_reference')}
     item.data['location'] = 'Supplier dispatched'
-    for value,src in prepared:p.line(db,user,item,p.product(db,src.product_id,user),p.own(db,master.Uom,src.uom_id,user),value.quantity,src.factor,source=src)
+    for value,src in prepared:p.line(db,user,item,p.line_product(db,src,user),p.own(db,master.Uom,src.uom_id,user),value.quantity,src.factor,source=src)
     po.status = 'in_transit';po.version += 1
     return p.finish(db,item,user,'asn.dispatched',data)
 
@@ -188,7 +195,7 @@ def invoice(db,data,user):
     for value in data.lines:
         src = sources.get(value.po_line_id)
         if not src:fail(422,'invoice_po_line','Use lines belonging to this Purchase Order.')
-        p.line(db,user,item,p.product(db,src.product_id,user),p.own(db,master.Uom,src.uom_id,user),value.quantity,src.factor,source=src,
+        p.line(db,user,item,p.line_product(db,src,user),p.own(db,master.Uom,src.uom_id,user),value.quantity,src.factor,source=src,
             unit_price=value.unit_price,discount=value.discount_percent,tax=value.tax_rate)
     net = sum((r.net_amount for r in p.rows(db,item)),D(0));tax = sum((r.tax_amount for r in p.rows(db,item)),D(0))
     charges_tax = p.money(db,user,(data.freight+data.other_charges)*data.charges_tax_rate/100)
@@ -212,12 +219,18 @@ def match_result(db,item,user):
     for line in p.rows(db,item):
         src = p.own(db,m.Line,line.source_line_id,user)
         receipts = list(db.scalars(select(m.ReceiptLine).where(m.ReceiptLine.company_id == user.company_id,m.ReceiptLine.po_line_id == src.id)))
-        accepted = sum((r.accepted for r in receipts),D(0));used = sum((r.base_quantity for r in others if r.source_line_id == src.id),D(0))
-        if line.base_quantity > accepted-used:reasons.append('accepted_grn_quantity_exceeded')
+        accepted = sum((r.accepted for r in receipts),D(0))
+        nonstock=src.data.get('item_type') in ('service','non_stock_goods')
+        acceptances=[]
+        if nonstock:
+            acceptances=list(db.scalars(select(m.NonStockAcceptance).where(m.NonStockAcceptance.company_id==user.company_id,m.NonStockAcceptance.po_line_id==src.id)))
+            accepted=sum((r.quantity for r in acceptances),D(0))
+        used = sum((r.base_quantity for r in others if r.source_line_id == src.id),D(0))
+        if line.base_quantity > accepted-used:reasons.append('accepted_service_or_nonstock_quantity_exceeded' if nonstock else 'accepted_grn_quantity_exceeded')
         if line.base_quantity+used > src.base_quantity:reasons.append('po_quantity_exceeded')
         if (line.unit_price,line.discount_percent,line.tax_rate,line.factor,line.uom_id) != (src.unit_price,src.discount_percent,src.tax_rate,src.factor,src.uom_id):reasons.append('po_price_or_tax_variance')
         evidence.append({'po_line_id':str(src.id),'invoice_base_quantity':str(line.base_quantity),'accepted_base_quantity':str(accepted),
-            'previously_claimed_base_quantity':str(used),'grn_ids':sorted({str(r.grn_id) for r in receipts})})
+            'previously_claimed_base_quantity':str(used),'grn_ids':sorted({str(r.grn_id) for r in receipts}),'receipt_basis':'independent_acceptance' if nonstock else 'qc_grn','acceptance_ids':[str(r.id) for r in acceptances]})
     for key in ('freight','other_charges'):
         used = sum((D(other.data[key]) for other in other_invoices),D(0))
         if D(item.data[key])+used > D(po.data[key]):reasons.append(key+'_exceeds_purchase_order')
@@ -275,11 +288,12 @@ def cancel(db,item,data,user):
         if item.status in ('approved','part_paid','paid') or p.children(db,item,'payment'):fail(409,'invoice_reversal_required','Approved or settled invoices require a finance reversal workflow.')
     if item.kind == 'po':
         line_ids = [r.id for r in p.rows(db,item)]
-        if db.scalar(select(m.ReceiptLine.id).where(m.ReceiptLine.company_id == user.company_id,m.ReceiptLine.po_line_id.in_(line_ids))) or p.children(db,item,'invoice') or p.children(db,item,'asn'):
+        if db.scalar(select(m.ReceiptLine.id).where(m.ReceiptLine.company_id == user.company_id,m.ReceiptLine.po_line_id.in_(line_ids))) or db.scalar(select(m.NonStockAcceptance.id).where(m.NonStockAcceptance.company_id==user.company_id,m.NonStockAcceptance.po_line_id.in_(line_ids))) or p.children(db,item,'invoice') or p.children(db,item,'asn'):
             fail(409,'po_fulfilment_exists','A PO with dispatch, receipt or invoice history requires a procurement exception workflow.')
     if item.kind == 'asn':
         line_ids = [r.id for r in p.rows(db,item)]
         if db.scalar(select(m.ReceiptLine.id).where(m.ReceiptLine.company_id == user.company_id,m.ReceiptLine.asn_line_id.in_(line_ids))):fail(409,'asn_receipt_exists','An ASN with receipts cannot be cancelled.')
+    if item.kind=='requisition' and any(row.status not in p.VOID for row in p.children(db,item,'po')):fail(409,'requisition_po_exists','Resolve the linked repeat-source PO before cancelling the requisition.')
     if item.kind in ('rfq','requisition'):
         if any(r.status not in p.VOID for r in p.children(db,item,'rfq' if item.kind == 'requisition' else 'award')):
             fail(409,'procurement_children_exist','Resolve downstream sourcing/award documents before cancellation.')
@@ -289,3 +303,22 @@ def cancel(db,item,data,user):
 def payable(db,item,include_pending=False):
     from app.finance.service import ap_remaining
     return ap_remaining(db,item,include_pending)
+
+
+def accept_nonstock(db,item,data,user):
+    check_version(item,data.version)
+    if item.kind!='po' or item.status not in ('approved','acknowledged','in_transit','part_received'):
+        fail(409,'nonstock_acceptance_state','Accept work against an approved, open purchase order.')
+    line=p.own(db,m.Line,data.po_line_id,user)
+    if line.document_id!=item.id or line.data.get('item_type') not in ('service','non_stock_goods'):
+        fail(422,'nonstock_line_required','Select a non-stock goods or service line from this PO.')
+    if data.accepted_on>p.day(db,user):fail(422,'future_acceptance','Record completed acceptance, not a future date.')
+    if item.created_by==user.id:fail(403,'acceptance_self_review','A different authorized receiver must verify completed work.')
+    p.precision(db,p.own(db,master.Uom,line.base_uom_id,user),data.quantity)
+    already=sum((r.quantity for r in db.scalars(select(m.NonStockAcceptance).where(m.NonStockAcceptance.company_id==user.company_id,m.NonStockAcceptance.po_line_id==line.id))),D(0))
+    if already+data.quantity>line.base_quantity:fail(409,'acceptance_exceeds_order','Accepted scope/quantity exceeds this PO line.')
+    row=m.NonStockAcceptance(company_id=user.company_id,po_line_id=line.id,quantity=data.quantity,accepted_by=user.id,evidence=data.note,accepted_on=data.accepted_on)
+    db.add(row);db.flush()
+    from .receiving import update_receipt_status
+    update_receipt_status(db,item,user)
+    return p.finish(db,item,user,'nonstock.accepted',data)

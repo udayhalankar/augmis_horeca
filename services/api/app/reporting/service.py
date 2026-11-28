@@ -100,7 +100,7 @@ class Context:
         person=self.people.get(actor);party=self.customers.get(customer);vendor=self.suppliers.get(supplier);sku=self.products.get(product)
         tid=ident(territory) or (party.territory_id if party else None);area=self.territories.get(tid)
         return dict(id=str(row.id),reference=reference,date=self.local(when),status=status,path=path,
-            customer=party.name if party else 'Unassigned',supplier=vendor.name if vendor else 'Unassigned',product=sku.name if sku else 'Unallocated',
+            customer=party.name if party else 'Unassigned',supplier=vendor.name if vendor else 'Unassigned',product=sku.name if sku else (getattr(row,'data',{}) or {}).get('product_name','Unallocated'),
             territory=area.name if area else 'Unassigned',executive=person.full_name if person else 'Unassigned',
             _customer=str(customer or ''),_supplier=str(supplier or ''),_product=[str(p) for p in (product_ids or ([product] if product else []))],_territory=str(tid or ''),_role=[str(r.id) for r in person.roles] if person else [],_actor=str(actor or ''),
             **values)

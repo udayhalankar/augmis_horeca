@@ -32,6 +32,10 @@ def store(slug:str,db:Session=Depends(get_db)):
 def categories(slug:str,db:Session=Depends(get_db)):
     store = v.public_store(db,slug)
     products = db.scalars(select(master.Product).where(master.Product.company_id == store.company_id,master.Product.is_active,master.Product.publish_to_ecommerce))
+    from .fulfilment import availability,Supply
+    supply=Supply(db,store.company_id)
+    products=[row for row in products if row.in_catalogue and row.catalogue_status=='approved' and row.sales_eligible and row.item_type=='stock_goods' and db.get(master.Uom,row.sales_uom_id).is_active]
+    products=[row for row in products if (lambda a:a['policy']!='hide' or a['status']=='in_stock')(availability(db,row,public=True,supply=supply))]
     ids = {ident for row in products for ident in (row.category_id,row.subcategory_id) if ident}
     rows = list(db.scalars(select(master.ProductCategory).where(master.ProductCategory.company_id == store.company_id,master.ProductCategory.is_active)))
     for _ in range(len(rows)):
@@ -69,6 +73,8 @@ def save_settings(data:s.StoreInput,request:Request,user:User=Depends(require_pe
         if row: check_version(row,data.version); row.version += 1
         elif data.version is not None: fail(409,'edit_conflict','Reload store settings.')
         else: row = m.Store(company_id=user.company_id); db.add(row)
+        for ident in data.fulfilment.warehouse_ids:company_record(db,master.Warehouse,ident,user.company_id)
+        row.fulfilment=data.fulfilment.model_dump(mode='json')
         for key in ('slug','title','introduction','is_enabled'): setattr(row,key,getattr(data,key))
         db.flush(); return v.store_data(db,user.company_id)
     return c.command(db,user,request.state.request_id,'commerce.settings',data,execute)
@@ -280,3 +286,54 @@ def quotations(customer_id:uuid.UUID,q:str=Query(default='',max_length=100),page
     rows = db.scalars(stmt)
     return [{'id':row.id,'code':row.code,'name':row.code} for row in rows]
 
+
+
+@router.get('/commerce/admin/waiting-orders')
+def waiting_orders(warehouse_id:uuid.UUID,user=Depends(require_permission('wms.reserve')),db:Session=Depends(get_db)):
+    from .waiting import queue
+    company_record(db,master.Warehouse,warehouse_id,user.company_id)
+    return queue(db,user,warehouse_id)
+
+class AllocateWaiting(s.SalesCommand):
+    warehouse_id:uuid.UUID
+
+@router.post('/commerce/admin/allocate-waiting')
+def allocate_waiting(data:AllocateWaiting,request:Request,user=Depends(require_permission('wms.reserve')),db:Session=Depends(get_db)):
+    from .waiting import allocate
+    def execute():
+        company_record(db,master.Warehouse,data.warehouse_id,user.company_id)
+        return allocate(db,user,data.warehouse_id,data.command_id)
+    return c.command(db,user,request.state.request_id,'commerce.allocate-waiting',data,execute)
+
+@router.post('/portal/orders/{ident}/cancel')
+def cancel_customer_order(ident:uuid.UUID,data:ss.CancelCommand,request:Request,user=Depends(customer_user),db:Session=Depends(get_db)):
+    def execute():
+        _,subject,_=v.identity(db,user)
+        row=v.own_order(db,user,subject,ident)
+        if row.source!='ecommerce' or row.status not in ('draft','confirmed','credit_approved'):fail(409,'customer_cancellation_state','Contact customer service for allocated, dispatched or delivered order changes.')
+        from app.sales.documents import cancel_order
+        cancel_order(db,row,data,user,customer_checkout=True)
+        from .waiting import notify_change
+        notify_change(db,row,'cancelled')
+        from app.work.service import resolve_integration_task
+        resolve_integration_task(db,user,'backorder:'+str(row.id))
+        from app.wms.service import refresh_requirements
+        for site in (row.fulfilment or {}).get('warehouse_ids',[]):refresh_requirements(db,user,uuid.UUID(site))
+        return v.order_output(db,row)
+    return c.command(db,user,request.state.request_id,'commerce.cancel.'+str(ident),data,execute)
+
+@router.post('/commerce/admin/orders/{ident}/schedule')
+def schedule_customer_order(ident:uuid.UUID,data:s.FulfilmentSchedule,request:Request,user=Depends(require_permission('sales.write')),db:Session=Depends(get_db)):
+    def execute():
+        row=c.document(db,sales.SalesOrder,ident,user);check_version(row,data.version)
+        if row.source!='ecommerce' or row.status not in ('confirmed','credit_approved','allocated','picking','packed'):fail(409,'schedule_state','Only an open storefront fulfilment commitment can be rescheduled.')
+        if len(data.note.strip())<5:fail(422,'schedule_reason','Record why the dispatch estimate changed.')
+        if data.expected_dispatch_date and data.expected_dispatch_date<c.today(db,user):fail(422,'schedule_date','The new estimate cannot be in the past.')
+        previous=(row.fulfilment or {}).get('expected_dispatch_date');expected=data.expected_dispatch_date.isoformat() if data.expected_dispatch_date else None
+        row.fulfilment={**row.fulfilment,'expected_dispatch_date':expected,'schedule_note':data.note,'schedule_updated_at':__import__('app.db.models',fromlist=['utcnow']).utcnow().isoformat()};row.version+=1
+        c.event(db,user,'order.dispatch_estimate_changed',order=row,note=data.note,details={'before':previous,'after':expected,'estimate_only':True})
+        db.flush()
+        from .waiting import notify_change
+        notify_change(db,row,'dispatch_estimate_changed')
+        return v.order_output(db,row)
+    return c.command(db,user,request.state.request_id,'commerce.schedule.'+str(ident),data,execute)

@@ -1,4 +1,5 @@
 "use client";
+import {WaitingOrders} from "./waiting-orders";
 import {RelatedDocuments} from '@/components/documents/related-documents';
 import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
 import {TableHeader} from '@/components/ui/table-header';
@@ -12,9 +13,9 @@ import { useSession } from '@/components/session-provider';
 import { ErrorMessage } from '@/components/masters/master-workspace';
 import { SchemaFields, defaults, title } from '@/components/masters/schema-form';
 
-type Tab = 'balances' | 'orders' | 'operations' | 'ledger' | 'requirements';
-const tabs: Tab[] = ['balances','orders','operations','ledger','requirements'];
-const labels = { balances:'Stock balances', orders:'Pick & pack orders', operations:'Operations & approvals', ledger:'Inventory ledger', requirements:'Procurement requirements' };
+type Tab = 'balances' | 'orders' | 'operations' | 'ledger' | 'requirements' | 'waiting';
+const tabs: Tab[] = ['balances','orders','operations','ledger','requirements','waiting'];
+const labels = { balances:'Stock balances', orders:'Pick & pack orders', operations:'Operations & approvals', ledger:'Inventory ledger', waiting:'Waiting orders',requirements:'Procurement requirements' };
 const empty = <T,>(): WmsPage<T> => ({items:[],total:0,page:1,page_size:25});
 const filters: Schema = {type:'object',properties:{product_id:{type:'string',reference:'wms-products'},warehouse_id:{type:'string',reference:'wms-warehouses'}}};
 
@@ -26,6 +27,7 @@ export function WmsWorkspace() {
 }
 
 function Warehouse({actor,permissions}: {actor:string;permissions:string[]}) {
+  const [locationContext,setLocationContext]=useState<{id:string;code:string;warehouse_id:string}|null>(null);
   const [actions,setActions] = useState<WmsAction[]>([]); const [tab,setTab] = useState<Tab>('balances');
   const [balances,setBalances] = useState<WmsBalance[]>([]); const [orders,setOrders] = useState(empty<WmsOrderSummary>());
   const [operations,setOperations] = useState(empty<WmsOperation>()); const [ledger,setLedger] = useState(empty<WmsLedger>()); const [requirements,setRequirements] = useState(empty<WmsRequirement>());
@@ -35,8 +37,14 @@ function Warehouse({actor,permissions}: {actor:string;permissions:string[]}) {
   const [busy,setBusy] = useState(false); const [loading,setLoading] = useState(false); const [error,setError] = useState<unknown>(null); const [message,setMessage] = useState('');
   const issuer = useRef(createCommandIssuer(() => crypto.randomUUID()));
   const loadSequence = useRef(0);
-  useEffect(() => { void api.request<WmsAction[]>('/wms/catalog').then(setActions).catch(setError); },[]);
+  useEffect(() => {let live=true;void api.request<WmsAction[]>('/wms/catalog').then(async definitions=>{
+    if(!live)return;setActions(definitions);const params=new URLSearchParams(window.location.search);const bin=params.get('bin');const requested=params.get('action');const source=params.get('operation');const orderId=params.get('order');
+    if(source){const row=await api.request<WmsOperation>('/wms/operations/'+encodeURIComponent(source));if(live){setTab('operations');setOperation(row);}}
+    else if(orderId){const row=await api.request<WmsOrder>('/wms/orders/'+encodeURIComponent(orderId));if(live){setTab('orders');setOrder(row);}}
+    else if(bin){const data=await api.request<{location:{id:string;code:string;warehouse_id:string}}>('/operations/storage/'+encodeURIComponent(bin));if(!live)return;setLocationContext(data.location);setFilter({warehouse_id:data.location.warehouse_id});const next=definitions.find(a=>a.key===requested&&a.scope==='new'&&a.can_manage);if(next){const initial=defaults(next.schema) as Record<string,unknown>;const key=next.key==='putaway'?'target_bin_id':next.schema.properties?.source_bin_id?'source_bin_id':'bin_id';initial[key]=bin;setTab('operations');setAction(next);setValues(initial);}else if(requested)setError(new Error('This warehouse action is unavailable with your permissions.'));}
+  }).catch(e=>{if(live)setError(e);});return()=>{live=false;};},[]);
   const load = useCallback(async () => {
+    if(tab==='waiting')return;
     const sequence = ++loadSequence.current;
     setLoading(true);
     try {
@@ -55,6 +63,7 @@ function Warehouse({actor,permissions}: {actor:string;permissions:string[]}) {
     setAction(next); setError(null); setMessage('');
     const initial = defaults(next.schema) as Record<string,unknown>;
     if (next.key === 'pick' && order) initial.reservation_ids = order.reservations.filter(r=>r.status === 'reserved').map(r=>r.id);
+    if(locationContext){const key=next.key==='putaway'?'target_bin_id':next.schema.properties?.source_bin_id?'source_bin_id':'bin_id';if(next.schema.properties?.[key])initial[key]=locationContext.id;}
     setValues(initial);
   }
   async function openOrder(id:string) { setError(null); setAction(null); setOperation(null); try { setOrder(await api.request<WmsOrder>(`/wms/orders/${id}`)); } catch(e) {setError(e);} }
@@ -76,9 +85,10 @@ function Warehouse({actor,permissions}: {actor:string;permissions:string[]}) {
   const currentPage = tab === 'orders' ? orders : tab === 'operations' ? operations : tab === 'ledger' ? ledger : requirements;
   const formSchema = action ? {...action.schema,properties:Object.fromEntries(Object.entries(action.schema.properties || {}).filter(([key])=>key !== 'reservation_ids'))} : {};
   return <div className="wms-workspace"><div className="page-heading"><div><span className="eyebrow">INVENTORY & OPERATIONS</span><h1>Warehouse</h1><p>Receive, inspect, reserve and fulfil from one auditable stock ledger. All quantities below use product base UOM.</p></div><button className="button-secondary" disabled={busy || loading} onClick={()=>void load()}>Refresh warehouse</button></div>
-    <WorkspaceTabs label="Warehouse views" items={tabs.map(t=>({key:t,label:labels[t]}))} value={tab} onChange={key=>{setTab(key);setPage(1);setOrder(null);setOperation(null);setAction(null);setError(null);}} disabled={busy}>
+    {locationContext&&<p className="panel">Location context: <strong>{locationContext.code}</strong> · existing warehouse rules and approvals apply. <button className="button-text" onClick={()=>setLocationContext(null)}>Clear location context</button></p>}
+    <WorkspaceTabs label="Warehouse views" items={tabs.filter(t=>t!=='waiting'||permissions.includes('wms.reserve')).map(t=>({key:t,label:labels[t]}))} value={tab} onChange={key=>{setTab(key);setPage(1);setOrder(null);setOperation(null);setAction(null);setError(null);}} disabled={busy}>
 
-    {!action&&error != null && <><ErrorMessage error={error} /><p>If a stock action was interrupted, retry the unchanged form. Check Operations and the ledger before entering it as a new action.</p></>}{message && <p role="status" className="success-message">{message}</p>}
+    {tab==='waiting'&&<WaitingOrders/>}{!action&&error != null && <><ErrorMessage error={error} /><p>If a stock action was interrupted, retry the unchanged form. Check Operations and the ledger before entering it as a new action.</p></>}{message && <p role="status" className="success-message">{message}</p>}
     {action&&<FormDialogFrame title={action.title} onClose={()=>setAction(null)} busy={busy} feedback={<ErrorMessage error={error}/>}><DialogForm className="panel master-form" onSubmit={e=>void run(e)} footer={<><div className="form-actions"><button type="submit" disabled={busy}>Record warehouse action</button><button type="button" className="button-secondary" disabled={busy} onClick={()=>setAction(null)}>Close form</button></div></>}><p>Record completed physical work accurately. Changes are posted online and cannot be queued offline.</p><>{action.scope==='new'&&<label className="ui-operation-type">Operation type<select aria-label="Operation type" value={action.key} disabled={busy} onChange={e=>{const next=newActions.find(a=>a.key===e.target.value);if(next)choose(next);}}>{newActions.map(a=><option key={a.key} value={a.key}>{a.title}</option>)}</select></label>}</><SchemaFields schema={formSchema} value={values} onChange={setValues} disabled={busy} />
       {action.key === 'pick' && order && <fieldset><legend>Pick list · select completed picks</legend>{order.reservations.filter(r=>r.status === 'reserved').map(r=><label className="wms-check" key={r.id}><input type="checkbox" checked={((values.reservation_ids || []) as string[]).includes(r.id)} disabled={busy} onChange={e=>setValues({...values,reservation_ids:e.target.checked ? [...(values.reservation_ids as string[]),r.id] : (values.reservation_ids as string[]).filter(id=>id !== r.id)})} />{order.lines.find(l=>l.id === r.order_line_id)?.product_code} · {r.bin_code} · {r.quantity} base units</label>)}</fieldset>}
       </DialogForm></FormDialogFrame>}
@@ -94,7 +104,7 @@ function Warehouse({actor,permissions}: {actor:string;permissions:string[]}) {
       {operation.data.review_note != null && <p>Review: {String(operation.data.review_note)}</p>}
       <div className="form-actions no-print">{wmsActions(actions,'operations',operation.status,operation.kind).filter(a=>a.key !== 'review' || operation.created_by !== actor).map(a=><button key={a.key} disabled={busy} onClick={()=>choose(a)}>{a.title}</button>)}</div>
       {operation.status === 'pending_approval' && operation.created_by === actor && <p>A different authorized person must approve or reject this stock variance.</p>}</section>}
-    <section className="panel"><TableHeader title={labels[tab]} actions={tab==='operations'&&newActions.length>0&&<button className="button-primary" disabled={busy} onClick={()=>{setOrder(null);setOperation(null);choose(newActions[0]);}}>New warehouse operation</button>}/>{['balances','ledger'].includes(tab) && <SchemaFields schema={filters} value={filter} onChange={v=>{setFilter(v);setPage(1);}} disabled={busy} />}{tab === 'orders' && <label>Search order code<input aria-label="Search order code" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} /></label>}
+    {tab!=='waiting'&&<section className="panel"><TableHeader title={labels[tab]} actions={tab==='operations'&&newActions.length>0&&<button className="button-primary" disabled={busy} onClick={()=>{setOrder(null);setOperation(null);choose(newActions[0]);}}>New warehouse operation</button>}/>{['balances','ledger'].includes(tab) && <SchemaFields schema={filters} value={filter} onChange={v=>{setFilter(v);setPage(1);}} disabled={busy} />}{tab === 'orders' && <label>Search order code<input aria-label="Search order code" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} /></label>}
       {loading && <p role="status">Loading warehouse records…</p>}
       {tab === 'balances' && (balances.length ? balances.map(b=><article className="wms-stock" key={`${b.product_id}:${b.warehouse_id}`}><h3>{b.product_code} · {b.product_name}</h3><p>{b.warehouse_name} · {b.uom_code}</p><dl className="wms-totals">{(['on_hand','reserved','available','hold_damage','receiving','picked','in_transit'] as const).map(key=><div key={key}><dt>{title(key)}</dt><dd>{b[key]}</dd></div>)}</dl><details><summary>Bin balances</summary><Grid headings={['Bin','State','Quantity','Reserved']} rows={b.bins.map(bin=>[bin.bin_code,title(bin.bucket),bin.quantity,bin.reserved])} /></details></article>) : <p>No stock records yet. Receive goods or request an independently approved opening-stock adjustment.</p>)}
       {tab === 'orders' && <Grid headings={['Order','Customer','Status','']} rows={orders.items.map(row=>[row.code,row.customer_name,title(row.status),<button key={row.id} className="button-text" disabled={busy} onClick={()=>void openOrder(row.id)}>Open {row.code}</button>])} />}
@@ -102,5 +112,5 @@ function Warehouse({actor,permissions}: {actor:string;permissions:string[]}) {
       {tab === 'ledger' && <Grid headings={['Entry','When','Product','Bin / state','Document','In','Out','Reserved Δ','Balance']} rows={ledger.items.map(row=>[String(row.entry_number),new Date(row.created_at).toLocaleString(),row.product_code,`${row.bin_code} / ${title(row.bucket)}`,row.document_reference,row.quantity_in,row.quantity_out,row.reserved_delta,row.balance_after])} />}
       {tab === 'requirements' && <><p>One net stock requirement per product and warehouse combines reorder and unreserved demand without adding overlapping signals twice.</p>{permissions.includes('wms.reserve')&&<button className="button-secondary" disabled={busy} onClick={()=>void refreshRequirements()}>Refresh reorder detection</button>}<Grid headings={['Product','Warehouse','Required base quantity','Status']} rows={requirements.items.map(row=>[row.product_code,row.warehouse_name,row.quantity,title(row.status)])} /></>}
       {tab !== 'balances' && <div className="form-actions no-print"><button className="button-secondary" disabled={page <= 1 || busy} onClick={()=>setPage(page-1)}>Previous page</button><span>Page {page} · {currentPage.total} records</span><button className="button-secondary" disabled={page*25 >= currentPage.total || busy} onClick={()=>setPage(page+1)}>Next page</button></div>}
-    </section></WorkspaceTabs></div>;
+    </section>}</WorkspaceTabs></div>;
 }

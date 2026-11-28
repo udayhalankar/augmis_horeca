@@ -21,8 +21,9 @@ def owned(db, model, ident, user):
 
 def product(db, ident, user, active=True):
     row = owned(db, master.Product, ident, user)
+    if row.item_type!='stock_goods':fail(409,'non_stock_inventory','Services and non-stock goods use acceptance, not physical inventory.')
     uom = owned(db, master.Uom, row.uom_id, user)
-    if active and (not row.is_active or not uom.is_active): fail(409, 'inactive_product', 'Use an active product and base UOM.')
+    if active and (not row.is_active or not uom.is_active or not row.in_catalogue or row.catalogue_status!='approved'): fail(409, 'inactive_product', 'Use an active product and base UOM.')
     return row
 
 
@@ -50,7 +51,7 @@ def location(db, ident, user, area=None, active=True):
 def eligible(db, bin_id, company_id):
     # Used for derived availability only; writes additionally validate hierarchy.
     row = db.get(master.Bin, bin_id)
-    if not row or row.company_id != company_id or row.area_type != 'storage' or not row.is_active: return False
+    if not row or row.company_id != company_id or row.area_type != 'storage' or not row.is_active or (row.storage or {}).get('blocked'): return False
     warehouse = db.get(master.Warehouse, row.warehouse_id)
     if not warehouse or warehouse.company_id != company_id or not warehouse.is_active: return False
     if row.zone_id:
@@ -86,6 +87,9 @@ def post(db, user, op, p, b, bucket, quantity=ZERO, reserved=ZERO):
     quantity, reserved = D(quantity), D(reserved)
     if not quantity and not reserved: return
     precision(db, p, abs(quantity)); precision(db, p, abs(reserved))
+    if quantity>0 and bucket!='transit':
+        from app.operations.storage import guard
+        guard(db,user,op,p,b,quantity)
     row = balance(db, p, b, bucket, user)
     after, allocated = row.quantity+quantity, row.reserved+reserved
     if after < 0 or allocated < 0 or allocated > after or (bucket != 'available' and allocated):
@@ -279,6 +283,12 @@ def reserve(db,item,data,user):
     if not wh.is_active: fail(409,'inactive_warehouse','Choose an active warehouse.')
     active = list(db.scalars(select(m.Reservation).where(m.Reservation.company_id == user.company_id,m.Reservation.order_id == item.id,m.Reservation.status.in_(['reserved','picked']))))
     if any(owned(db,master.Bin,r.bin_id,user).warehouse_id != wh.id for r in active): fail(409,'reservation_warehouse','Release existing reservations before changing warehouse.')
+    if (item.fulfilment or {}).get('policy')=='wait_complete':
+        sites=item.fulfilment.get('warehouse_ids',[])
+        if sites and str(wh.id) not in sites:fail(409,'store_warehouse','Reserve this storefront order only from an eligible fulfilment warehouse.')
+        for line in db.scalars(select(sales.OrderLine).where(sales.OrderLine.order_id==item.id,sales.OrderLine.company_id==user.company_id)):
+            held=sum((r.quantity for r in active if r.order_line_id==line.id),ZERO)
+            if available(db,user.company_id,line.product_id,wh.id)+held<line.base_quantity:fail(409,'backorder_wait_complete','This order waits for complete usable stock; review uncovered demand and inbound supply.')
     op = operation(db,user,'reservation',data,reference=item.code)
     op.data = {**op.data,'order_id':str(item.id)}
     shortage = False
@@ -301,7 +311,12 @@ def reserve(db,item,data,user):
     advance(item,user,'partial_reservation' if shortage else 'reservation')
     c.event(db,user,'order.allocated' if not shortage else 'order.stock_shortage',order=item,reference=op.code,
         details={'inventory_posted':True,'warehouse_id':str(wh.id),'partial_reservation':shortage})
-    refresh_requirements(db,user,wh.id); return order_output(db,item,user)
+    refresh_requirements(db,user,wh.id)
+    if (item.fulfilment or {}).get('policy')=='wait_complete':
+        from app.commerce.waiting import notify_change
+        from app.work.service import resolve_integration_task
+        notify_change(db,item,'allocated');resolve_integration_task(db,user,'backorder:'+str(item.id))
+    return order_output(db,item,user)
 
 
 def release(db,item,data,user):
@@ -408,12 +423,33 @@ def refresh_requirements(db,user,warehouse_id,product_id=None):
             reserved = db.scalar(select(func.coalesce(func.sum(m.Reservation.quantity),0)).where(m.Reservation.company_id == user.company_id,
                 m.Reservation.order_line_id == line.id,m.Reservation.status.in_(['reserved','picked'])))
             unmet[line.product_id] = unmet.get(line.product_id,ZERO)+max(ZERO,line.base_quantity-reserved)
+    for order in db.scalars(select(sales.SalesOrder).where(sales.SalesOrder.company_id==user.company_id,sales.SalesOrder.status.in_(['confirmed','credit_approved']))):
+        cfg=order.fulfilment or {};sites=cfg.get('warehouse_ids',[])
+        if cfg.get('policy')!='wait_complete' or str(order.id) in seen:continue
+        active_sites=list(db.scalars(select(master.Warehouse.id).where(master.Warehouse.company_id==user.company_id,master.Warehouse.is_active)))
+        primary=sites[0] if sites else str(active_sites[0]) if len(active_sites)==1 else None
+        if primary!=str(wh.id):continue
+        for line in db.scalars(select(sales.OrderLine).where(sales.OrderLine.order_id==order.id)):
+            unmet[line.product_id]=unmet.get(line.product_id,ZERO)+line.base_quantity
     tracked = select(Requirement.product_id).where(Requirement.company_id == user.company_id,Requirement.warehouse_id == warehouse_id,Requirement.reason == 'reorder_or_shortage')
     products = select(master.Product).where(master.Product.company_id == user.company_id)
     if product_id:products = products.where(master.Product.id == product_id)
-    else:products = products.where(or_(master.Product.reorder_level > 0,master.Product.id.in_(list(unmet)),master.Product.id.in_(tracked)))
+    else:products = products.where(or_(master.Product.reorder_level > 0,master.Product.auto_replenish,master.Product.id.in_(select(master.ReplenishmentPolicy.product_id).where(master.ReplenishmentPolicy.company_id==user.company_id,master.ReplenishmentPolicy.warehouse_id==warehouse_id)),master.Product.id.in_(list(unmet)),master.Product.id.in_(tracked)))
+    from app.procurement.replenishment import FIELDS,evaluate
+    from app.procurement.models import ReplenishmentEvaluation
+    overrides={row.product_id:row for row in db.scalars(select(master.ReplenishmentPolicy).where(master.ReplenishmentPolicy.company_id==user.company_id,master.ReplenishmentPolicy.warehouse_id==wh.id,master.ReplenishmentPolicy.is_active))}
+    evaluated=set(db.scalars(select(ReplenishmentEvaluation.product_id).where(ReplenishmentEvaluation.company_id==user.company_id,ReplenishmentEvaluation.warehouse_id==wh.id,ReplenishmentEvaluation.state!='disabled')))
     for p in db.scalars(products):
+        if p.item_type!='stock_goods':continue
+        source=overrides.get(p.id) or p;policy={key:getattr(source,key) for key in FIELDS}
+        enabled=policy['auto_replenish'] and (source is not p or wh.replenishment_enabled)
+        if policy['auto_replenish'] and not enabled and p.id not in evaluated:continue
         free = available(db,user.company_id,p.id,wh.id)
+        if (enabled or p.id in evaluated) and not db.info.get('replenishing'):
+            evaluate(db,user,p,wh,free,unmet.get(p.id,ZERO))
+            if policy['auto_replenish']:continue
+        if policy['auto_replenish'] and not enabled:continue
+        if p.item_type!='stock_goods':continue
         reorder = max(ZERO,max(p.reorder_level,p.safety_stock)-free) if free < p.reorder_level else ZERO
         need = max(reorder,max(ZERO,unmet.get(p.id,ZERO)-free)) if p.is_active and wh.is_active else ZERO
         # Procurement must order whole base units (or the base UOM precision).

@@ -1,7 +1,8 @@
 "use client";
 
+import {LocationPicker} from '@/components/ui/location-picker';
 import { useId } from "react";
-import type { Schema } from "@nexahoreca/api-client";
+import type { LocationSelection,Schema } from "@nexahoreca/api-client";
 import {ReferenceInput} from '@/components/ui/reference-input';
 import {FieldLabel} from '@/components/ui/form';
 
@@ -33,13 +34,14 @@ export function defaults(schema: Schema, root = schema): unknown {
 }
 
 
-function FieldEditor({ fieldKey, schema, root, value, onChange, disabled, editing, required }: {
-  fieldKey: string; schema: Schema; root: Schema; value: unknown; onChange: (value: unknown) => void; disabled?: boolean; editing?: boolean; required?: boolean;
+function FieldEditor({ fieldKey, schema, root, value, onChange, disabled, editing, required,onLocationSelected }: {
+  fieldKey: string; schema: Schema; root: Schema; value: unknown; onChange: (value: unknown) => void; disabled?: boolean; editing?: boolean; required?: boolean;onLocationSelected?:(selection:LocationSelection)=>void;
 }) {
   const id = useId();
   const field = resolve(schema, root);
   const label = field.label || title(fieldKey);
   const nullable = schema.anyOf?.some((s) => s.type === "null");
+  if (field.location_picker) return <LocationPicker value={value} onChange={onChange} disabled={disabled} label={label} onSelected={onLocationSelected}/>;
   if (field.reference) return <div className="form-field"><FieldLabel htmlFor={id} required={required && !nullable}>{label}</FieldLabel><ReferenceInput inputId={id} resource={field.reference} value={value} onChange={onChange} multiple={field.multiple} disabled={disabled} label={label} required={required && !nullable} /></div>;
   if (field.type === "object" || field.properties) return <fieldset className="form-section wide"><legend>{label}</legend><SchemaFields schema={field} root={root} value={(value || {}) as Record<string, unknown>} onChange={onChange} disabled={disabled} /></fieldset>;
   if (field.type === "array") {
@@ -59,7 +61,7 @@ function FieldEditor({ fieldKey, schema, root, value, onChange, disabled, editin
 export function SchemaFields({ schema, root = schema, value, onChange, disabled, editing, canEditBank = true }: {
   schema: Schema; root?: Schema; value: Record<string, unknown>; onChange: (value: Record<string, unknown>) => void; disabled?: boolean; editing?: boolean; canEditBank?: boolean;
 }) {
-  return <div className="form-grid">{Object.entries(schema.properties || {}).filter(([key]) => !["id", "version"].includes(key)).map(([key, field]) => <FieldEditor key={key} fieldKey={key} schema={field.reference === "sales-addresses" ? { ...field, reference: `sales-addresses?customer_id=${encodeURIComponent(String(value.customer_id || ""))}` } : field} root={root} value={value[key]} onChange={(next) => onChange({ ...value, [key]: next })} disabled={disabled || field.readOnly || (field.bank && !canEditBank)} editing={editing} required={schema.required?.includes(key)} />)}</div>;
+  return <div className="form-grid">{Object.entries(schema.properties || {}).filter(([key]) => !["id", "version"].includes(key) && !(schema.properties?.location_id?.location_picker && ["latitude","longitude"].includes(key))).map(([key, field]) => <FieldEditor key={key} fieldKey={key} schema={field.reference === "sales-addresses" ? { ...field, reference: `sales-addresses?customer_id=${encodeURIComponent(String(value.customer_id || ""))}` } : field} root={root} value={value[key]} onChange={(next) => onChange({ ...value, [key]: next })} onLocationSelected={selection=>onChange({...value,[key]:selection.id,...(schema.properties?.line1?{...Object.fromEntries(['line1','line2','city','state','postal_code','country'].map(k=>[k,selection.address_parts?.[k]||''])),line1:selection.address_parts?.line1||selection.address.slice(0,200)}:schema.properties?.address?.type==='string'?{address:selection.address}:{})})} disabled={disabled || field.readOnly || (field.bank && !canEditBank)} editing={editing} required={schema.required?.includes(key)} />)}</div>;
 }
 
 
