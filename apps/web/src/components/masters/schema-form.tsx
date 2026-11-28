@@ -5,6 +5,7 @@ import { useId } from "react";
 import type { LocationSelection,Schema } from "@nexahoreca/api-client";
 import {ReferenceInput} from '@/components/ui/reference-input';
 import {FieldLabel} from '@/components/ui/form';
+import {Plus, Trash2} from 'lucide-react';
 
 export function title(key: string) {
   const labels: Record<string, string> = { code: "Code / SKU", name: "Name", uom_id: "Base UOM", purchase_uom_id: "Purchase UOM", sales_uom_id: "Sales UOM", hsn_sac: "HSN / SAC", gst_rate: "GST %", gstin: "GSTIN", pan: "PAN", ifsc: "IFSC", conversion_factor: "Base units per purchase unit", sales_conversion_factor: "Base units per sales unit", minimum_margin: "Minimum margin %", supplied_category_ids: "Supplied categories", is_active: "Active", role_ids: "Assigned roles" };
@@ -34,8 +35,10 @@ export function defaults(schema: Schema, root = schema): unknown {
 }
 
 
-function FieldEditor({ fieldKey, schema, root, value, onChange, disabled, editing, required,onLocationSelected }: {
+function FieldEditor({ fieldKey, schema, root, value, onChange, disabled, editing, required,onLocationSelected, asItem = false }: {
   fieldKey: string; schema: Schema; root: Schema; value: unknown; onChange: (value: unknown) => void; disabled?: boolean; editing?: boolean; required?: boolean;onLocationSelected?:(selection:LocationSelection)=>void;
+  /** Rendered as one entry of a repeating list: the group keeps its name for assistive technology, the list shows the number. */
+  asItem?: boolean;
 }) {
   const id = useId();
   const field = resolve(schema, root);
@@ -43,10 +46,23 @@ function FieldEditor({ fieldKey, schema, root, value, onChange, disabled, editin
   const nullable = schema.anyOf?.some((s) => s.type === "null");
   if (field.location_picker) return <LocationPicker value={value} onChange={onChange} disabled={disabled} label={label} onSelected={onLocationSelected}/>;
   if (field.reference) return <div className="form-field"><FieldLabel htmlFor={id} required={required && !nullable}>{label}</FieldLabel><ReferenceInput inputId={id} resource={field.reference} value={value} onChange={onChange} multiple={field.multiple} disabled={disabled} label={label} required={required && !nullable} /></div>;
+  if ((field.type === "object" || field.properties) && asItem) return <fieldset className="ui-item-object"><legend className="sr-only">{label}</legend><SchemaFields schema={field} root={root} value={(value || {}) as Record<string, unknown>} onChange={onChange} disabled={disabled} /></fieldset>;
   if (field.type === "object" || field.properties) return <fieldset className="form-section wide"><legend>{label}</legend><SchemaFields schema={field} root={root} value={(value || {}) as Record<string, unknown>} onChange={onChange} disabled={disabled} /></fieldset>;
   if (field.type === "array") {
     const rows = (Array.isArray(value) ? value : []) as unknown[];
-    return <fieldset className="form-section wide"><legend>{label}</legend>{rows.map((row, index) => <div key={String((row as Record<string, unknown>)?.id || index)} className="repeat-row"><FieldEditor fieldKey={`${label} ${index + 1}`} schema={field.items || { type: "string" }} root={root} value={row} onChange={(v) => onChange(rows.map((r, i) => i === index ? v : r))} disabled={disabled} />{!disabled && <button type="button" className="button-text danger" onClick={() => onChange(rows.filter((_, i) => i !== index))}>Remove {singular(label.toLowerCase())}</button>}</div>)}{!disabled && <button type="button" className="button-secondary" onClick={() => onChange([...rows, defaults(field.items || { type: "string" }, root)])}>Add {singular(label.toLowerCase())}</button>}</fieldset>;
+    const item = field.items || { type: "string" };
+    const noun = singular(label.toLowerCase());
+    const add = () => onChange([...rows, defaults(item, root)]);
+    return <fieldset className="ui-items wide"><legend className="sr-only">{label}</legend>
+      <div className="ui-items-head"><span className="ui-items-title">{label}</span><span className="ui-items-count">{rows.length}</span>
+        {!disabled && <button type="button" className="button-secondary button-sm" onClick={add}><Plus className="button-icon" aria-hidden="true"/>Add {noun}</button>}</div>
+      {rows.length ? <ol className="ui-items-list">{rows.map((row, index) => <li key={String((row as Record<string, unknown>)?.id || index)} className="ui-item">
+        <span className="ui-item-index" aria-hidden="true">{index + 1}</span>
+        <div className="ui-item-fields"><FieldEditor fieldKey={`${label} ${index + 1}`} schema={item} root={root} value={row} onChange={(v) => onChange(rows.map((r, i) => i === index ? v : r))} disabled={disabled} asItem /></div>
+        {!disabled && <button type="button" className="ui-item-remove" aria-label={`Remove ${noun}`} title={`Remove ${noun}`} onClick={() => onChange(rows.filter((_, i) => i !== index))}><Trash2 aria-hidden="true"/></button>}
+      </li>)}</ol>
+      : <p className="ui-items-empty">No {label.toLowerCase()} added yet.</p>}
+    </fieldset>;
   }
   if (field.type === "boolean") return <div className="form-field checkbox-field"><label htmlFor={id}><input id={id} type="checkbox" checked={Boolean(value)} disabled={disabled} onChange={(e) => onChange(e.target.checked)} /><span className="ui-label-text">{label}</span></label></div>;
   const number = field.type === "integer" || field.type === "number";

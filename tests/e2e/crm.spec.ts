@@ -52,7 +52,7 @@ test("GPS field workflow queues notes offline, synchronizes and records the visi
   const lead = await post(page, "crm/prospects", { name: `GPS Restaurant ${stamp}`, executive_id: executiveId, latitude: 12.9716, longitude: 77.5946 });
   const day = await (await page.request.get("/api/crm/field-state")).json();
   const plan = await post(page, "crm/work-plans", { executive_id: executiveId, prospect_id: lead.id, title: `GPS route ${stamp}`, kind: "visit", work_date: day.today, route_sequence: 1 });
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole('button',{name:/^Account menu/}).click();await page.getByRole('menuitem',{name:'Sign out',exact:true}).click();
   await page.getByLabel("Work email").fill(email); await page.getByLabel("Password", { exact: true }).fill("Browser-test-only!2026");
   await page.getByRole("button", { name: "Sign in", exact: true }).click(); await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/crm"); await tab(page, "My field day");
@@ -105,7 +105,7 @@ test("expense receipts remain protected and another manager reviews a submitted 
   await page.getByRole("button", { name: "Submit expense", exact: true }).click(); await page.getByRole("button", { name: "Confirm submit", exact: true }).click();
   await expect(page.locator(".crm-facts dd").filter({ hasText: /^submitted$/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve expense", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Close dialog", exact: true }).click(); await page.getByRole("button", { name: "Sign out", exact: true }).click(); await login(page); await page.goto("/crm"); await tab(page, "Sales expenses");
+  await page.getByRole("button", { name: "Close dialog", exact: true }).click(); await page.getByRole('button',{name:/^Account menu/}).click();await page.getByRole('menuitem',{name:'Sign out',exact:true}).click(); await login(page); await page.goto("/crm"); await tab(page, "Sales expenses");
   await page.getByLabel("Search CRM records", { exact: true }).fill(description); await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("row").filter({ hasText: description }).getByRole("button", { name: "Open", exact: true }).click();
   await page.getByRole("button", { name: "Approve expense", exact: true }).click(); await page.getByRole("button", { name: "Confirm approve", exact: true }).click();

@@ -1,4 +1,5 @@
 'use client';
+import {CardCarousel} from '@/components/ui/card-carousel';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import Link from 'next/link';
 import {reportCell,reportTotal,reportingQuery,type ReportCatalog,type ReportResult,type ReportRow,type ReportFilter,type ReportingFilters,type Lookup} from '@nexahoreca/api-client';
@@ -47,7 +48,7 @@ export function ReportingWorkspace(){
  </section>{busy&&<p role="status">Running report…</p>}
  {result?.key===key&&<section className="panel"><TableHeader title={result.title} actions={<><Button variant="secondary" disabled={exporting} onClick={()=>void download('csv')}>Export CSV</Button><Button disabled={exporting} onClick={()=>void download('xlsx')}>Export Excel</Button></>}/>
  <p>{result.company_name} · {result.all_history?'All history through '+result.ends_on:result.starts_on+' to '+result.ends_on} · {result.timezone} · {result.total} rows · Generated {new Date(result.generated_at).toLocaleString()}</p><p>Totals cover all filtered rows. Money is separated by currency; quantities are separated by UOM. Exports rerun these applied filters against the latest committed transactions.</p>
- <div className="stats-grid">{result.totals.map(t=><div key={t.key+t.partition} className="stat-card"><strong>{reportTotal(t)}</strong></div>)}</div>
+ <CardCarousel className="stats-grid" label="Report summary">{result.totals.map(t=><div key={t.key+t.partition} className="stat-card"><strong>{reportTotal(t)}</strong></div>)}</CardCarousel>
  {!!result.groups.length&&<><h3>Grouped results</h3><RecordTable label="Report groups" headings={[human(result.group_by),'Rows','Totals']} rows={result.groups.map(g=>[g.label,g.rows,g.totals.map(t=><div key={t.key+t.partition}>{reportTotal(t)}</div>)])}/></>}
  <RecordTable label="Report results" headings={[...result.columns.map(c=>c.label),'Details']} rows={result.items.map(row=>[...result.columns.map(c=>reportCell(row[c.key],c,result.timezone)),<Button key={row.id} variant="secondary" onClick={()=>setDetail(row)}>View record</Button>])}/>
  <FormActions><Button variant="secondary" disabled={result.page<=1||exporting} onClick={()=>void load(key,applied(result),result.group_by,result.page-1)}>Previous</Button><span>Page {result.page} of {Math.max(1,Math.ceil(result.total/result.page_size))}</span><Button variant="secondary" disabled={result.page*result.page_size>=result.total||exporting} onClick={()=>void load(key,applied(result),result.group_by,result.page+1)}>Next</Button></FormActions>

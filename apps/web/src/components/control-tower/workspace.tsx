@@ -1,4 +1,5 @@
 'use client';
+import {CardCarousel} from '@/components/ui/card-carousel';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {towerValue,type TowerReport,type TowerMetric,type TowerEvidence,type TowerEvidenceRow} from '@nexahoreca/api-client';
@@ -50,7 +51,7 @@ export function ControlTower(){
  {report&&<><p>Period: {report.starts_on} to {report.ends_on} · {report.currency} · {report.timezone} · Generated {new Date(report.generated_at).toLocaleString()}</p><p>Stock quantities, open POs and exceptions are current as of {report.current_as_of}. Financial balances are as of period end. Open a KPI to see its definition and source records.</p>
  {!report.finance_active&&<p role="status">Finance has not been activated for this company. Accounting KPIs are unavailable until opening balances are verified.</p>}
  <WorkspaceTabs label="Executive dashboards" items={Object.entries(report.sections).map(([key,label])=>({key,label}))} value={section} onChange={setSection}>
- <div className="tower-kpis">{metrics.map(metric=><button className="panel tower-kpi" key={metric.key} type="button" onClick={()=>open(metric)}><span>{metric.label}</span><strong>{towerValue(metric,report.currency)}</strong><small>Definition and source records →</small></button>)}</div>
+ <CardCarousel className="tower-kpis" label="Key indicators">{metrics.map(metric=><button className="panel tower-kpi" key={metric.key} type="button" onClick={()=>open(metric)}><span>{metric.label}</span><strong>{towerValue(metric,report.currency)}</strong><small>Definition and source records →</small></button>)}</CardCarousel>
  {section==='sales'&&<section className="panel"><h2>Sales performance breakdown</h2><p>Posted invoice net less credit notes. Current territory and product category; original order executive. Delivery and unattributed revenue remain included.</p><FormField label="Group sales by"><select value={dimension} onChange={e=>setDimension(e.target.value)}>{fields.map(f=><option key={f} value={f}>{human(f)}</option>)}</select></FormField><RecordTable label="Sales performance" headings={[human(dimension),'Invoiced net sales','Documents','Drill down']} rows={report.groups.filter(g=>g.dimension===dimension).sort((a,b)=>Number(b.value)-Number(a.value)).map(g=>[g.label,towerValue({...report.metrics.find(m=>m.key==='sales_revenue')!,value:g.value},report.currency),g.documents,<Button key={g.id} variant="secondary" onClick={()=>open(report.metrics.find(m=>m.key==='sales_revenue')!,g.id?{[dimension+'_id']:g.id}:{unassigned:dimension})}>View {g.label}</Button>])}/></section>}
  {metrics.map(m=><p key={m.key}><strong>{m.label}:</strong> {m.basis}</p>)}
  </WorkspaceTabs></>}

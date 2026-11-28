@@ -152,7 +152,9 @@ test("administration configures financial year, company tax settings and sequenc
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Changes saved.");
   await page.goto("/admin/sequences");
-  await page.getByRole("row").filter({ has: page.getByRole("cell", { name: "INVOICE", exact: true }) }).getByRole("button", { name: "Edit", exact: true }).click();
+  const invoiceRow = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "INVOICE", exact: true }) });
+  for (let next = 0; next < 10 && !(await invoiceRow.isVisible()); next++) await page.locator(".ui-table-pager").getByRole("button", { name: "Next page", exact: true }).first().click();
+  await invoiceRow.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Prefix", { exact: true }).fill("TEST-INV-");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Changes saved.");

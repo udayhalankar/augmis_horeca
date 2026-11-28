@@ -143,7 +143,7 @@ test("pricing edits preserve conflict feedback and reload the latest version", a
 
 test("sales pricing is read only and does not offer date or price-list overrides", async ({ page }) => {
   const data = await setup(page);
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole('button',{name:/^Account menu/}).click();await page.getByRole('menuitem',{name:'Sign out',exact:true}).click();
   await expect(page).toHaveURL(/\/login$/);
   await login(page, "sales");
   await page.goto("/pricing/promotions");

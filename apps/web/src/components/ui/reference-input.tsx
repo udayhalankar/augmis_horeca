@@ -3,6 +3,7 @@ import {useEffect,useId,useRef,useState,type KeyboardEvent} from 'react';
 import {referenceLookup,type Lookup} from '@nexahoreca/api-client';
 import {UNSELECTED_REFERENCE} from '@nexahoreca/shared';
 import {api} from '@/lib/api';
+import {readableText} from '@/lib/readable-text';
 
 export function ReferenceInput({resource,value,onChange,multiple=false,disabled=false,label,required=false,loadOptions,inputId}: {
  inputId?:string;resource?:string;value:unknown;onChange:(value:unknown)=>void;multiple?:boolean;disabled?:boolean;label:string;required?:boolean;
@@ -16,7 +17,7 @@ export function ReferenceInput({resource,value,onChange,multiple=false,disabled=
  const pending=raw.find(v=>v.startsWith(UNSELECTED_REFERENCE));const query=pending?.slice(UNSELECTED_REFERENCE.length)||'';
  const requestKey=JSON.stringify([resource,query,page,selectedKey,refresh]);const loading=loaded!==requestKey;
  const selectedRow=known.find(row=>row.id===selected[0]);
- const showLabel=(row:Lookup)=>row.code===row.name?row.name:`${row.code} — ${row.name}${row.is_active===false?' (inactive)':''}`;
+ const showLabel=(row:Lookup)=>readableText(row.code===row.name?row.name:`${row.code} — ${row.name}${row.is_active===false?' (inactive)':''}`);
  const visible=matches.filter(row=>!multiple||!selected.includes(row.id));
  const invalid=!!pending&&(!open||(!loading&&!error&&visible.length===0));
  const message=error||(invalid?(visible.length?`Select an existing ${label.toLowerCase()} from the results.`:`No existing ${label.toLowerCase()} matches “${query}”. Select a record from the results.`):'');

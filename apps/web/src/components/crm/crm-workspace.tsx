@@ -1,4 +1,5 @@
 "use client";
+import {readable} from '@/lib/format';
 import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
 import {TableHeader} from '@/components/ui/table-header';
 import {DataTable} from '@/components/ui/data-table';
@@ -26,7 +27,7 @@ export const descriptions: Record<string, string> = {
   targets: "Set executive or territory targets. CRM supplies visits and new accounts; financial actuals await Sales/Finance.",
   attendance: "Server-timed attendance, start/end GPS and working hours.", visits: "GPS check-ins validated against manager-set coordinates, with notes, outcomes and follow-ups.",
 };
-export function text(value: unknown) { return value == null || value === "" ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value); }
+export function text(value: unknown) { return value == null || value === "" ? "—" : typeof value === "object" ? readable(value) : String(value); }
 
 export function CRMWorkspace() {
   const { user } = useSession();

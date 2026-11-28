@@ -1,4 +1,7 @@
 "use client";
+import {AlarmClock,ArrowDownLeft,ArrowUpRight,CalendarClock,Landmark,Package,Scale,Truck,Wallet} from 'lucide-react';
+import {Metrics} from '@/components/ui/display';
+import {formatMoney} from '@/lib/format';
 import {RelatedDocuments} from '@/components/documents/related-documents';
 import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
@@ -17,6 +20,19 @@ type Modal={action?:FinanceAction;record?:FinanceDocument;statement?:FinanceStat
 const text=(v:unknown)=>v===null||v===undefined?'—':String(v);
 const human=(v:unknown)=>text(v).replaceAll('_',' ');
 const today=()=>new Date().toLocaleDateString('en-CA');
+/** Finance sections grouped by business area, in reading order. */
+const FINANCE_GROUPS:[string,string[]][]=[
+ ['Overview',['dashboard','approvals','exceptions']],
+ ['Receivables',['customer_invoice','receipt','credit_note','refund','credit-controls']],
+ ['Payables',['supplier_invoice','payments','debit_note','freight_expense']],
+ ['Cash & bank',['banks','bank-statements']],
+ ['Reports & compliance',['statement','aging','gst','journal']],
+];
+const groupedFinanceTabs=[
+ ...FINANCE_GROUPS.flatMap(([group,keys])=>keys.flatMap(key=>financeTabs.filter(t=>t.key===key).map(t=>({...t,group})))),
+ ...financeTabs.filter(t=>!FINANCE_GROUPS.some(([,keys])=>keys.includes(t.key))).map(t=>({...t,group:'Other'})),
+];
+
 export function FinanceWorkspace(){
  const {user}=useSession();const [status,setStatus]=useState<FinanceStatus|null>(null);const [catalog,setCatalog]=useState<FinanceAction[]>([]);const [tab,setTab]=useState('dashboard');const [docs,setDocs]=useState<FinanceDocument[]>([]);const [banks,setBanks]=useState<FinanceBank[]>([]);const [statements,setStatements]=useState<FinanceStatement[]>([]);const [rows,setRows]=useState<Row[]>([]);const [dashboard,setDashboard]=useState<FinanceDashboard|null>(null);const [page,setPage]=useState(1);const [total,setTotal]=useState(0);const [query,setQuery]=useState('');const [filter,setFilter]=useState('');const [period,setPeriod]=useState({starts_on:today().slice(0,8)+'01',ends_on:today()});const [side,setSide]=useState('ar');const [party,setParty]=useState<unknown>('');const [report,setReport]=useState<Row|null>(null);const [modal,setModal]=useState<Modal|null>(null);const [values,setValues]=useState<Row>({});const [source,setSource]=useState<FinanceDocument|null>(null);const [error,setError]=useState('');const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [issuer]=useState(()=>createCommandIssuer(()=>crypto.randomUUID()));const epoch=useRef(0);
  useEffect(()=>{if(user?.permissions.includes('finance.view'))void api.request<FinanceAction[]>('/finance/catalog').then(setCatalog).catch(e=>setError(e.message));},[user]);
@@ -58,11 +74,21 @@ export function FinanceWorkspace(){
  if(user&&!user.permissions.includes('finance.view'))return <p role="alert">You do not have permission to access this module.</p>;
  return <><div className="page-heading"><div><p className="eyebrow">FINANCE & WORKING CAPITAL</p><h1>Finance</h1><p className="muted">Shared invoices, collections, payables and stock accounting, connected to their operational sources.</p></div><Button variant="secondary" onClick={()=>void load()} disabled={loading||busy}>Refresh finance</Button></div>
  {!modal&&error&&<p role="alert" className="error-message">{error}</p>}
- {status&&!status.active?<section className="panel"><h2>Verify opening balances</h2><p>Before activation, configure the company tax details and an open financial year. Refresh verified customer credit positions and reconcile historical delivered orders, supplier payments and COD collections. Activation imports outstanding balances and stock once. Subsequent transactions post automatically.</p>{action('activate')&&<Button onClick={()=>open({action:action('activate')})}>Activate Finance</Button>}</section>:status?.active&&<WorkspaceTabs label="Finance records" items={financeTabs} value={tab} onChange={key=>{setTab(key);setPage(1);setFilter('');setQuery('');setRows([]);setReport(null);}}><section className="panel">
+ {status&&!status.active?<section className="panel"><h2>Verify opening balances</h2><p>Before activation, configure the company tax details and an open financial year. Refresh verified customer credit positions and reconcile historical delivered orders, supplier payments and COD collections. Activation imports outstanding balances and stock once. Subsequent transactions post automatically.</p>{action('activate')&&<Button onClick={()=>open({action:action('activate')})}>Activate Finance</Button>}</section>:status?.active&&<WorkspaceTabs label="Finance records" items={groupedFinanceTabs} value={tab} onChange={key=>{setTab(key);setPage(1);setFilter('');setQuery('');setRows([]);setReport(null);}}><section className="panel">
  <TableHeader title={label} actions={<>{create.map(a=><Button key={a.key} onClick={()=>open({action:a})}>{a.title}</Button>)}{tab==='banks'&&['transfers','assign-bank'].map(k=>action(k)&&<Button key={k} variant="secondary" onClick={()=>open({action:action(k)})}>{action(k)!.title}</Button>)}</>}/>
  {loading&&<p role="status">Loading Finance…</p>}
  {['aging','gst','statement'].includes(tab)&&<><div className="form-grid">{tab!=='aging'&&<label>From<input type="date" value={period.starts_on} onChange={e=>setPeriod({...period,starts_on:e.target.value})}/></label>}<label>{tab==='aging'?'As of':'To'}<input type="date" value={period.ends_on} onChange={e=>setPeriod({...period,ends_on:e.target.value})}/></label>{tab!=='gst'&&<label>Account type<select value={side} onChange={e=>{setSide(e.target.value);setParty('');}}><option value="ar">Customer / receivable</option><option value="ap">Supplier / payable</option></select></label>}{tab==='statement'&&<div><FieldLabel>Customer / supplier</FieldLabel><ReferenceInput resource={side==='ar'?'fin-customers':'fin-suppliers'} label="Customer / supplier" value={party} onChange={setParty}/></div>}</div>{(tab!=='statement'||party)&&<p><a href={`/api/finance/export/${tab}?${reportParams}`}>Download {label.toLowerCase()} CSV</a></p>}</>}
- {tab==='dashboard'&&dashboard&&<><div className="stats-grid">{[['Accounts receivable',dashboard.ar],['Accounts payable',dashboard.ap],['Warehouse stock',dashboard.stock],['Goods in transit',dashboard.in_transit],['Cash & bank',dashboard.cash_bank],['Settlement clearing',dashboard.settlement_clearing],['Working capital',dashboard.working_capital],['Overdue AR',dashboard.overdue_ar],['Due AP',dashboard.due_ap]].map(([name,value])=><div className="panel" key={name}><span className="muted">{name}</span><h3>{value} {dashboard.currency}</h3></div>)}</div><h3>Receivable aging</h3><RecordTable headings={['Bucket','Outstanding']} rows={Object.entries(dashboard.ar_aging).map(([key,value])=>[key,value])}/><p>Stock is valued at standard cost when physical movements post. Goods on delivery vehicles remain assets until POD or warehouse return.</p></>}
+ {tab==='dashboard'&&dashboard&&<><Metrics label="Working capital summary" items={[
+  {label:'Accounts receivable',value:formatMoney(dashboard.ar,dashboard.currency),icon:ArrowDownLeft,tone:'info'},
+  {label:'Accounts payable',value:formatMoney(dashboard.ap,dashboard.currency),icon:ArrowUpRight,tone:'violet'},
+  {label:'Warehouse stock',value:formatMoney(dashboard.stock,dashboard.currency),icon:Package},
+  {label:'Goods in transit',value:formatMoney(dashboard.in_transit,dashboard.currency),icon:Truck,tone:'neutral'},
+  {label:'Cash & bank',value:formatMoney(dashboard.cash_bank,dashboard.currency),icon:Landmark,tone:'success'},
+  {label:'Settlement clearing',value:formatMoney(dashboard.settlement_clearing,dashboard.currency),icon:Scale,tone:'neutral'},
+  {label:'Working capital',value:formatMoney(dashboard.working_capital,dashboard.currency),icon:Wallet,tone:'success'},
+  {label:'Overdue AR',value:formatMoney(dashboard.overdue_ar,dashboard.currency),icon:AlarmClock,tone:'danger'},
+  {label:'Due AP',value:formatMoney(dashboard.due_ap,dashboard.currency),icon:CalendarClock,tone:'warning'},
+ ]}/><h3>Receivable aging</h3><RecordTable headings={['Bucket','Outstanding']} rows={Object.entries(dashboard.ar_aging).map(([key,value])=>[key,value])}/><p>Stock is valued at standard cost when physical movements post. Goods on delivery vehicles remain assets until POD or warehouse return.</p></>}
  {tab==='banks'&&<RecordTable headings={['Code','Account','Kind','Last four','Book balance','Currency']} rows={banks.map(b=>[b.code,b.name,b.kind,b.account_last4||'—',b.balance,b.currency])}/>}
  {tab==='bank-statements'&&<><p>Import a complete bank statement with signed amounts: positive inflows, negative outflows. Match entries before independent closure.</p><RecordTable headings={['Reference','Period','Status','Bank closing','Book closing','Difference','Actions']} rows={statements.map(s=>[s.reference,`${s.starts_on} – ${s.ends_on}`,s.status,s.closing_balance,s.book_balance,s.difference,<Button key={s.id} variant="text" onClick={()=>open({statement:s})}>Open reconciliation</Button>])}/></>}
  {tab==='payments'&&<RecordTable headings={['Voucher','Supplier','Amount','Date','Status','Actions']} rows={rows.map(p=>[text(p.code),text(p.supplier_name),text(p.total_amount),text(p.due_on),human(p.status),p.status==='pending_approval'&&action('review')?<Button key={text(p.id)} variant="text" onClick={()=>open({payment:p,action:action('review')})}>Review payment</Button>:'—'])}/>}

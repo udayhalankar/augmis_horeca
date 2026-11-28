@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {createElement,useCallback,useEffect,useRef,useState} from 'react';
+import {BadgeCheck,Briefcase,Building2,Crown,Landmark,MapPin,Network,Pause,Pencil,Search,Settings,User,Users,Warehouse,type LucideIcon} from 'lucide-react';
 import {createCommandIssuer,hasUnselectedReference} from '@nexahoreca/shared';
 import type {Lookup} from '@nexahoreca/api-client';
 import {api} from '@/lib/api';
@@ -23,9 +24,9 @@ type Directory={today:string;can_manage:boolean;units:Unit[];positions:Position[
 type Kind='units'|'positions'|'assignments';
 type Editor={kind:Kind;record?:Unit|Position|Assignment};
 type Values={code:string;name:string;description:string;is_active:boolean;parent_id:string|null;unit_id:string;position_type:string;category:string;position_id:string;user_id:string;start_date:string;end_date:string;notes:string;is_cancelled:boolean;cancellation_reason:string};
-const appearance:Record<string,{icon:string;tone:string}>={Company:{icon:'🏢',tone:'blue'},Division:{icon:'🏛',tone:'cyan'},Department:{icon:'🏛',tone:'cyan'},Team:{icon:'👥',tone:'purple'},Branch:{icon:'📍',tone:'green'},Warehouse:{icon:'📦',tone:'amber'},Head:{icon:'👑',tone:'amber'},Manager:{icon:'💼',tone:'blue'},Executive:{icon:'👔',tone:'green'},Reviewer:{icon:'🔍',tone:'purple'},Administrator:{icon:'⚙',tone:'cyan'},Staff:{icon:'👤',tone:'muted'}};
-function TypeBadge({type}:{type:string}){const a=appearance[type]||appearance.Staff;return <span className={'organisation-type organisation-'+a.tone}><span aria-hidden="true">{a.icon}</span>{type}</span>;}
-function IconAction({title,icon,onClick,archive=false}:{title:string;icon:string;onClick:()=>void;archive?:boolean}){return <button type="button" title={title} aria-label={title} className={'organisation-icon '+(archive?'organisation-archive':'')} onClick={onClick}><span aria-hidden="true">{icon}</span></button>;}
+const appearance:Record<string,{icon:LucideIcon;tone:string}>={Company:{icon:Building2,tone:'blue'},Division:{icon:Landmark,tone:'cyan'},Department:{icon:Network,tone:'cyan'},Team:{icon:Users,tone:'purple'},Branch:{icon:MapPin,tone:'green'},Warehouse:{icon:Warehouse,tone:'amber'},Head:{icon:Crown,tone:'amber'},Manager:{icon:Briefcase,tone:'blue'},Executive:{icon:BadgeCheck,tone:'green'},Reviewer:{icon:Search,tone:'purple'},Administrator:{icon:Settings,tone:'cyan'},Staff:{icon:User,tone:'muted'}};
+function TypeBadge({type}:{type:string}){const a=appearance[type]||appearance.Staff;return <span className={'organisation-type organisation-'+a.tone}>{createElement(a.icon,{'aria-hidden':true})}{type}</span>;}
+function IconAction({title,icon,onClick,archive=false}:{title:string;icon:string;onClick:()=>void;archive?:boolean}){return <button type="button" title={title} aria-label={title} className={'organisation-icon '+(archive?'organisation-archive':'')} onClick={onClick}>{icon==='⏸'?<Pause aria-hidden="true"/>:<Pencil aria-hidden="true"/>}</button>;}
 
 export function OrganisationWorkspace(){
  const {user}=useSession();const [data,setData]=useState<Directory|null>(null),[error,setError]=useState<unknown>(null),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0),[editor,setEditor]=useState<Editor|null>(null),[values,setValues]=useState<Values|null>(null),[busy,setBusy]=useState(false),[filter,setFilter]=useState(''),[showInactive,setShowInactive]=useState(false);

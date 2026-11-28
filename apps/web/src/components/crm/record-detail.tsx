@@ -1,4 +1,5 @@
 "use client";
+import {readable} from '@/lib/format';
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Attachment, CRMRecord, Schema } from "@nexahoreca/api-client";
@@ -7,7 +8,7 @@ import { useSession } from "@/components/session-provider";
 import { ErrorMessage } from "@/components/masters/master-workspace";
 import { SchemaFields, title } from "@/components/masters/schema-form";
 import { reference } from "./management";
-function text(value: unknown) { return value == null || value === "" ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value); }
+function text(value: unknown) { return value == null || value === "" ? "—" : typeof value === "object" ? readable(value) : String(value); }
 
 export function RecordDetail({ section, record, manager, canWrite, onChange, onCreate, onRemoved }: { section: string; record: CRMRecord; manager: boolean; canWrite: boolean; onChange: (record: CRMRecord) => void; onCreate: (section: string) => void; onRemoved: () => void }) {
   const { user } = useSession();
