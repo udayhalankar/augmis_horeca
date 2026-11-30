@@ -389,3 +389,6 @@ dl dd[data-tone=neutral]{background:var(--gray-100);color:var(--gray-600);border
 /* A newly added row flashes briefly so people can see what they just saved */
 .ui-data-table tbody tr.is-new>td{animation:nx-new-row 2.4s ease-out}
 @keyframes nx-new-row{0%,30%{background:var(--amber-50)}100%{background:transparent}}
+
+/* Page-level action row: right-aligned buttons above the page content */
+.page-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 16px}

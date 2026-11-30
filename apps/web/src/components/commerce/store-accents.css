@@ -1,0 +1,7 @@
+/* Storefront accent palettes: re-point the brand scale inside the storefront only. Teal is the app default. */
+.accent-navy{--brand-50:#eff4fb;--brand-100:#dbe6f5;--brand-200:#b7cdea;--brand-300:#87abd9;--brand-400:#5584c2;--brand-500:#3366a8;--brand-600:#25508c;--brand-700:#1e4073;--brand-800:#1a345c;--brand-900:#142847}
+.accent-green{--brand-50:#effaf3;--brand-100:#d6f2e0;--brand-200:#aee3c3;--brand-300:#7acd9e;--brand-400:#46b177;--brand-500:#27955c;--brand-600:#1c7a4a;--brand-700:#18613d;--brand-800:#154e33;--brand-900:#103c28}
+.accent-burgundy{--brand-50:#fbf1f3;--brand-100:#f5dde2;--brand-200:#ebb9c4;--brand-300:#db8b9d;--brand-400:#c65c75;--brand-500:#ad3d58;--brand-600:#922d46;--brand-700:#76253a;--brand-800:#601f31;--brand-900:#491826}
+.accent-amber{--brand-50:#fdf7ec;--brand-100:#faebcc;--brand-200:#f3d396;--brand-300:#e9b45c;--brand-400:#dc952f;--brand-500:#c27a1a;--brand-600:#a16114;--brand-700:#804c13;--brand-800:#663d13;--brand-900:#4d2e10}
+.accent-violet{--brand-50:#f5f3fe;--brand-100:#e9e4fd;--brand-200:#d3c9fa;--brand-300:#b5a3f4;--brand-400:#9378ec;--brand-500:#7756de;--brand-600:#6141c4;--brand-700:#4f35a0;--brand-800:#412d81;--brand-900:#322462}
+.accent-slate{--brand-50:#f3f5f7;--brand-100:#e3e8ed;--brand-200:#c6d0da;--brand-300:#9fb0c1;--brand-400:#7489a1;--brand-500:#566c85;--brand-600:#44566c;--brand-700:#374658;--brand-800:#2c3847;--brand-900:#212a36}

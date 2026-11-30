@@ -1,0 +1,25 @@
+/* Storefront pieces driven by Store settings */
+.shop-announcement{background:var(--brand-700);color:#fff;font-size:var(--fs-sm)}
+.shop-announcement.tone-success{background:#18794e}
+.shop-announcement.tone-warning{background:#f3b544;color:#3b2a04}
+.shop-announcement .shop-container{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding-top:7px;padding-bottom:7px;text-align:center}
+.shop-announcement a{display:inline-flex;align-items:center;gap:4px;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.shop-announcement a svg{width:14px;height:14px}
+.shop-hero.no-promos{grid-template-columns:minmax(0,1fr)}
+.shop-checkout-note{margin:0;padding:8px 10px;border-radius:var(--r-md);background:var(--brand-50);color:var(--brand-800);font-size:var(--fs-sm)}
+.shop-contact{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px;font-size:var(--fs-sm)}
+.shop-contact li{display:flex;align-items:flex-start;gap:7px}
+.shop-contact svg{width:14px;height:14px;flex:0 0 14px;margin-top:3px;opacity:.75}
+.shop-contact a{color:inherit}
+.shop-policy-links{display:flex;gap:14px;flex-wrap:wrap}
+.shop-policy-links button{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.85}
+.shop-policy-links button:hover{opacity:1}
+.shop-policy-text{max-width:72ch;white-space:pre-line;line-height:1.6}
+
+.shop-cart-line.is-bundle{flex-wrap:wrap;margin-left:14px;padding-left:12px;border-left:3px solid var(--brand-300)}
+.shop-cart-bundle{flex-basis:100%;display:flex;align-items:center;gap:10px;margin:4px 0 2px -15px;padding:6px 10px;border-radius:var(--r-md);background:var(--brand-50);color:var(--brand-800)}
+.shop-cart-bundle span{padding:0 8px;border-radius:999px;background:var(--brand-600);color:#fff;font-size:var(--fs-2xs);font-weight:700;text-transform:uppercase}
+.shop-cart-bundle strong{flex:1}
+.pp-pick-wrap{display:flex;align-items:center;gap:10px}
+.pp-buy-inline{display:flex;align-items:center;gap:8px}
+.pp-buy-inline .pp-qty>div{height:34px}.pp-buy-inline .pp-qty input{width:56px}.pp-buy-inline .pp-qty button{width:30px}

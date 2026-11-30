@@ -36,4 +36,4 @@ export async function setup(page:Page){
  return{product,customer,order,...await warehouse(page,product.id)};
 }
 
-export async function newOperation(page:Page,label:string){await page.getByRole("navigation",{name:"Warehouse views"}).getByRole("tab",{name:"Operations & approvals",exact:true}).click();await page.getByRole("button",{name:"New warehouse operation",exact:true}).click();await page.getByRole("dialog").getByLabel("Operation type",{exact:true}).selectOption({label});}
+export async function newOperation(page:Page,label:string){await page.getByRole("navigation",{name:"Warehouse views"}).getByRole("tab",{name:"Warehouse operations",exact:true}).click();await page.getByRole("button",{name:"New warehouse operation",exact:true}).click();await page.getByRole("dialog").getByLabel("Operation type",{exact:true}).selectOption({label});}

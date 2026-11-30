@@ -3,12 +3,14 @@ import {useEffect,useState,useCallback} from 'react';
 import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
 import type {AuctionLive,AuctionBidInput,AuctionBidAcknowledgement} from '@nexahoreca/api-client';
 import {api} from '@/lib/api';
+import {formatLocalTime} from '@/lib/format';
 import {useSession} from '@/components/session-provider';
 import {ErrorMessage} from '@/components/masters/master-workspace';
 import {Button,FormActions} from '@/components/ui/form';
 import {FormField} from '@/components/ui/form-field';
 import {DataTable} from '@/components/ui/data-table';
 import {TableHeader} from '@/components/ui/table-header';
+import './room.css';
 
 function useRoom(path:string){
  const [snapshot,setSnapshot]=useState<{room:AuctionLive;received:number}|null>(null),[error,setError]=useState<unknown>(null),[refresh,setRefresh]=useState(0),[mono,setMono]=useState(0);
@@ -31,14 +33,52 @@ function useRoom(path:string){
 }
 
 const money=(v:string)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(Number(v));
-function time(value:string,zone:string){return new Date(value).toLocaleString('en-IN',{timeZone:zone});}
+// Always the viewer's local time.
+function time(value:string,_zone?:string){void _zone;return formatLocalTime(value);}
 function Clock({room,seconds,stale}:{room:AuctionLive;seconds:number;stale:boolean}){
- const duration=`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m ${Math.floor(seconds%60)}s`;
- return <section aria-label="Auction server status"><p><strong>Status: {room.phase.replaceAll('_',' ')}</strong>{room.outcome&&` · ${room.outcome.replaceAll('_',' ')}`}</p><p role="status">{stale?'Connection interrupted or ranking stale — refresh before bidding.':'Connected · rankings refresh every 1.5 seconds.'}</p><p><strong>{room.phase==='waiting'?'Opens in':room.phase==='paused'?'Time remaining (paused)':'Time remaining'}: {['closed','cancelled','blocked'].includes(room.phase)?'Bidding unavailable':duration}</strong></p><p>Effective closing: {time(room.closes_at,room.timezone)} ({room.timezone}) · Extensions: {room.extensions}/{room.maximum_extensions}</p><p className="muted">Server snapshot: {time(room.server_at,room.timezone)}. The server decides whether a bid arrived in time. Rank is provisional and is not an award.</p>{!room.rules_supported&&<p role="alert">This publication predates the live-bidding rules. The buyer must revise, save and obtain fresh independent approval before live bidding.</p>}</section>;
+ const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=Math.floor(seconds%60);
+ const ended=['closed','cancelled','blocked'].includes(room.phase);
+ const pad=(n:number)=>String(n).padStart(2,'0');
+ return <section aria-label="Auction server status" className={`room-status phase-${room.phase}`}>
+  <div className="room-status-main">
+   <p className="room-phase"><strong>Status: {room.phase.replaceAll('_',' ')}</strong>{room.outcome&&<span> · {room.outcome.replaceAll('_',' ')}</span>}</p>
+   <p role="status" className={`room-connection${stale?' is-stale':''}`}>{stale?'Connection interrupted or ranking stale — refresh before bidding.':'Connected · rankings refresh every 1.5 seconds.'}</p>
+  </div>
+  <div className="room-countdown" aria-label={room.phase==='waiting'?'Opens in':'Time remaining'}>
+   <span>{room.phase==='waiting'?'Opens in':room.phase==='paused'?'Time remaining (paused)':'Time remaining'}</span>
+   <strong>{ended?'Bidding unavailable':`${h?pad(h)+':':''}${pad(m)}:${pad(sec)}`}</strong>
+  </div>
+  <dl className="room-facts">
+   <div><dt>Effective closing</dt><dd>{time(room.closes_at,room.timezone)}</dd></div>
+   <div><dt>Extensions used</dt><dd>{room.extensions} of {room.maximum_extensions}</dd></div>
+   <div><dt>Server snapshot</dt><dd>{time(room.server_at,room.timezone)}</dd></div>
+  </dl>
+  <p className="room-note">The server decides whether a bid arrived in time. Rank is provisional and is not an award.</p>
+  {!room.rules_supported&&<p role="alert" className="form-error">This publication predates the live-bidding rules. The buyer must revise, save and obtain fresh independent approval before live bidding.</p>}
+ </section>;
 }
 
-export function SupplierBiddingRoom({participantId}:{participantId:string}){
+type Market={current_lowest:string|null;next_bid_at_most:string;floor:string;step:string};
+/** Auto-sourced auctions publish the current lowest bid per item on the public board; bidders need it for the ladder rule. */
+function useMarket(code:string,enabled:boolean){
+ const [lots,setLots]=useState<Market[]|null>(null);
+ useEffect(()=>{
+  if(!enabled)return;
+  let live=true,slug='';
+  const pull=async()=>{try{
+   if(!slug)slug=(await api.request<{slug:string}>('/auto-sourcing/board-link')).slug;
+   const board=await api.request<{items:{code:string;lots:Market[]}[]}>('/public/auction-board/'+encodeURIComponent(slug));
+   const listing=board.items.find(item=>item.code===code);if(live)setLots(listing?listing.lots:null);
+  }catch{if(live)setLots(null);}};
+  void pull();const timer=setInterval(()=>void pull(),3000);
+  return()=>{live=false;clearInterval(timer);};
+ },[code,enabled]);
+ return lots;
+}
+
+export function SupplierBiddingRoom({participantId,auctionCode='',ladder=false}:{participantId:string;auctionCode?:string;ladder?:boolean}){
  const {user}=useSession();const {room,error,reload,stale,seconds}=useRoom('/supplier/auctions/'+participantId+'/room');
+ const market=useMarket(auctionCode,ladder&&!!auctionCode);
  const [prices,setPrices]=useState<Record<number,string>>({}),[pending,setPending]=useState<AuctionBidInput|null>(null),[ack,setAck]=useState<AuctionBidAcknowledgement|null>(null),[failure,setFailure]=useState<unknown>(null),[busy,setBusy]=useState(false);
  const [unitPrices,setUnitPrices]=useState<Record<string,string>>({}),[charges,setCharges]=useState<Record<string,string>>({});
  const storageKey=user?'nexa-auction-pending:'+user.id+':'+participantId:null;
@@ -61,13 +101,24 @@ export function SupplierBiddingRoom({participantId}:{participantId:string}){
   const body:AuctionBidInput={command_id:crypto.randomUUID(),revision:room.revision,sequence:room.sequence,prices:(room.lots||[]).map(lot=>({lot:lot.lot,amount:prices[lot.lot]||''})),...(room.evaluation_policy?{breakdown:(room.lots||[]).map(lot=>({lot:lot.lot,freight:charges[lot.lot+':freight']||'0',other_charges:charges[lot.lot+':other']||'0',items:(lot.lines||[]).map(line=>({source_line_id:line.id,unit_price:unitPrices[line.id]||''}))}))}:{})};
   try{localStorage.setItem(storageKey,JSON.stringify(body));setPending(body);await transmit(body);}catch{setFailure(new Error('This browser could not safely retain the submission ID. No new bid was submitted.'));}
  }
- return <section className="panel"><TableHeader title="Supplier bidding room" actions={<Button variant="secondary" onClick={reload}>Refresh bidding room</Button>}/><ErrorMessage error={error||failure}/>{room?<><Clock room={room} seconds={seconds} stale={stale}/><p>Visibility: your own bids and rank only. All lots are required. Every lot must reduce your own previous lot price, or its starting price for your first bid, by {room.minimum_reduction} {room.reduction_type==='percent'?'%':'INR'}. Amounts are net delivered lot totals excluding GST.</p>
- {room.own_bid?<><h3>Current own bid</h3><p><strong>{money(room.own_bid.total)} · Rank: {room.own_bid.rank??'Not currently eligible'}</strong>{stale&&' (stale snapshot)'}</p><p>Accepted: {time(room.own_bid.accepted_at,room.timezone)}</p><DataTable label="Current own lot prices"><thead><tr><th>Lot</th><th>Own price</th></tr></thead><tbody>{room.own_bid.prices.map(price=><tr key={price.lot}><td>{room.lots?.find(l=>l.lot===price.lot)?.name}</td><td>{money(price.amount)}</td></tr>)}</tbody></DataTable></>:<p>No accepted bid from your supplier yet.</p>}
- {ack&&<section role="status" aria-label="Bid acknowledgement"><h3>{ack.accepted?'Bid accepted':'Bid rejected'}</h3><p>{ack.message}</p><p>Server acknowledgement: {time(ack.server_at,room.timezone)} · {ack.code.replaceAll('_',' ')}</p>{ack.accepted_at&&<p>Accepted at: {time(ack.accepted_at,room.timezone)} · Rank at acknowledgement: {ack.bid?.rank??'—'}</p>}</section>}
- {pending&&<section role="alert"><h3>Submission awaiting acknowledgement</h3><p>A response may have been lost. Retry this exact submission to recover the server decision. Do not send a new bid or change its prices.</p><p>Submission: {pending.command_id}</p><Button disabled={busy} onClick={()=>void transmit(pending)}>Retry pending submission</Button></section>}
- <form onSubmit={submit}><fieldset disabled={busy||stale||!!pending||!room.can_bid||seconds<=0}><legend>Submit improved bid</legend>{room.lots?.map(lot=><fieldset key={lot.lot}><legend>{lot.name}</legend><p>Starting net price: {money(lot.starting_price)}</p><FormField label={lot.name+' · Net delivered lot total (INR)'} required><input inputMode="decimal" required pattern="[0-9]+([.][0-9]{1,2})?" value={prices[lot.lot]||''} onChange={e=>setPrices(value=>({...value,[lot.lot]:e.target.value}))}/></FormField>{room.evaluation_policy&&<><p>Item net values plus included charges must equal the net lot total. Delivery commitment: fixed published date; payment terms remain fixed. Included charges GST: {room.award_rules?.charges_tax_rate}%.</p>{lot.lines?.map(line=><FormField key={line.id} label={line.product_code+' · Unit price (INR) · '+line.quantity+' '+line.uom+' · GST '+line.tax_rate+'%'} required><input type="number" required min="0" step="0.000001" value={unitPrices[line.id]||''} onChange={e=>setUnitPrices(value=>({...value,[line.id]:e.target.value}))}/></FormField>)}<div className="form-grid"><FormField label={lot.name+' · Included freight (INR)'}><input type="number" min="0" step="0.01" value={charges[lot.lot+':freight']||'0'} onChange={e=>setCharges(value=>({...value,[lot.lot+':freight']:e.target.value}))}/></FormField><FormField label={lot.name+' · Included other charges (INR)'}><input type="number" min="0" step="0.01" value={charges[lot.lot+':other']||'0'} onChange={e=>setCharges(value=>({...value,[lot.lot+':other']:e.target.value}))}/></FormField></div></>}</fieldset>)}<p>No offline bids are queued or automatically submitted after reconnection.</p><Button type="submit">Submit bid</Button></fieldset></form>
- {!room.can_bid&&<p>{room.eligibility_reasons?.join(' ')||'Bidding is unavailable in the current auction state.'}</p>}
- <h3>Own accepted bid history</h3><DataTable label="Own accepted bids"><thead><tr><th>Server time</th><th>Bid sequence</th><th>Net total</th></tr></thead><tbody>{room.history.map(bid=><tr key={bid.id}><td>{time(bid.accepted_at,room.timezone)}</td><td>{bid.sequence}</td><td>{money(bid.total)}</td></tr>)}</tbody></DataTable></>:<p>Loading the authoritative auction state…</p>}</section>;
+ const disabled=busy||stale||!!pending||!room?.can_bid||seconds<=0;
+ return <section className="panel room"><TableHeader title="Supplier bidding room" actions={<Button variant="secondary" onClick={reload}>Refresh bidding room</Button>}/><ErrorMessage error={error||failure}/>{room?<><Clock room={room} seconds={seconds} stale={stale}/>
+ <div className="room-rules">{ladder?<><strong>Bidding rule</strong><p>Each lot bid must be at least one step below the <b>current lowest bid of any supplier</b> (your first bid: below the starting price), and not below the floor. Amounts are net delivered lot totals excluding GST.</p></>:<><strong>Bidding rule</strong><p>Visibility: your own bids and rank only. All lots are required. Every lot must reduce your own previous lot price, or its starting price for your first bid, by {room.minimum_reduction} {room.reduction_type==='percent'?'%':'INR'}. Amounts are net delivered lot totals excluding GST.</p></>}</div>
+ {ack&&<section role="status" aria-label="Bid acknowledgement" className={`room-ack ${ack.accepted?'is-accepted':'is-rejected'}`}><h3>{ack.accepted?'Bid accepted':'Bid rejected'}</h3><p>{ack.message}</p><p className="muted">Server acknowledgement: {time(ack.server_at,room.timezone)} · {ack.code.replaceAll('_',' ')}{ack.accepted_at&&<> · Accepted at: {time(ack.accepted_at,room.timezone)} · Rank at acknowledgement: {ack.bid?.rank??'—'}</>}</p></section>}
+ {pending&&<section role="alert" className="room-ack is-rejected"><h3>Submission awaiting acknowledgement</h3><p>A response may have been lost. Retry this exact submission to recover the server decision. Do not send a new bid or change its prices.</p><p className="muted">Submission: {pending.command_id}</p><Button disabled={busy} onClick={()=>void transmit(pending)}>Retry pending submission</Button></section>}
+ <div className="room-grid">
+ <form onSubmit={submit} className="room-bid"><fieldset disabled={disabled}><legend>Submit improved bid</legend>
+  {room.lots?.map((lot,index)=>{const info=market?.[index];return <div key={lot.lot} className="room-lot"><div className="room-lot-head"><strong>{lot.name}</strong><span>Starting net price: {money(lot.starting_price)}</span></div>
+   {ladder&&info&&<dl className="room-market"><div><dt>Current lowest</dt><dd className="is-lowest">{info.current_lowest?money(info.current_lowest):'No bids yet'}</dd></div><div><dt>Next bid at most</dt><dd>{money(info.next_bid_at_most)}</dd></div><div><dt>Step</dt><dd>{money(info.step)}</dd></div><div><dt>Floor</dt><dd>{money(info.floor)}</dd></div></dl>}
+   <FormField label={lot.name+' · Net delivered lot total (INR)'} required><input inputMode="decimal" required pattern="[0-9]+([.][0-9]{1,2})?" placeholder={ladder&&info?`e.g. ${info.next_bid_at_most}`:'0.00'} value={prices[lot.lot]||''} onChange={e=>setPrices(value=>({...value,[lot.lot]:e.target.value}))}/></FormField>
+   {room.evaluation_policy&&<><p className="muted">Item net values plus included charges must equal the net lot total. Delivery commitment: fixed published date; payment terms remain fixed. Included charges GST: {room.award_rules?.charges_tax_rate}%.</p>{lot.lines?.map(line=><FormField key={line.id} label={line.product_code+' · Unit price (INR) · '+line.quantity+' '+line.uom+' · GST '+line.tax_rate+'%'} required><input type="number" required min="0" step="0.000001" value={unitPrices[line.id]||''} onChange={e=>setUnitPrices(value=>({...value,[line.id]:e.target.value}))}/></FormField>)}<div className="form-grid"><FormField label={lot.name+' · Included freight (INR)'}><input type="number" min="0" step="0.01" value={charges[lot.lot+':freight']||'0'} onChange={e=>setCharges(value=>({...value,[lot.lot+':freight']:e.target.value}))}/></FormField><FormField label={lot.name+' · Included other charges (INR)'}><input type="number" min="0" step="0.01" value={charges[lot.lot+':other']||'0'} onChange={e=>setCharges(value=>({...value,[lot.lot+':other']:e.target.value}))}/></FormField></div></>}
+  </div>;})}
+  <div className="room-submit"><p className="muted">No offline bids are queued or automatically submitted after reconnection.</p><Button type="submit">Submit bid</Button></div>
+  {!room.can_bid&&<p className="room-blocked">{room.eligibility_reasons?.join(' ')||'Bidding is unavailable in the current auction state.'}</p>}
+ </fieldset></form>
+ <aside className="room-position"><h3>Your position</h3>{room.own_bid?<><p className="room-own-total"><strong>{money(room.own_bid.total)} · Rank: {room.own_bid.rank??'Not currently eligible'}</strong>{stale&&' (stale snapshot)'}</p><p className="muted">Accepted: {time(room.own_bid.accepted_at,room.timezone)}</p><DataTable label="Current own lot prices" pageSize={0}><thead><tr><th>Lot</th><th>Own price</th></tr></thead><tbody>{room.own_bid.prices.map(price=><tr key={price.lot}><td>{room.lots?.find(l=>l.lot===price.lot)?.name}</td><td>{money(price.amount)}</td></tr>)}</tbody></DataTable></>:<p className="muted">No accepted bid from your supplier yet.</p>}
+  <h3>Own accepted bid history</h3><DataTable label="Own accepted bids"><thead><tr><th>Server time</th><th>Bid sequence</th><th>Net total</th></tr></thead><tbody>{room.history.map(bid=><tr key={bid.id}><td>{time(bid.accepted_at,room.timezone)}</td><td>{bid.sequence}</td><td>{money(bid.total)}</td></tr>)}</tbody></DataTable>{!room.history.length&&<p className="muted">No bids yet.</p>}</aside>
+ </div></>:<p className="muted">Loading the authoritative auction state…</p>}</section>;
 }
 
 export function BuyerLiveConsole({auctionId}:{auctionId:string}){

@@ -20,7 +20,13 @@ from . import models as m, schemas as s
 def store_data(db, company_id):
     from .fulfilment import settings as fulfilment_settings
     row = db.get(m.Store, company_id)
-    return {'slug':row.slug,'title':row.title,'introduction':row.introduction,'is_enabled':row.is_enabled,'version':row.version,'fulfilment':fulfilment_settings(db,company_id)} if row else {'slug':f'store-{str(company_id)[:8]}','title':db.get(Company,company_id).name,'introduction':'Foodservice supplies for your business.','is_enabled':False,'version':None}
+    from .schemas import store_config
+    return {'slug':row.slug,'title':row.title,'introduction':row.introduction,'is_enabled':row.is_enabled,'version':row.version,'fulfilment':fulfilment_settings(db,company_id),'config':store_config(row.config)} if row else {'slug':f'store-{str(company_id)[:8]}','title':db.get(Company,company_id).name,'introduction':'Foodservice supplies for your business.','is_enabled':False,'version':None,'config':store_config({})}
+
+def store_config_for(db, company_id):
+    from .schemas import store_config
+    row = db.get(m.Store, company_id)
+    return store_config(row.config if row else {})
 
 def public_store(db, slug):
     row = db.scalar(select(m.Store).join(Company,Company.id == m.Store.company_id).where(m.Store.slug == slug,m.Store.is_enabled,Company.is_active))
@@ -43,32 +49,8 @@ def published(db, company, ident):
     return row
 
 def catalogue(db, store, q='', category=None, page=1):
-    statement = select(master.Product).where(master.Product.company_id == store.company_id,master.Product.is_active,master.Product.publish_to_ecommerce,master.Product.in_catalogue,master.Product.catalogue_status=='approved',master.Product.sales_eligible,master.Product.item_type=='stock_goods')
-    if q: statement = statement.where(or_(master.Product.name.icontains(q,autoescape=True),master.Product.code.icontains(q,autoescape=True),master.Product.description.icontains(q,autoescape=True)))
-    if category:
-        ids, seen = {category}, set()
-        categories = list(db.scalars(select(master.ProductCategory).where(master.ProductCategory.company_id == store.company_id,master.ProductCategory.is_active)))
-        while ids-seen:
-            parent = (ids-seen).pop(); seen.add(parent); ids.update(row.id for row in categories if row.parent_id == parent)
-        statement = statement.where(or_(master.Product.category_id.in_(ids),master.Product.subcategory_id.in_(ids)))
-    from .fulfilment import availability,Supply
-    supply=Supply(db,store.company_id)
-    eligible=[r for r in db.scalars(statement.order_by(master.Product.name,master.Product.id)) if db.get(master.Uom,r.sales_uom_id).is_active]
-    eligible=[r for r in eligible if (lambda a:a['policy']!='hide' or a['status']=='in_stock')(availability(db,r,public=True,supply=supply))]
-    total=len(eligible);rows=eligible[(page-1)*24:page*24]
-    items = []
-    for row in rows:
-        uom = company_record(db,master.Uom,row.sales_uom_id,store.company_id)
-        if not uom.is_active: continue
-        media = db.scalars(select(master.ProductAttachment).join(m.ProductMedia,m.ProductMedia.attachment_id == master.ProductAttachment.id).where(
-            m.ProductMedia.company_id == store.company_id,m.ProductMedia.is_published,master.ProductAttachment.company_id == store.company_id,
-            master.ProductAttachment.product_id == row.id,master.ProductAttachment.is_active,master.ProductAttachment.content_type.in_(['image/png','image/jpeg','image/webp']))
-            .order_by(m.ProductMedia.sort_order,m.ProductMedia.created_at))
-        items.append({'id':row.id,'code':row.code,'name':row.name,'description':row.description,'category_id':row.category_id,'subcategory_id':row.subcategory_id,
-            'uom_id':uom.id,'uom_code':uom.code,'quantity_decimal_places':uom.decimal_places,
-            'images':[{'id':f.id,'url':f'/public/stores/{store.slug}/images/{f.id}'} for f in media],
-            'availability':stock_availability(db,row,supply)})
-    return c.encode({'items':items,'total':total,'page':page,'page_size':24})
+    from .catalog import catalogue as merchandised
+    return merchandised(db, store, q, category, page)
 
 def stock_availability(db,product,supply=None):
     from .fulfilment import availability
@@ -98,9 +80,32 @@ def save_cart(db,user,data):
     for line in data.lines:
         product = published(db,user.company_id,line.product_id)
         if line.uom_id and line.uom_id != product.sales_uom_id: fail(422,'sales_uom_required','Catalogue orders use the product sales UOM.')
-        if product.id in unique: fail(422,'duplicate_cart_product','Combine quantities for the same product in one cart line.')
-        unique.add(product.id)
+        key = (product.id,line.bundle.ref if line.bundle else None)
+        if key in unique: fail(422,'duplicate_cart_product','Combine quantities for the same product in one cart line.')
+        if line.bundle: _bundle_member(db,user.company_id,line.bundle.id,product.id)
+        unique.add(key)
     row.lines = [line.model_dump(mode='json') for line in data.lines]; db.flush(); return cart_output(row)
+
+def _bundle_member(db,company,bundle_id,product_id):
+    family = db.get(master.ProductFamily,bundle_id)
+    web = (family.web or {}) if family and family.company_id == company and family.is_active else {}
+    if web.get('kind') != 'bundle' or not any(str(i.get('product_id')) == str(product_id) for o in web.get('bundle_options',[]) for i in o.get('items',[])):
+        fail(422,'bundle_unavailable','This bundle changed. Remove it from the cart and configure it again.')
+
+def plain(lines):
+    """Pricing, stock planning and the Sales Order use one line per product; bundle components merge with the same product."""
+    merged = {}
+    for line in lines:
+        key = (str(line['product_id']),str(line.get('uom_id') or ''))
+        if key in merged: merged[key]['quantity'] = str(Decimal(str(merged[key]['quantity']))+Decimal(str(line['quantity'])))
+        else: merged[key] = {'product_id':line['product_id'],'quantity':str(line['quantity']),'uom_id':line.get('uom_id')}
+    return list(merged.values())
+
+def bundle_note(lines):
+    names = {}
+    for line in lines:
+        if line.get('bundle'): names.setdefault(line['bundle']['ref'],line['bundle']['name'])
+    return ('Storefront bundles: '+'; '.join(names.values())) if names else ''
 
 SAFE_LINE = ('product_id','product_code','product_name','uom_id','uom_code','quantity','base_unit_price','final_unit_price','gross_amount','discount_amount','discount_percent','net_amount','tax_rate','tax_amount','line_total')
 def public_price(basket):
@@ -111,16 +116,16 @@ def public_price(basket):
 def priced_cart(db,user,subject,row):
     if not row or not row.lines: fail(422,'cart_empty','Add products to your cart before requesting current prices.')
     for line in row.lines: published(db,user.company_id,uuid.UUID(line['product_id']))
-    return calculate_basket(db,BasketInput(customer_id=subject.id,channel='ecommerce',lines=row.lines),user)
+    return calculate_basket(db,BasketInput(customer_id=subject.id,channel='ecommerce',lines=plain(row.lines)),user)
 
 def price_token(db,user,subject,row,basket):
     payload = {'cart':row.id,'version':row.version,'customer':subject.id,'customer_version':subject.version,'store':store_data(db,user.company_id)['version'],
-        'day':c.today(db,user),'pricing':c.commercial_fingerprint(basket),'fulfilment':__import__('app.commerce.fulfilment',fromlist=['plan']).plan(db,user.company_id,row.lines)}
+        'day':c.today(db,user),'pricing':c.commercial_fingerprint(basket),'fulfilment':__import__('app.commerce.fulfilment',fromlist=['plan']).plan(db,user.company_id,plain(row.lines))}
     return hmac.new(get_settings().jwt_secret.encode(),c.digest(payload).encode(),hashlib.sha256).hexdigest()
 
 def quote_cart(db,user):
     _,subject,_ = identity(db,user,ordering=True); row = cart_row(db,user,subject); basket = priced_cart(db,user,subject,row)
-    return {'cart':cart_output(row),'pricing':public_price(basket),'quote_token':price_token(db,user,subject,row,basket),'delivery_charge':'0','delivery_note':'Delivery scheduling is confirmed by your account team.','fulfilment':__import__('app.commerce.fulfilment',fromlist=['plan']).plan(db,user.company_id,row.lines)}
+    return {'cart':cart_output(row),'pricing':public_price(basket),'quote_token':price_token(db,user,subject,row,basket),'delivery_charge':'0','delivery_note':'Delivery scheduling is confirmed by your account team.','fulfilment':__import__('app.commerce.fulfilment',fromlist=['plan']).plan(db,user.company_id,plain(row.lines))}
 
 def visible_orders():
     return or_(sales.SalesOrder.confirmed_at.is_not(None), and_(sales.SalesOrder.source == "ecommerce",sales.SalesOrder.commercial_status.in_(["pending","approved","rejected"])))
@@ -151,12 +156,17 @@ def checkout(db,user,data):
     check_version(row,data.version); basket = priced_cart(db,user,subject,row)
     if not hmac.compare_digest(data.quote_token,price_token(db,user,subject,row,basket)): fail(409,'price_changed','Prices or account terms changed. Refresh cart prices and review them before placing the order.')
     from .fulfilment import plan
-    fulfilment=plan(db,user.company_id,row.lines)
+    fulfilment=plan(db,user.company_id,plain(row.lines))
     if fulfilment['requires_acknowledgement'] and not data.accept_backorder:fail(422,'backorder_acknowledgement','Review and accept the unavailable quantities and uncertain lead times before checkout.')
     if not subject.payment_term_id: fail(409,'payment_terms_required','Your account needs agreed payment terms. Contact your account team.')
+    rules = store_config_for(db,user.company_id)['checkout']
+    if data.delivery_method not in rules['delivery_methods']: fail(422,'delivery_method_unavailable',f"{data.delivery_method.title()} is not offered by this storefront.")
+    if rules['require_reference'] and not data.customer_reference.strip(): fail(422,'reference_required',f"Enter your {rules['reference_label']}.")
+    if data.delivery_date and rules['min_lead_days'] and (data.delivery_date - c.today(db,user)).days < rules['min_lead_days']: fail(422,'delivery_date_too_soon',f"Choose a delivery date at least {rules['min_lead_days']} day(s) from today.")
+    if not rules['allow_notes']: data = data.model_copy(update={'notes':''})
     payload = ss.OrderInput(command_id=data.command_id,customer_id=subject.id,source='ecommerce',source_reference=f'cart-{row.id}-v{row.version}',
         payment_term_id=subject.payment_term_id,delivery_method=data.delivery_method,delivery_address_id=data.delivery_address_id,delivery_date=data.delivery_date,
-        customer_reference=data.customer_reference,notes=data.notes,lines=row.lines)
+        customer_reference=data.customer_reference,notes='\n'.join(x for x in (data.notes,bundle_note(row.lines)) if x)[:5000],lines=plain(row.lines))
     created = documents.create_order(db,payload,user,customer_checkout=True); order = db.get(sales.SalesOrder,uuid.UUID(created['id']))
     order.fulfilment=c.encode(fulfilment)
     action = ss.VersionCommand(command_id=data.command_id,version=order.version,note='Business customer checkout')
@@ -179,6 +189,7 @@ def checkout(db,user,data):
 
 def reorder(db,user,ident,version):
     _,subject,_ = identity(db,user,ordering=True); old = own_order(db,user,subject,ident)
+    if not store_config_for(db,user.company_id)['features']['reorder']: fail(409,'reorder_disabled','Reorder is not available on this storefront.')
     if old.status in ('draft','cancelled'): fail(409,'order_not_repeatable','Choose a confirmed, non-cancelled order to reorder.')
     cart = cart_row(db,user,subject)
     if cart: check_version(cart,version)

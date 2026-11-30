@@ -283,3 +283,20 @@ def test_concurrent_attendance_retry_returns_one_record_and_one_receipt(engine):
 
 
 
+
+
+def test_nearby_suggests_the_assigned_account_the_executive_is_standing_at(client, crm):
+    here = create(client, crm, name='Harbour Cafe Prospect')
+    create(client, crm, name='Across Town Prospect', latitude=12.99, longitude=77.62)
+    create(client, crm, name='No Pin Prospect', latitude=None, longitude=None)
+    found = client.post('/api/v1/crm/visits/nearby', headers=crm['field'], json=position())
+    assert found.status_code == 200, found.text
+    body = found.json()
+    assert body['matches'][0]['id'] == here['id'] and body['matches'][0]['within_radius'] is True
+    assert all(m['name'] != 'No Pin Prospect' for m in body['matches'])
+    assert not any(m['within_radius'] for m in body['matches'][1:])
+    stale = client.post('/api/v1/crm/visits/nearby', headers=crm['field'], json=position(captured_at='2020-01-01T00:00:00+00:00'))
+    assert stale.status_code == 422
+    start(client, crm)
+    checked = client.post('/api/v1/crm/visits/start', headers=crm['field'], json=command(prospect_id=body['matches'][0]['id'], position=position()))
+    assert checked.status_code == 200, checked.text

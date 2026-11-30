@@ -194,3 +194,41 @@ def test_approved_offer_lookup_hydrates_only_authorized_customer_selection(clien
     assert client.get(path,params=params,headers=sales['other']).status_code==404
     assert client.get(path,params=params,headers=sales['field']).status_code==403
     assert client.get(path,params={**params,'include':str(uuid.uuid4())},headers=sales['owner']).json()==[]
+
+def save_config(client,shop,**groups):
+    current = client.get('/api/v1/commerce/admin/settings',headers=shop['owner']).json()
+    config = {**current['config'],**{k:{**current['config'][k],**v} for k,v in groups.items()}}
+    response = client.put('/api/v1/commerce/admin/settings',headers=shop['owner'],json=cmd(slug=current['slug'],title=current['title'],introduction=current['introduction'],is_enabled=True,version=current['version'],fulfilment=current['fulfilment'],config=config))
+    return response
+
+def test_store_config_defaults_publish_and_validate(client,shop):
+    public = client.get(f"/api/v1/public/stores/{shop['slug']}").json()
+    assert public['config']['branding']['accent'] == 'teal' and len(public['config']['home']['usps']) == 4 and public['config']['catalogue']['page_size'] == 24
+    response = save_config(client,shop,branding={'accent':'navy','mark':'BS'},announcement={'enabled':True,'text':'Same-day dispatch before 2 pm','link_url':'/shop'},catalogue={'page_size':12,'sort':'code'})
+    assert response.status_code == 200,response.text
+    public = client.get(f"/api/v1/public/stores/{shop['slug']}").json()['config']
+    assert public['branding']['accent'] == 'navy' and public['announcement']['text'].startswith('Same-day')
+    assert client.get(f"/api/v1/public/stores/{shop['slug']}/products").json()['page_size'] == 12
+    assert save_config(client,shop,branding={'accent':'neon'}).status_code == 422
+    assert save_config(client,shop,announcement={'link_url':'javascript:alert(1)'}).status_code == 422
+    assert save_config(client,shop,checkout={'delivery_methods':[]}).status_code == 422
+    assert save_config(client,shop,home={'featured_category_ids':[str(uuid.uuid4())]}).status_code in (404,422)
+
+def test_checkout_rules_and_feature_switches_are_enforced(client,shop):
+    assert save_config(client,shop,checkout={'delivery_methods':['pickup'],'require_reference':True,'min_lead_days':2},features={'reorder':False,'packaging_enquiries':False}).status_code == 200
+    cart(client,shop); priced = quote(client,shop)
+    base = dict(accept_backorder=True,version=priced['cart']['version'],quote_token=priced['quote_token'])
+    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(**base,customer_reference='PO-1',delivery_method='delivery'))
+    assert response.status_code == 422 and response.json()['error']['code'] == 'delivery_method_unavailable'
+    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(**base,customer_reference='',delivery_method='pickup'))
+    assert response.json()['error']['code'] == 'reference_required'
+    from datetime import date
+    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(**base,customer_reference='PO-1',delivery_method='pickup',delivery_date=date.today().isoformat()))
+    assert response.json()['error']['code'] == 'delivery_date_too_soon'
+    response = client.post('/api/v1/portal/checkout',headers=shop['buyer'],json=cmd(**base,customer_reference='PO-1',delivery_method='pickup'))
+    assert response.status_code == 200,response.text
+    order = response.json()
+    response = client.post(f"/api/v1/portal/orders/{order['id']}/reorder",headers=shop['buyer'],json=cmd(version=None,lines=[]))
+    assert response.status_code == 409 and response.json()['error']['code'] == 'reorder_disabled'
+    response = client.post('/api/v1/portal/enquiries',headers=shop['buyer'],json=cmd(title='Cups',branding_requirements='Logo',quantity='1000',unit='pieces'))
+    assert response.status_code == 409 and response.json()['error']['code'] == 'enquiries_disabled'

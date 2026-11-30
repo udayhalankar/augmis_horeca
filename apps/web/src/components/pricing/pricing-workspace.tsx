@@ -4,6 +4,8 @@ import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
 import {TableHeader} from '@/components/ui/table-header';
 import {DataTable} from '@/components/ui/data-table';
 import Link from "next/link";
+import {ArrowRight, BadgePercent, Gauge, IndianRupee, Layers, Megaphone, ShieldCheck, Tags, UserRoundCheck, type LucideIcon} from "lucide-react";
+import "./pricing-cards.css";
 import { useEffect, useState } from "react";
 import type { Page, PricingRecord, ResourceDefinition } from "@nexahoreca/api-client";
 import { api } from "@/lib/api";
@@ -11,6 +13,7 @@ import { ErrorMessage } from "@/components/masters/master-workspace";
 import { defaults, SchemaFields, title } from "@/components/masters/schema-form";
 import { PricingCalculator } from "./pricing-calculator";
 
+const CARD_ICONS: Record<string, LucideIcon> = {"price-lists": IndianRupee, "price-items": Tags, "customer-prices": UserRoundCheck, "category-discounts": BadgePercent, "quantity-slabs": Layers, promotions: Megaphone, policy: ShieldCheck, rules: Gauge};
 const descriptions: Record<string, string> = {
   "price-items": "Set prices per product and UOM in your standard, wholesale, key-account and e-commerce price lists.",
   "customer-prices": "Maintain dated customer/product agreements that take precedence over list prices.",
@@ -62,7 +65,10 @@ export function PricingWorkspace({ section }: { section?: string }) {
   }
   if (!catalog) return <><p>Loading pricing…</p><ErrorMessage error={error} /></>;
   if (section === "calculator") return <><div className="page-heading"><div><Link className="back-link" href="/pricing">← Pricing & commercial</Link><h1>Price enquiry</h1><p className="muted">The same calculation service used by CRM, e-commerce and sales orders.</p></div></div><PricingCalculator /></>;
-  if (!section) return <><div className="page-heading"><div><p className="eyebrow">PRICING & COMMERCIAL</p><h1>Consistent prices. Clear decisions.</h1><p className="muted">Manage your commercial configuration and see exactly how a customer’s price is calculated.</p></div><Link href="/pricing/calculator" className="button-primary">Open price calculator →</Link></div><ErrorMessage error={error} /><div className="pricing-intro panel"><strong>One engine across every channel</strong><p>Customer agreements, price lists, quantity slabs and promotions feed the same pricing service. Margin and discount exceptions are flagged for approval.</p></div><div className="master-cards"><Link href="/masters/price-lists" className="panel master-card"><span className="master-card-icon">₹</span><strong>Price lists</strong><small>Standard HORECA, wholesale, key account and e-commerce →</small></Link>{catalog.map((r) => <Link href={`/pricing/${r.key}`} key={r.key} className="panel master-card"><span className="master-card-icon">{r.title.charAt(0)}</span><strong>{r.title}</strong><p className="muted">{descriptions[r.key]}</p><small>{r.can_manage ? "View & manage" : "View configuration"} →</small></Link>)}</div></>;
+  if (!section) return <><div className="page-heading"><div><p className="eyebrow">PRICING & COMMERCIAL</p><h1>Consistent prices. Clear decisions.</h1><p className="muted">Manage your commercial configuration and see exactly how a customer’s price is calculated.</p></div><Link href="/pricing/calculator" className="button-primary">Open price calculator →</Link></div><ErrorMessage error={error} /><div className="pricing-intro panel"><strong>One engine across every channel</strong><p>Customer agreements, price lists, quantity slabs and promotions feed the same pricing service. Margin and discount exceptions are flagged for approval.</p></div><div className="pricing-cards">{[{key: "price-lists", href: "/masters/price-lists", title: "Price lists", text: "Standard HORECA, wholesale, key account and e-commerce price lists.", manage: true},
+  ...catalog.map((r) => ({key: r.key, href: `/pricing/${r.key}`, title: r.title, text: descriptions[r.key] || "", manage: r.can_manage}))].map((c) => { const Icon = CARD_ICONS[c.key] || Tags; return <Link href={c.href} key={c.key} className="pricing-card">
+    <span className={`pricing-card-icon tone-${c.key}`}><Icon aria-hidden="true"/></span><h2>{c.title}</h2><p>{c.text}</p>
+    <span className="pricing-card-action">{c.manage ? "View & manage" : "View configuration"}<ArrowRight aria-hidden="true"/></span></Link>; })}</div></>;
   if (!definition) return <section className="panel"><h1>Pricing area unavailable</h1><Link href="/pricing">Back to pricing</Link></section>;
   const canManage = definition.can_manage;
   return <><div className="page-heading"><div><Link href="/pricing" className="back-link">← Pricing & commercial</Link><h1>{definition.title}</h1><p className="muted">{descriptions[section]}</p></div></div>

@@ -1,5 +1,6 @@
 "use client";
 import {WaitingOrders} from "./waiting-orders";
+import {StockBalances} from "./stock-balances";
 import {RelatedDocuments} from '@/components/documents/related-documents';
 import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
 import {TableHeader} from '@/components/ui/table-header';
@@ -15,7 +16,7 @@ import { SchemaFields, defaults, title } from '@/components/masters/schema-form'
 
 type Tab = 'balances' | 'orders' | 'operations' | 'ledger' | 'requirements' | 'waiting';
 const tabs: Tab[] = ['balances','orders','operations','ledger','requirements','waiting'];
-const labels = { balances:'Stock balances', orders:'Pick & pack orders', operations:'Operations & approvals', ledger:'Inventory ledger', waiting:'Waiting orders',requirements:'Procurement requirements' };
+const labels = { balances:'Stock balances', orders:'Pick & pack orders', operations:'Warehouse operations', ledger:'Inventory ledger', waiting:'Waiting orders',requirements:'Procurement requirements' };
 const empty = <T,>(): WmsPage<T> => ({items:[],total:0,page:1,page_size:25});
 const filters: Schema = {type:'object',properties:{product_id:{type:'string',reference:'wms-products'},warehouse_id:{type:'string',reference:'wms-warehouses'}}};
 
@@ -102,11 +103,11 @@ function Warehouse({actor,permissions}: {actor:string;permissions:string[]}) {
       {operation.data.expected_quantity != null && <p>Expected: {String(operation.data.expected_quantity)}{operation.kind === 'cycle-count' && <> · Counted: {String(operation.data.counted_quantity ?? 'Pending')}</>} · Variance: {String(operation.data.quantity_change ?? 'Pending')}</p>}
       {operation.kind === 'receiving' && <Grid headings={['Product','Expected','Received','Shortage','Damage']} rows={((operation.data.lines || []) as Record<string,unknown>[]).map(l=>[String(l.product_code || l.product_id),String(l.expected_quantity),String(l.received_quantity),String(l.shortage_quantity),String(l.damaged_quantity)])} />}
       {operation.data.review_note != null && <p>Review: {String(operation.data.review_note)}</p>}
-      <div className="form-actions no-print">{wmsActions(actions,'operations',operation.status,operation.kind).filter(a=>a.key !== 'review' || operation.created_by !== actor).map(a=><button key={a.key} disabled={busy} onClick={()=>choose(a)}>{a.title}</button>)}</div>
-      {operation.status === 'pending_approval' && operation.created_by === actor && <p>A different authorized person must approve or reject this stock variance.</p>}</section>}
+      <div className="form-actions no-print">{wmsActions(actions,'operations',operation.status,operation.kind).filter(a=>a.key !== 'review').map(a=><button key={a.key} disabled={busy} onClick={()=>choose(a)}>{a.title}</button>)}</div>
+      {operation.status === 'pending_approval' && <p className="wms-approval-note">Awaiting independent approval. {operation.created_by === actor ? 'A different authorized person must approve or reject this stock variance in ' : 'Approve or reject it in '}<a href="/approvals">Approvals</a>.</p>}</section>}
     {tab!=='waiting'&&<section className="panel"><TableHeader title={labels[tab]} actions={tab==='operations'&&newActions.length>0&&<button className="button-primary" disabled={busy} onClick={()=>{setOrder(null);setOperation(null);choose(newActions[0]);}}>New warehouse operation</button>}/>{['balances','ledger'].includes(tab) && <SchemaFields schema={filters} value={filter} onChange={v=>{setFilter(v);setPage(1);}} disabled={busy} />}{tab === 'orders' && <label>Search order code<input aria-label="Search order code" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} /></label>}
       {loading && <p role="status">Loading warehouse records…</p>}
-      {tab === 'balances' && (balances.length ? balances.map(b=><article className="wms-stock" key={`${b.product_id}:${b.warehouse_id}`}><h3>{b.product_code} · {b.product_name}</h3><p>{b.warehouse_name} · {b.uom_code}</p><dl className="wms-totals">{(['on_hand','reserved','available','hold_damage','receiving','picked','in_transit'] as const).map(key=><div key={key}><dt>{title(key)}</dt><dd>{b[key]}</dd></div>)}</dl><details><summary>Bin balances</summary><Grid headings={['Bin','State','Quantity','Reserved']} rows={b.bins.map(bin=>[bin.bin_code,title(bin.bucket),bin.quantity,bin.reserved])} /></details></article>) : <p>No stock records yet. Receive goods or request an independently approved opening-stock adjustment.</p>)}
+      {tab === 'balances' && <StockBalances balances={balances}/>}
       {tab === 'orders' && <Grid headings={['Order','Customer','Status','']} rows={orders.items.map(row=>[row.code,row.customer_name,title(row.status),<button key={row.id} className="button-text" disabled={busy} onClick={()=>void openOrder(row.id)}>Open {row.code}</button>])} />}
       {tab === 'operations' && <Grid headings={['Document','Operation','Status','Reference','']} rows={operations.items.map(row=>[row.code,title(row.kind),title(row.status),row.reference,<button key={row.id} className="button-text" disabled={busy} onClick={()=>void openOperation(row.id)}>Open {row.code}</button>])} />}
       {tab === 'ledger' && <Grid headings={['Entry','When','Product','Bin / state','Document','In','Out','Reserved Δ','Balance']} rows={ledger.items.map(row=>[String(row.entry_number),new Date(row.created_at).toLocaleString(),row.product_code,`${row.bin_code} / ${title(row.bucket)}`,row.document_reference,row.quantity_in,row.quantity_out,row.reserved_delta,row.balance_after])} />}

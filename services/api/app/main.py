@@ -18,6 +18,7 @@ from app.pricing.routes import router as pricing_router, channel_router
 from app.crm.routes import router as crm_router
 from app.sales.routes import router as sales_router, channel_router as sales_channel_router
 from app.commerce.routes import router as commerce_router
+from app.commerce.catalog import router as catalog_router
 from app.wms.routes import router as wms_router
 from app.procurement.routes import router as procurement_router
 from app.onboarding.routes import router as onboarding_router
@@ -96,9 +97,18 @@ async def auction_loop():
         except Exception:logger.warning('Auction clock worker will retry; bids and closure recheck server time.')
 
 
+async def auto_sourcing_loop():
+    from app.auto_sourcing.service import sweep
+    while True:
+        await asyncio.sleep(30)
+        try:await asyncio.to_thread(sweep)
+        except Exception:logger.warning('Auto-sourcing worker will retry on the next interval.')
+
+
 @asynccontextmanager
 async def lifespan(application):
     auction_task=asyncio.create_task(auction_loop()) if settings.auction_scheduler_enabled else None
+    auto_sourcing_task=asyncio.create_task(auto_sourcing_loop()) if settings.auto_sourcing_scheduler_enabled else None
     events_task=asyncio.create_task(business_events_loop()) if settings.business_events_scheduler_enabled else None
     backup_task=asyncio.create_task(backup_loop()) if settings.backup_scheduler_enabled and settings.backup_encryption_key else None
     task = asyncio.create_task(repeat_loop()) if settings.repeat_scheduler_enabled else None
@@ -109,6 +119,9 @@ async def lifespan(application):
     try:
         yield
     finally:
+        if auto_sourcing_task:
+            auto_sourcing_task.cancel()
+            with suppress(asyncio.CancelledError):await auto_sourcing_task
         if auction_task:
             auction_task.cancel()
             with suppress(asyncio.CancelledError):await auction_task
@@ -202,6 +215,13 @@ app.include_router(auction_participant_router)
 app.include_router(auction_portal_router)
 from app.auctions.live_routes import router as auction_live_router
 app.include_router(auction_live_router)
+from app.auto_sourcing.routes import router as auto_sourcing_router, public as auto_sourcing_public_router, account as auto_sourcing_account_router
+app.include_router(auto_sourcing_account_router)
+app.include_router(auto_sourcing_router)
+app.include_router(auto_sourcing_public_router)
+from app.marketplace.routes import portal as marketplace_portal_router, staff as marketplace_staff_router
+app.include_router(marketplace_portal_router)
+app.include_router(marketplace_staff_router)
 app.include_router(master_router)
 app.include_router(admin_router)
 app.include_router(organisation_router)
@@ -218,6 +238,7 @@ app.include_router(sales_channel_router)
 
 
 app.include_router(commerce_router)
+app.include_router(catalog_router)
 app.include_router(wms_router)
 from app.procurement.agreements import router as agreements_router
 app.include_router(agreements_router)

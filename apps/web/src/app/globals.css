@@ -456,3 +456,14 @@ td small{color:var(--text-muted);font-size:var(--fs-xs);margin-top:1px}
 
 /* Print */
 @media print{.sidebar,.topbar,.mobile-nav,.menu-backdrop{display:none!important}.workspace{margin-left:0!important}.main-content{padding:0;max-width:none}}
+.sidebar nav a .nx-nav-count{margin-left:auto;min-width:20px;padding:0 6px;border-radius:var(--r-full);background:var(--red-500);color:#fff;font-size:var(--fs-2xs);font-weight:700;line-height:18px;text-align:center}
+.app-frame.is-collapsed .sidebar nav a{position:relative}
+.app-frame.is-collapsed .sidebar nav a .nx-nav-count{position:absolute;top:2px;right:4px;min-width:16px;padding:0 4px;line-height:15px}
+.wms-approval-note{padding:8px 12px;border-radius:var(--r-md);background:var(--amber-50);color:var(--amber-700);font-size:var(--fs-sm)}
+
+/* Sales document editor as a full page */
+.sales-editor-page{display:grid;gap:12px;max-width:1180px}
+.sep-back{justify-self:start;padding:0;border:0;background:none;font-size:var(--fs-sm);font-weight:600;color:var(--brand-700);cursor:pointer}
+.sep-back:hover{text-decoration:underline}
+.sep-form{padding:20px 22px 0}
+.sep-foot{position:sticky;bottom:0;z-index:2;display:flex;justify-content:flex-end;gap:8px;margin:18px -22px 0;padding:12px 22px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px);border-radius:0 0 var(--r-lg) var(--r-lg)}

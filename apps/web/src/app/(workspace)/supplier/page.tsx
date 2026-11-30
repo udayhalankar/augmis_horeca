@@ -1,3 +1,4 @@
 import {ProcurementWorkspace} from '@/components/procurement/workspace';
 import Link from 'next/link';
-export default function SupplierPage(){return <><Link className="button-secondary" href="/supplier/auctions">My auction invitations</Link><ProcurementWorkspace portal /></>;}
+import {Gavel} from 'lucide-react';
+export default function SupplierPage(){return <><div className="page-actions"><Link className="button-secondary" href="/supplier/auctions"><Gavel className="button-icon" aria-hidden="true"/>My auction invitations</Link></div><ProcurementWorkspace portal /></>;}

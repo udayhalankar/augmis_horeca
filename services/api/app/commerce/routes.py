@@ -26,7 +26,7 @@ customer_user = require_permission('commerce.customer')
 @router.get('/public/stores/{slug}')
 def store(slug:str,db:Session=Depends(get_db)):
     row = v.public_store(db,slug)
-    return {'slug':row.slug,'title':row.title,'introduction':row.introduction}
+    return {'slug':row.slug,'title':row.title,'introduction':row.introduction,'config':s.store_config(row.config)}
 
 @router.get('/public/stores/{slug}/categories')
 def categories(slug:str,db:Session=Depends(get_db)):
@@ -42,16 +42,40 @@ def categories(slug:str,db:Session=Depends(get_db)):
         parents = {row.parent_id for row in rows if row.id in ids and row.parent_id}
         if parents.issubset(ids): break
         ids.update(parents)
-    return [{'id':row.id,'name':row.name,'parent_id':row.parent_id} for row in rows if row.id in ids]
+    # Cover photo and product count per category (descendants included), for the visual category picker.
+    parent = {row.id:row.parent_id for row in rows}
+    def lineage(ident):
+        seen = set()
+        while ident and ident not in seen: seen.add(ident); yield ident; ident = parent.get(ident)
+    image = {}
+    if products:
+        media = db.execute(select(master.ProductAttachment.product_id,master.ProductAttachment.id).join(m.ProductMedia,m.ProductMedia.attachment_id == master.ProductAttachment.id).where(
+            m.ProductMedia.company_id == store.company_id,m.ProductMedia.is_published,master.ProductAttachment.company_id == store.company_id,
+            master.ProductAttachment.product_id.in_([row.id for row in products]),master.ProductAttachment.is_active,
+            master.ProductAttachment.content_type.in_(['image/png','image/jpeg','image/webp'])).order_by(m.ProductMedia.sort_order,m.ProductMedia.created_at))
+        for product_id,attachment_id in media: image.setdefault(product_id,attachment_id)
+    count, cover = {}, {}
+    for row in sorted(products,key=lambda r:r.name):
+        for ident in {a for start in (row.category_id,row.subcategory_id) for a in lineage(start)}:
+            count[ident] = count.get(ident,0)+1
+            if row.id in image: cover.setdefault(ident,image[row.id])
+    return [{'id':row.id,'name':row.name,'parent_id':row.parent_id,'product_count':count.get(row.id,0),
+        'image_url':f'/public/stores/{store.slug}/images/{cover[row.id]}' if row.id in cover else None} for row in rows if row.id in ids]
 
 @router.get('/public/stores/{slug}/products')
-def products(slug:str,q:str=Query(default='',max_length=100),category:uuid.UUID|None=None,page:int=Query(default=1,ge=1,le=10000),db:Session=Depends(get_db)):
+def products(slug:str,q:str=Query(default='',max_length=100),category:list[uuid.UUID]=Query(default=[],max_length=100),page:int=Query(default=1,ge=1,le=10000),db:Session=Depends(get_db)):
     return v.catalogue(db,v.public_store(db,slug),q,category,page)
 
 def stored_file(item,inline=False):
     root = get_settings().upload_dir.resolve(); target = (root/item.storage_key).resolve()
     if not target.is_relative_to(root) or not target.is_file(): fail(404,'file_unavailable','This attachment is unavailable.')
     return FileResponse(target,media_type=item.content_type,filename=item.filename,content_disposition_type='inline' if inline else 'attachment',headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+
+@router.get('/public/stores/{slug}/items/{key}')
+def product_page(slug:str,key:str,db:Session=Depends(get_db)):
+    if not re.match(r'^[A-Za-z0-9_.\-/]{1,120}$',key): fail(404,'product_unavailable','This product is not available in the storefront.')
+    from .catalog import product_page as page
+    return page(db,v.public_store(db,slug),key)
 
 @router.get('/public/stores/{slug}/images/{ident}')
 def image(slug:str,ident:uuid.UUID,db:Session=Depends(get_db)):
@@ -75,6 +99,10 @@ def save_settings(data:s.StoreInput,request:Request,user:User=Depends(require_pe
         else: row = m.Store(company_id=user.company_id); db.add(row)
         for ident in data.fulfilment.warehouse_ids:company_record(db,master.Warehouse,ident,user.company_id)
         row.fulfilment=data.fulfilment.model_dump(mode='json')
+        featured = data.config.home.featured_category_ids
+        for ident in featured: company_record(db,master.ProductCategory,ident,user.company_id)
+        if len(set(featured))!=len(featured): fail(422,'featured_duplicate','Feature each category once.')
+        row.config=data.config.model_dump(mode='json')
         for key in ('slug','title','introduction','is_enabled'): setattr(row,key,getattr(data,key))
         db.flush(); return v.store_data(db,user.company_id)
     return c.command(db,user,request.state.request_id,'commerce.settings',data,execute)
@@ -199,6 +227,7 @@ def create_enquiry(data:s.EnquiryInput,request:Request,user:User=Depends(custome
     v.identity(db,user)
     def execute():
         _,subject,_ = v.identity(db,user,ordering=True)
+        if not v.store_config_for(db,user.company_id)['features']['packaging_enquiries']: fail(409,'enquiries_disabled','Custom packaging enquiries are not available on this storefront.')
         if data.product_id: v.published(db,user.company_id,data.product_id)
         if data.needed_by and data.needed_by < c.today(db,user): fail(422,'enquiry_date','Choose today or a future required date.')
         item = m.PackagingEnquiry(company_id=user.company_id,customer_id=subject.id,user_id=user.id,**data.model_dump(exclude={'command_id','needed_by'}),needed_by=data.needed_by.isoformat() if data.needed_by else None)

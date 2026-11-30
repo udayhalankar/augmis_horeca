@@ -250,7 +250,7 @@ def validate_position(db, position, user):
     if age < -15 or age > settings.maximum_position_age_seconds:
         fail(422, 'stale_position', 'Capture a fresh GPS position and try again.')
     if position.accuracy_metres > settings.maximum_accuracy_metres:
-        fail(422, 'inaccurate_position', 'GPS accuracy is insufficient. Move outdoors and try again.')
+        fail(422, 'inaccurate_position', f'Your location is only accurate to ±{round(position.accuracy_metres)} m; the company limit is {settings.maximum_accuracy_metres} m. Use a phone with GPS outdoors, or ask a manager to adjust Visit settings.')
     return settings
 
 
@@ -443,3 +443,22 @@ def location_exception(db,user,ident,kind,reason):
         'Review unverified '+kind+' location',
         'Manual/unverified '+kind+' evidence from '+user.full_name+'. Reason: '+reason+'. A selected pin is not GPS proof. Review the source; completing this task does not retroactively verify GPS.',
         path='/crm',permission='crm.manage')
+
+
+def nearby(db, user, position, limit=5, search_metres=2000):
+    """Assigned prospects/customers near a fresh GPS fix, nearest first. `within_radius` means check-in will be accepted."""
+    settings = validate_position(db, position, user)
+    found = []
+    prospects = select(m.Prospect).where(m.Prospect.company_id == user.company_id, m.Prospect.executive_id == user.id,
+        m.Prospect.latitude.is_not(None), m.Prospect.longitude.is_not(None), m.Prospect.status.notin_(('disqualified', 'converted')))
+    for p in db.scalars(prospects):
+        found.append(('prospect', p.id, p.name, p.address or '', distance(p.latitude, p.longitude, position.latitude, position.longitude)))
+    customers = select(m.CustomerLocation, master.Customer).join(master.Customer, master.Customer.id == m.CustomerLocation.customer_id).where(
+        m.CustomerLocation.company_id == user.company_id, master.Customer.sales_executive_id == user.id, master.Customer.is_active, master.Customer.status != 'blocked')
+    for loc, customer in db.execute(customers):
+        found.append(('customer', customer.id, customer.name, ', '.join(v for v in [(customer.billing_address or {}).get('city'), (customer.billing_address or {}).get('state')] if v),
+            distance(loc.latitude, loc.longitude, position.latitude, position.longitude)))
+    found.sort(key=lambda r: r[4])
+    matches = [{'kind': k, 'id': i, 'name': n, 'place': a, 'distance_metres': round(d), 'within_radius': d <= settings.radius_metres}
+        for k, i, n, a, d in found if d <= max(search_metres, settings.radius_metres)][:limit]
+    return {'radius_metres': settings.radius_metres, 'accuracy_metres': round(position.accuracy_metres), 'matches': matches}

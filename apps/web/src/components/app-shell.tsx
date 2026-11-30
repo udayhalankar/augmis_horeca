@@ -6,17 +6,18 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import {
   Activity, BadgeCheck, Building2, ChartColumn, ChevronDown, ChevronRight, CircleCheckBig, ClipboardList, Contact, Database, FileSearch,
   FileText, Gauge, Gavel, Headset, History, IndianRupee, Landmark, LayoutDashboard, ListTodo, LogOut, Menu, Palette, PanelLeftClose,
-  PanelLeftOpen, ReceiptText, Search, Settings, Shield, ShieldCheck, Store, Truck, Upload, Users, Warehouse, Zap, type LucideIcon,
+  PanelLeftOpen, Radio, ReceiptText, Search, Settings, Shield, ShieldCheck, Store, Truck, Upload, Users, Warehouse, Zap, type LucideIcon,
 } from "lucide-react";
 import { NotificationLink } from "./work/notification-link";
 import { BUSINESS_NAVIGATION, hasPermission, visibleModules } from "@nexahoreca/shared";
 import { useSession } from "./session-provider";
 import { observeReadableText } from "@/lib/readable-text";
+import { api } from "@/lib/api";
 
 /** Presentation for navigation entries: icon per destination, colour per business area. */
 const ICONS: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard, owner: Gauge, reports: ChartColumn, operations: Activity, crm: Contact, pricing: IndianRupee,
-  sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, srm: ClipboardList,
+  sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, "auction-board": Radio, srm: ClipboardList,
   wms: Warehouse, logistics: Truck, finance: Landmark, masters: Database, service: Headset, approvals: CircleCheckBig,
   work: ListTodo, documents: FileText, users: Users, organisation: Building2, roles: ShieldCheck, admin: Settings,
   migration: Upload, events: Zap, audit: History, "design-system": Palette,
@@ -53,6 +54,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, loading, error, reload, logout } = useSession();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [approvalCount, setApprovalCount] = useState(0);
+  useEffect(() => {
+    if (!user) return;
+    let live = true;
+    const load = () => void api.request<{my_inbox: number}>("/approvals/dashboard").then(r => { if (live) setApprovalCount(Number(r.my_inbox) || 0); }).catch(() => undefined);
+    load(); const timer = setInterval(load, 60000);
+    return () => { live = false; clearInterval(timer); };
+  }, [user, pathname]);
   const [collapsed, setCollapsed] = useState(() => readStored("nx.sidebar.collapsed", false));
   const [closedGroups, setClosedGroups] = useState<string[]>(() => readStored("nx.sidebar.closedGroups", []));
   const [accountOpen, setAccountOpen] = useState(false);
@@ -83,8 +92,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "onboarding.view") ? [{ id: "onboarding", name: "Supplier onboarding", icon: "✓", href: "/onboarding" }] : []),
     ...visibleModules(user.permissions).map((item) => ({ ...item, href: item.id === "operations" ? "/operations" : item.id === "reports" ? "/reports" : item.id === "owner" ? "/control-tower" : item.id === "srm" ? (user.permissions.includes("srm.portal") ? "/supplier" : "/procurement/purchasing") : item.id === "documents" ? "/documents" : item.id === "work" ? "/work" : item.id === "approvals" ? "/approvals" : item.id === "service" ? "/service" : item.id === "finance" ? "/finance" : item.id === "logistics" ? "/logistics" : item.id === "wms" ? "/wms" : item.id === "masters" ? "/masters" : item.id === "crm" ? "/crm" : item.id === "commerce" ? "/commerce" : item.id === "sales" ? "/sales" : "/control-tower" })),
     ...(hasPermission(user.permissions, "srm.internal") ? [{ id: "sourcing", name: "RFQs & supplier offers", icon: "◇", href: "/procurement/sourcing" }] : []),
+    ...(hasPermission(user.permissions, "commerce.view") && hasPermission(user.permissions, "masters.products.view") ? [{ id: "store-products", name: "Store products", icon: "▤", href: "/commerce/products" }] : []),
     ...(hasPermission(user.permissions, "pricing.view") ? [{ id: "pricing", name: "Pricing & commercial", icon: "₹", href: "/pricing" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") ? [{ id: "auctions", name: "Reverse auctions", icon: "⇣", href: "/auctions" }] : []),
+    ...(hasPermission(user.permissions, "auctions.view") || hasPermission(user.permissions, "auctions.bid") ? [{ id: "auction-board", name: "Auction board", icon: "◉", href: "/auction-board" }] : []),
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "users", name: "Users", icon: "◉", href: "/admin/users" }] : []),
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "organisation", name: "Organisation", icon: "▣", href: "/admin/organisation" }] : []),
     ...(hasPermission(user.permissions, "platform.roles.view") ? [{ id: "roles", name: "Roles & permissions", icon: "◇", href: "/admin/roles" }] : []),
@@ -105,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const roles = user.roles.map((role) => role.replaceAll("_", " ")).join(", ");
 
   const renderLink = (link: NavItem, group?: string) => <Link key={link.id} href={link.href} className={currentItem?.id === link.id ? "active" : ""} aria-current={currentItem?.id === link.id ? "page" : undefined} title={collapsed ? link.name : undefined} style={hue(group)} onClick={() => setMenuOpen(false)}>
-    <span className="nx-nav-icon"><NavIcon id={link.id} /></span><span className="nx-nav-label">{link.name}</span>
+    <span className="nx-nav-icon"><NavIcon id={link.id} /></span><span className="nx-nav-label">{link.name}</span>{link.id === "approvals" && approvalCount > 0 && <span className="nx-nav-count" aria-label={`${approvalCount} waiting for you`}>{approvalCount > 99 ? "99+" : approvalCount}</span>}
   </Link>;
 
   return <div className={`app-frame${collapsed ? " is-collapsed" : ""}`}>

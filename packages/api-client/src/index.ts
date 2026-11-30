@@ -86,6 +86,7 @@ export function createApiClient(options: Options) {
     request,
     store: (slug: string) => request<StoreInfo>(`/public/stores/${encodeURIComponent(slug)}`, "GET", undefined, false),
     storeProducts: (slug: string, query = "") => request<Page<StoreProduct>>(`/public/stores/${encodeURIComponent(slug)}/products?${query}`, "GET", undefined, false),
+    storeItem: (slug: string, key: string) => request<StoreItem>(`/public/stores/${encodeURIComponent(slug)}/items/${encodeURIComponent(key)}`, "GET", undefined, false),
     storeCategories: (slug: string) => request<StoreCategory[]>(`/public/stores/${encodeURIComponent(slug)}/categories`, "GET", undefined, false),
     portalMe: () => request<PortalIdentity>("/portal/me"),
     portalCart: () => request<PortalCart>("/portal/cart"),
@@ -193,11 +194,31 @@ export type SalesOverview = { today: string; orders: number; quotations: number;
 
 
 
-export type StoreInfo = { slug: string; title: string; introduction: string; is_enabled?: boolean; version?: number | null; fulfilment?: {out_of_stock:string;warehouse_ids:string[];disclose_quantity:boolean;fulfilment_policy:string} };
-export type StoreCategory = { id: string; name: string; parent_id: string | null };
-export type StoreProduct = { id: string; code: string; name: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: { status: string; label: string; available_quantity: string | null;policy?:string;can_order?:boolean;estimated_lead_days?:number|null } };
+export type StoreAccent = "teal" | "navy" | "green" | "burgundy" | "amber" | "violet" | "slate";
+export type StoreConfig = {
+  branding: { accent: StoreAccent; mark: string; tagline: string; footer_text: string };
+  announcement: { enabled: boolean; text: string; tone: "info" | "success" | "warning"; link_label: string; link_url: string };
+  home: { show_hero: boolean; hero_kicker: string; hero_note: string; cta_label: string; show_promos: boolean; show_categories: boolean; featured_category_ids: string[]; show_usps: boolean; usps: { title: string; text: string }[] };
+  catalogue: { page_size: 12 | 24 | 36 | 48; sort: "name" | "code" | "newest"; show_sku: boolean; show_availability: boolean; guest_price_text: string };
+  checkout: { delivery_methods: ("delivery" | "pickup")[]; require_reference: boolean; reference_label: string; allow_notes: boolean; min_lead_days: number; checkout_note: string };
+  features: { packaging_enquiries: boolean; customer_auctions: boolean; reorder: boolean; support_link: boolean; supplier_auctions_link: boolean };
+  contact: { email: string; phone: string; whatsapp: string; address: string; hours: string };
+  policies: { terms: string; returns: string; privacy: string };
+  seo: { meta_title: string; meta_description: string };
+};
+export type StoreInfo = { slug: string; title: string; introduction: string; is_enabled?: boolean; version?: number | null; fulfilment?: {out_of_stock:string;warehouse_ids:string[];disclose_quantity:boolean;fulfilment_policy:string}; config?: StoreConfig };
+export type StoreCategory = { id: string; name: string; parent_id: string | null; product_count?: number; image_url?: string | null };
+export type StoreAvailability = { status: string; label: string; available_quantity: string | null;policy?:string;can_order?:boolean;estimated_lead_days?:number|null };
+export type StoreProduct = { id: string; code: string; name: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: StoreAvailability;
+  kind?: "simple" | "configurable" | "grouped" | "bundle"; url_key?: string; is_new?: boolean; featured?: boolean; options?: Record<string, string>; variant_count?: number; options_summary?: string };
+export type StoreVariant = { id: string; code: string; name: string; options: Record<string, string>; uom_id: string; uom_code: string; quantity_decimal_places: number; availability: StoreAvailability; images: { id: string; url: string }[]; url_key: string };
+export type StoreItem = StoreProduct & { short_description: string; specs: { label: string; value: string }[]; breadcrumb: { id: string; name: string }[]; meta_title: string; meta_description: string; related: StoreProduct[];
+  attributes?: { name: string; values: string[] }[]; variants?: StoreVariant[]; selected_id?: string;
+  items?: StoreMember[]; options?: { title: string; input: "radio" | "select" | "checkbox" | "multi"; required: boolean; items: StoreMember[] }[];
+  documents?: { id: string; title: string; kind: string; filename: string; size_bytes: number; content_type: string; url: string }[] };
+export type StoreMember = StoreProduct & { default_qty: string; qty_editable: boolean; is_default: boolean };
 export type PortalIdentity = { customer: { id: string; code: string; name: string; legal_name: string; gstin: string; status: string; is_active: boolean; billing_address: Record<string, string | null> }; store: StoreInfo; addresses: { id: string; label: string; address: Record<string,string | null> }[]; payment_terms: { id: string; name: string; days: number } | null };
-export type CartLine = { product_id: string; quantity: string; uom_id?: string | null };
+export type CartLine = { product_id: string; quantity: string; uom_id?: string | null; bundle?: { id: string; ref: string; name: string } | null };
 export type PortalCart = { id: string | null; version: number | null; lines: CartLine[] };
 export type PortalPriceLine = { product_id: string; product_code: string; product_name: string; uom_id: string; uom_code: string; quantity: string; base_unit_price: string; final_unit_price: string; gross_amount: string; discount_amount: string; discount_percent: string; net_amount: string; tax_rate: string; tax_amount: string; line_total: string };
 export type PortalPrice = { currency: string; gross_amount: string; discount_amount: string; net_amount: string; tax_amount: string; total_before_delivery: string; minimum_order: string; minimum_order_met: boolean; free_delivery_eligible: boolean | null; requires_review: boolean; lines: PortalPriceLine[] };

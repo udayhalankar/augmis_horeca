@@ -24,6 +24,7 @@ os.environ['SECURITY_RATE_LIMIT'] = '10000'
 os.environ['BACKUP_SCHEDULER_ENABLED'] = 'false'
 os.environ['BUSINESS_EVENTS_SCHEDULER_ENABLED'] = 'false'
 os.environ['AUCTION_SCHEDULER_ENABLED'] = 'false'
+os.environ['AUTO_SOURCING_SCHEDULER_ENABLED'] = 'false'
 
 from fastapi.testclient import TestClient
 from fastapi import Request

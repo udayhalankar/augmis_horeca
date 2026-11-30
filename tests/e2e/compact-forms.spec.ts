@@ -14,7 +14,7 @@ test('compact shared forms keep modal controls accessible and all adopted forms 
  await page.goto('/admin/users');await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'+ Add user',exact:true}).click();
  const mobile=page.getByRole('dialog');expect(await mobile.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await expect(mobile.getByRole('button',{name:'Cancel',exact:true})).toBeVisible();
  await page.screenshot({path:'artifacts/compact-form-mobile.png',fullPage:true});await mobile.getByRole('button',{name:'Cancel',exact:true}).click();
- await page.setViewportSize({width:1440,height:1000});await page.goto('/masters/products');await page.getByRole('button',{name:'+ Add Product',exact:true}).click();
+ await page.setViewportSize({width:1440,height:1000});await page.goto('/masters/product-categories');await page.getByRole('button',{name:'+ Add Product category',exact:true}).click();
  const existing=page.getByRole('dialog');await expect(existing).toHaveClass(/ui-form-dialog/);expect((await existing.boundingBox())!.width).toBeLessThanOrEqual(761);
  expect(await existing.locator('.form-grid').first().evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length)).toBe(2);
  await expect(existing.locator('.ui-form-dialog-footer').getByRole('button',{name:'Save record',exact:true})).toBeVisible();

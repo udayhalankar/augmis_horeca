@@ -18,13 +18,14 @@ from app.pricing import models as pricing
 from app.migration.models import Project as MigrationProject
 from .models import Proposal
 from app.auctions.models import Auction, Award as AuctionAward
+from app.auto_sourcing.models import Policy as AutoSourcingPolicy
 
 MODELS={'agreement':procurement.SourceAgreement,'migration':MigrationProject,'quotation':sales.Quotation,'commercial':sales.SalesOrder,'credit':sales.SalesOrder,
     'procurement':procurement.Document,'finance':finance.Document,'stock':wms.Operation,
     'expense':crm.Expense,'supplier':onboarding.Application,'rma':service.Rma,
-    'cod':logistics.Collection,'freight':logistics.Freight,'proposal':Proposal,'auction':Auction,'auction_award':AuctionAward}
+    'cod':logistics.Collection,'freight':logistics.Freight,'proposal':Proposal,'auction':Auction,'auction_award':AuctionAward,'auto_sourcing_policy':AutoSourcingPolicy}
 TYPES=['discount','price','credit_limit','credit','expense','supplier_onboarding','po','requisition','award',
-    'supplier_invoice','stock_adjustment','credit_note','refund','payment','finance','rma','cod','freight','auction_configuration','auction_award','migration_cutover','approved_source']
+    'supplier_invoice','stock_adjustment','credit_note','refund','payment','finance','rma','cod','freight','auction_configuration','auction_award','migration_cutover','approved_source','auto_sourcing_policy']
 MODULES=['sales','pricing','crm','srm','wms','finance','service','logistics','migration']
 PROPOSAL_TARGETS={'price':(master.Product,'standard_selling_price'),'credit_limit':(master.Customer,'credit_limit'),
     'price_list_price':(pricing.PriceListItem,'unit_price'),'customer_price':(pricing.CustomerPrice,'unit_price')}
@@ -117,6 +118,14 @@ def describe(db,source,row):
             'lots':[{'name':lot['name'],'starting_price_inr':lot['starting_price'],'specifications':lot['specifications'],
                 'products':[{'product':line['product_code']+' · '+line['product'],'quantity':line['quantity'],'uom':line['uom']}
                     for line in cfg['lines'] if line['id'] in lot['source_line_ids']]} for lot in cfg['lots']]}
+    elif source=='auto_sourcing_policy':
+        if status!='pending_approval':return None
+        kind='auto_sourcing_policy';module='srm';permission='auctions.approve'
+        owner=row.edited_by;excluded=[row.created_by,row.edited_by,row.buyer_id]
+        from app.auto_sourcing.service import approval_summary
+        from app.sales.common import digest
+        summary=approval_summary(db,row);amount=(row.settings or {}).get('max_auction_value') or 0
+        fingerprint=digest({'settings':row.settings,'buyer':str(row.buyer_id),'enabled':row.enabled})
     elif source=='finance':
         if status!='pending_approval':return None
         kind=row.kind if row.kind in TYPES else 'finance';module='finance';permission='finance.approve'
@@ -219,6 +228,9 @@ def execute(db,request,user,decision):
     if source=='auction_award':
         from app.auctions.awards import review
         return review(db,row,data,user)
+    if source=='auto_sourcing_policy':
+        from app.auto_sourcing.service import review_policy
+        return review_policy(db,row,data,user)
     if source=='finance':
         from app.finance.service import review
         return review(db,row,data,user)

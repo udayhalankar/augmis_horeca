@@ -46,6 +46,19 @@ export function formatDate(value: unknown): string {
   return date.toLocaleDateString(LOCALE, {day: '2-digit', month: 'short', year: 'numeric'});
 }
 
+/** Date and time in the viewer's local time zone, with a short zone label (e.g. "29 Nov 2026, 8:57 pm GMT+3"). */
+export function formatLocalTime(value: unknown): string {
+  if (!value) return '—';
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString(LOCALE, {day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'});
+}
+
+/** The viewer's IANA time zone, e.g. "Asia/Dubai". */
+export function localTimeZone(): string {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'; } catch { return 'Asia/Kolkata'; }
+}
+
 export function formatDateTime(value: unknown): string {
   if (!value) return '—';
   const date = new Date(String(value));
@@ -66,7 +79,7 @@ const TONES: Record<string, Tone> = {};
 const assign = (tone: Tone, words: string) => words.split(' ').forEach(word => {TONES[word] = tone;});
 assign('success', 'approved active completed complete posted paid delivered received awarded matched reconciled accepted verified fulfilled settled published confirmed passed resolved done success succeeded enabled available in_stock qualified won signed cleared packed picked collected allocated covered saved valid healthy ready synced connected');
 assign('info', 'open submitted in_progress processing sent scheduled upcoming dispatched shipped in_transit new issued planned invited assigned started out_for_delivery ordered quoted released');
-assign('warning', 'pending on_hold hold partial review in_review needs_review requested backorder unverified paused returned awaiting expiring due warning short low partially_paid partially_received partially_delivered partially_shipped pending_approval revalidation');
+assign('warning', 'pending on_hold hold partial review in_review needs_review requested backorder unverified paused returned awaiting expiring due warning short low partially_paid partially_received partially_delivered partially_shipped pending_approval revalidation escalated rescheduled');
 assign('danger', 'rejected cancelled canceled failed overdue expired blocked suspended error declined lost disputed void voided breached terminated critical missing exception mismatch unmatched');
 assign('accent', 'live running active_live clock');
 assign('neutral', 'draft inactive closed archived other not_started none unknown withdrawn disabled superseded skipped ended');

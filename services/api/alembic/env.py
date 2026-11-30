@@ -20,6 +20,8 @@ from app.migration import models as migration_models
 from app.customer_service import models as service_models
 from app.approvals import models as approval_models
 from app.work import models as work_models
+from app.auto_sourcing import models as auto_sourcing_models
+from app.marketplace import models as marketplace_models
 from app.documents import models as document_models
 from app.business_events import models as business_event_models
 from app.auctions import models as auction_models

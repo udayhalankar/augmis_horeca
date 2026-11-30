@@ -39,9 +39,9 @@ test("a separate manager reviews field-sales margin and discount exceptions",asy
   test.setTimeout(90000); const data = await setup(page); const context = await browser.newContext(); const field = await context.newPage(); await login(field,"sales");
   const quote = await post(field,"sales/quotations",{...data.values,command_id:randomUUID(),lines:[{product_id:data.product.id,quantity:"1",salesperson_discount:"45"}]});
   await post(field,`sales/quotations/${quote.id}/submit`,{command_id:randomUUID(),version:quote.version});
-  await page.goto("/sales?view=approvals"); await expect(page.getByRole("heading",{name:"Sales approval inbox",exact:true})).toBeVisible(); await page.locator(".sales-inbox-row").filter({hasText:quote.code}).getByRole("button",{name:"Review document",exact:true}).click();
-  await action(page,"Approve quotation","Manager approved this customer acquisition offer"); await expect(page.getByRole("button",{name:"Convert to confirmed Sales Order",exact:true})).toBeVisible();
-  await expect(page.getByText("Manager approved this customer acquisition offer",{exact:true})).toBeVisible(); await context.close();
+  await page.goto("/approvals"); await page.getByLabel("Search records",{exact:true}).fill(quote.code); await page.getByRole("row").filter({hasText:quote.code}).getByRole("button",{name:"Review details",exact:true}).click();
+  const detail = page.getByRole("dialog"); await detail.getByRole("button",{name:"Approve",exact:true}).click(); await detail.getByLabel("Reason / clarification",{exact:true}).fill("Manager approved this customer acquisition offer"); await detail.getByRole("button",{name:"Submit",exact:true}).click();
+  await expect(detail).toContainText("approved"); const approved = await (await page.request.get(`/api/sales/quotations/${quote.id}`)).json(); expect(approved.status).toBe("approved"); await context.close();
 });
 
 test("finance position releases credit and external evidence advances each order stage",async({page})=>{

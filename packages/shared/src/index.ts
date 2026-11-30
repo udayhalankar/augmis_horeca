@@ -156,9 +156,9 @@ export * from './auction-time';
 /** Business ownership is shared; permission-filtered consumers supply the actual links. */
 export const BUSINESS_NAVIGATION = [
  {label:'Enterprise / Control Tower',ids:['dashboard','owner','reports','operations']},
- {label:'Sales / O2C',ids:['crm','pricing','sales','commerce']},
- {label:'Supply Chain',ids:['onboarding','sourcing','auctions','srm','wms','logistics'],children:[
-  {label:'SRM & Sourcing',ids:['onboarding','sourcing','auctions']},
+ {label:'Sales / O2C',ids:['crm','pricing','sales','commerce','store-products']},
+ {label:'Supply Chain',ids:['onboarding','sourcing','auctions','auction-board','srm','wms','logistics'],children:[
+  {label:'SRM & Sourcing',ids:['onboarding','sourcing','auctions','auction-board']},
   {label:'Purchasing / P2P',ids:['srm']},
   {label:'Warehouse & Logistics',ids:['wms','logistics']}
  ]},

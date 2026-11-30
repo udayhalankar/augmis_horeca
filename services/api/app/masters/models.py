@@ -135,6 +135,7 @@ class ReplenishmentFields:
 
 class ProductFamily(MasterMixin, Base):
     __tablename__ = 'product_families'
+    web: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
 
 
 class Product(ReplenishmentFields, MasterMixin, Base):
@@ -164,6 +165,7 @@ class Product(ReplenishmentFields, MasterMixin, Base):
     reorder_level: Mapped[Decimal] = mapped_column(Numeric(18, 4), default=0)
     safety_stock: Mapped[Decimal] = mapped_column(Numeric(18, 4), default=0)
     publish_to_ecommerce: Mapped[bool] = mapped_column(Boolean, default=False)
+    web: Mapped[dict] = mapped_column(JSONB,default=dict,server_default='{}')
 
 
 class Customer(MasterMixin, Base):

@@ -70,12 +70,12 @@ test('procurement tables expose only their own creation action and open a contai
 
 test('master record modal cancellation preserves the filtered table', async ({page}) => {
   await login(page);
-  await page.goto('/masters/products');
+  await page.goto('/masters/product-categories');
   await page.getByLabel('Search records',{exact:true}).fill('Modal cancellation test filter');
   await page.getByRole('button',{name:'Search',exact:true}).click();
-  const create=page.getByRole('button',{name:'+ Add Product',exact:true});
+  const create=page.getByRole('button',{name:'+ Add Product category',exact:true});
   await create.click();
-  await page.getByRole('dialog').getByLabel('Name',{exact:true}).fill('Unsaved product');
+  await page.getByRole('dialog').getByLabel('Name',{exact:true}).fill('Unsaved category');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Search records',{exact:true})).toHaveValue('Modal cancellation test filter');

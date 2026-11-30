@@ -212,6 +212,18 @@ def submit(db,user,ident,data,request_id):
         basis=prior[price.lot]
         maximum=(basis-reduction if item.config['reduction_type']=='amount' else basis*(1-reduction/100)).quantize(Decimal('.01'),rounding=ROUND_FLOOR)
         if Decimal(price.amount)>maximum:return reject('minimum_reduction','Each lot must improve on your own previous lot bid (or its starting price) by the published minimum reduction.')
+    auto=item.config.get('auto_sourcing') or {}
+    if auto.get('reduction_basis')=='market_lowest_lot_bid':
+        # Auto-sourced auctions only: each bid must undercut the current lowest bid of any
+        # supplier by the published step, and never fall below the published floor.
+        from app.auto_sourcing.service import ladder_limits
+        market={}
+        for other in latest.values():
+            for price in other.prices:market[price['lot']]=min(market.get(price['lot'],Decimal(price['amount'])),Decimal(price['amount']))
+        for price in data.prices:
+            ceiling,floor=ladder_limits(Decimal(lots[price.lot]['starting_price']),market.get(price.lot),auto['step_percent'],auto['floor_percent'])
+            if Decimal(price.amount)<floor:return reject('floor_price',f'Bids below INR {floor} are not accepted for lot {price.lot+1}.')
+            if Decimal(price.amount)>ceiling:return reject('ladder_step',f'Bid INR {ceiling} or less for lot {price.lot+1}: one step below the current lowest bid.')
     from .commercial import breakdown
     from fastapi import HTTPException
     try:commercial=breakdown(item,data)

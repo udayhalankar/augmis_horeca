@@ -135,7 +135,7 @@ def output(db,row,user,detail=False):
                 if person and person.company_id==row.company_id:label+=' (on behalf of '+person.full_name+')'
             return label
         result['history']=[c.encode({'id':e.id,'action':e.action,'note':e.note,'data':e.data,'created_at':e.created_at,'actor':actor_label(e)}) for e in db.scalars(select(m.Event).where(m.Event.request_id==row.id).order_by(m.Event.created_at,m.Event.id))]
-        result['source_path']={'quotation':'/sales','commercial':'/sales','credit':'/sales','procurement':'/procurement','finance':'/finance','stock':'/wms','expense':'/crm','supplier':'/onboarding','rma':'/service','cod':'/logistics','freight':'/logistics','proposal':'/masters','auction':'/auctions','auction_award':'/auctions','migration':'/migration','agreement':'/procurement/sourcing'}[row.source]
+        result['source_path']={'quotation':'/sales','commercial':'/sales','credit':'/sales','procurement':'/procurement','finance':'/finance','stock':'/wms','expense':'/crm','supplier':'/onboarding','rma':'/service','cod':'/logistics','freight':'/logistics','proposal':'/masters','auction':'/auctions','auction_award':'/auctions','migration':'/migration','agreement':'/procurement/sourcing','auto_sourcing_policy':'/auctions?tab=auto-sourcing'}[row.source]
     return result
 
 def decide(db,row,data,user):

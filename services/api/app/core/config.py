@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     approval_scheduler_enabled: bool = True
     work_scheduler_enabled: bool = True
     auction_scheduler_enabled: bool = True
+    auto_sourcing_scheduler_enabled: bool = True
     work_scheduler_interval_seconds: int = Field(default=60, ge=30, le=3600)
     maps_tile_url: str = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
     maps_geocoder_url: str = 'https://nominatim.openstreetmap.org/search'

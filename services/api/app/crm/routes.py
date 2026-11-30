@@ -195,6 +195,11 @@ def day_start(data: s.DayCommand, request: Request, user: User = Depends(write),
 def day_end(data: s.DayCommand, request: Request, user: User = Depends(write), db: Session = Depends(get_db)):
     return svc.command(db, user, request.state.request_id, 'attendance.end', data, lambda: svc.end_day(db, user, data))
 
+@router.post('/visits/nearby')
+def visit_nearby(data: s.Position, user: User = Depends(write), db: Session = Depends(get_db)):
+    """Who is the executive standing at? Suggests the assigned prospect/customer for one-tap check-in."""
+    return svc.nearby(db, user, data)
+
 @router.post('/visits/start', response_model=s.CRMRecord)
 def visit_start(data: s.VisitStart, request: Request, user: User = Depends(write), db: Session = Depends(get_db)):
     return svc.command(db, user, request.state.request_id, 'visits.start', data, lambda: svc.start_visit(db, user, data))
