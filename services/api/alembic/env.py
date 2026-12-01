@@ -11,6 +11,7 @@ from app.pricing import models as pricing_models
 from app.crm import models as crm_models
 from app.sales import models as sales_models
 from app.commerce import models as commerce_models
+from app.commerce import engagement as commerce_engagement  # noqa: F401 - registers review/wishlist tables
 from app.wms import models as wms_models
 from app.procurement import models as procurement_models
 from app.onboarding import models as onboarding_models

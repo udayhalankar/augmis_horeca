@@ -19,6 +19,7 @@ from app.crm.routes import router as crm_router
 from app.sales.routes import router as sales_router, channel_router as sales_channel_router
 from app.commerce.routes import router as commerce_router
 from app.commerce.catalog import router as catalog_router
+from app.commerce.engagement import router as engagement_router
 from app.wms.routes import router as wms_router
 from app.procurement.routes import router as procurement_router
 from app.onboarding.routes import router as onboarding_router
@@ -239,6 +240,9 @@ app.include_router(sales_channel_router)
 
 app.include_router(commerce_router)
 app.include_router(catalog_router)
+app.include_router(engagement_router)
+from app.insights import router as insights_router  # noqa: E402
+app.include_router(insights_router)
 app.include_router(wms_router)
 from app.procurement.agreements import router as agreements_router
 app.include_router(agreements_router)

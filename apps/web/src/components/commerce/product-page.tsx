@@ -1,9 +1,10 @@
 "use client";
 /* Storefront product page: gallery, configurable options, quantity, price check, details/specs tabs,
    related products and recently viewed. Rendered inside the storefront shell at /shop/[slug]/p/[key]. */
-import {useEffect, useMemo, useState, type ReactNode} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
 import Link from "next/link";
-import {Check, ChevronRight, Clock, Copy, Download, FileText, ImageOff, Minus, Package, Plus, ShieldCheck, ShoppingCart, Sparkles, Star, Truck} from "lucide-react";
+import {Check, ChevronLeft, ChevronRight, Clock, Copy, Download, FileText, Heart, ImageOff, Minus, Package, Plus, ShieldCheck, ShoppingCart, Sparkles, Star, Truck} from "lucide-react";
+import {ProductReviews, RatingBadge} from "./product-reviews";
 import type {PortalPrice, StoreItem, StoreMember, StoreProduct, StoreVariant} from "@nexahoreca/api-client";
 import {api} from "@/lib/api";
 import "./product-page.css";
@@ -23,13 +24,29 @@ export function MiniCard({slug, item}: {slug: string; item: {url_key?: string; c
   </Link>;
 }
 
+/** Horizontal product row without a scrollbar: ‹ › buttons page through it and hide at each end. */
+function Rail({title, icon, extra, children}: {title: string; icon?: ReactNode; extra?: ReactNode; children: ReactNode}) {
+  const row = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({start: true, end: true});
+  const measure = useCallback(() => { const el = row.current; if (!el) return; setEdge({start: el.scrollLeft <= 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2}); }, []);
+  useEffect(() => { const el = row.current; if (!el) return; measure(); const observer = new ResizeObserver(measure); observer.observe(el); return () => observer.disconnect(); }, [measure, children]);
+  const page = (dir: number) => { const el = row.current; if (el) el.scrollBy({left: dir * Math.max(200, el.clientWidth - 80), behavior: "smooth"}); };
+  return <section className="pp-rail" aria-label={title}>
+    <div className="pp-rail-head"><h2>{icon}{title}</h2><div className="pp-rail-tools">{extra}
+      {!(edge.start && edge.end) && <><button type="button" className="pp-rail-btn" aria-label={`Previous ${title.toLowerCase()}`} disabled={edge.start} onClick={() => page(-1)}><ChevronLeft aria-hidden="true"/></button>
+        <button type="button" className="pp-rail-btn" aria-label={`Next ${title.toLowerCase()}`} disabled={edge.end} onClick={() => page(1)}><ChevronRight aria-hidden="true"/></button></>}</div></div>
+    <div className="pp-rail-wrap">{!edge.start && <button type="button" className="pp-rail-float is-left" tabIndex={-1} aria-hidden="true" onClick={() => page(-1)}><ChevronLeft/></button>}
+      <div ref={row} className="pp-rail-row" onScroll={measure}>{children}</div>
+      {!edge.end && <button type="button" className="pp-rail-float is-right" tabIndex={-1} aria-hidden="true" onClick={() => page(1)}><ChevronRight/></button>}</div>
+  </section>;
+}
+
 export function RecentlyViewed({slug, exclude, title = "Recently viewed"}: {slug: string; exclude?: string; title?: string}) {
   const [items, setItems] = useState<Recent[]>([]);
   useEffect(() => { queueMicrotask(() => setItems(readRecent(slug).filter(r => r.url_key !== exclude).slice(0, 8))); }, [slug, exclude]);
   if (!items.length) return null;
-  return <section className="pp-rail" aria-label={title}><div className="pp-rail-head"><h2><Clock aria-hidden="true"/>{title}</h2>
-    <button type="button" className="button-text" onClick={() => { try { localStorage.removeItem(recentKey(slug)); } catch { /* ignore */ } setItems([]); }}>Clear</button></div>
-    <div className="pp-rail-row">{items.map(r => <MiniCard key={r.url_key} slug={slug} item={{...r, sub: r.options_summary}}/>)}</div></section>;
+  return <Rail title={title} icon={<Clock aria-hidden="true"/>} extra={<button type="button" className="button-text" onClick={() => { try { localStorage.removeItem(recentKey(slug)); } catch { /* ignore */ } setItems([]); }}>Clear</button>}>
+    {items.map(r => <MiniCard key={r.url_key} slug={slug} item={{...r, sub: r.options_summary}}/>)}</Rail>;
 }
 
 export type AddLine = {product: StoreProduct; quantity: string; bundle?: {id: string; ref: string; name: string}};
@@ -56,7 +73,7 @@ function GroupedBuy({slug, item, busy, canShop, onAddMany}: {slug: string; item:
   return <div className="pp-set">
     {(item.items || []).map(m => <MemberRow key={m.id} slug={slug} m={m}><Stepper label={`Quantity of ${m.name}`} value={qty[m.id] || "0"} disabled={busy || m.availability.can_order === false || !m.qty_editable} onChange={v => setQty({...qty, [m.id]: v})}/></MemberRow>)}
     <div className="pp-kit-summary"><span>{chosen.length} of {(item.items || []).length} items selected · each is added as its own cart line</span>
-      <button type="button" className="button-primary pp-add" disabled={busy || !chosen.length} onClick={() => void onAddMany(chosen.map(m => ({product: m, quantity: qty[m.id]})))}><ShoppingCart aria-hidden="true"/>{canShop ? "Add selected to cart" : "Sign in to order"}</button></div>
+      <button type="button" className="button-primary pp-add" disabled={busy || !chosen.length} onClick={() => void onAddMany(chosen.map(m => ({product: m, quantity: qty[m.id]})))}><ShoppingCart aria-hidden="true"/>Add selected to cart</button></div>
   </div>;
 }
 
@@ -93,20 +110,21 @@ function BundleBuy({slug, item, busy, canShop, onAddMany, onError, renderPrice}:
     <div className="pp-kit-summary"><span>{missing.length ? `Choose: ${missing.join(", ")}` : `${lines.length} component${lines.length === 1 ? "" : "s"} per kit`}</span>
       <div className="pp-buy-inline"><span>Kits</span><Stepper label="Number of kits" value={kits} disabled={busy} onChange={v => { setKits(v); setTotal(null); }}/></div></div>
     {canShop && <div className="pp-price"><button type="button" className="button-secondary" disabled={busy || !lines.length || !!missing.length} onClick={() => void price()}>Check kit price</button>{total && renderPrice(total)}</div>}
-    <button type="button" className="button-primary pp-add" disabled={busy || !lines.length || !!missing.length || blocked} onClick={() => { const ref = Math.random().toString(36).slice(2, 12).padEnd(8, "0"); void onAddMany(lines.map(l => ({product: l.m, quantity: l.q, bundle: {id: item.id, ref, name: `${item.name}${Number(kits) > 1 ? ` × ${kits}` : ""}`}}))); }}><ShoppingCart aria-hidden="true"/>{canShop ? "Add kit to cart" : "Sign in to order"}</button>
+    <button type="button" className="button-primary pp-add" disabled={busy || !lines.length || !!missing.length || blocked} onClick={() => { const ref = Math.random().toString(36).slice(2, 12).padEnd(8, "0"); void onAddMany(lines.map(l => ({product: l.m, quantity: l.q, bundle: {id: item.id, ref, name: `${item.name}${Number(kits) > 1 ? ` × ${kits}` : ""}`}}))); }}><ShoppingCart aria-hidden="true"/>Add kit to cart</button>
   </div>;
 }
 
 const toneOf = (a: StoreItem["availability"]) => a.can_order === false ? "danger" : /in_stock|available/.test(a.status) ? "success" : "warning";
 
-export function ProductPage({slug, itemKey, canShop, busy, guestPriceText, showSku, showAvailability, onAdd, onAddMany, onEnquire, onSignIn, renderPrice, onError}: {
-  slug: string; itemKey: string; canShop: boolean; busy: boolean; guestPriceText: string; showSku: boolean; showAvailability: boolean;
+export function ProductPage({slug, itemKey, initial = null, canShop, signedIn = false, busy, guestPriceText, showSku, showAvailability, reviews = true, wishIds = [], onToggleWish, onAdd, onAddMany, onEnquire, onSignIn, renderPrice, onError}: {
+  slug: string; itemKey: string; initial?: StoreItem | null; canShop: boolean; busy: boolean; guestPriceText: string; showSku: boolean; showAvailability: boolean;
   onAdd: (product: StoreProduct, quantity: string) => Promise<void>; onAddMany: (lines: AddLine[]) => Promise<void>; onEnquire: (product: StoreProduct) => void; onSignIn: () => void;
   renderPrice: (price: PortalPrice) => ReactNode; onError: (e: unknown) => void;
+  signedIn?: boolean; reviews?: boolean; wishIds?: string[]; onToggleWish?: (itemId: string) => void;
 }) {
-  const [item, setItem] = useState<StoreItem | null>(null);
+  const [item, setItem] = useState<StoreItem | null>(initial);
   const [missing, setMissing] = useState(false);
-  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [picked, setPicked] = useState<Record<string, string>>(() => initial?.variants?.find(v => v.id === initial.selected_id)?.options || {});
   const [image, setImage] = useState(0);
   const [quantity, setQuantity] = useState("1");
   const [price, setPrice] = useState<PortalPrice | null>(null);
@@ -115,7 +133,8 @@ export function ProductPage({slug, itemKey, canShop, busy, guestPriceText, showS
 
   useEffect(() => {
     let active = true;
-    void api.storeItem(slug, itemKey).then(r => {
+    const load = initial && (initial.url_key === itemKey || initial.code.toLowerCase() === itemKey.toLowerCase()) ? Promise.resolve(initial) : api.storeItem(slug, itemKey);
+    void load.then(r => {
       if (!active) return;
       setItem(r); setImage(0); setPrice(null); setQuantity("1");
       const chosen = r.variants?.find(v => v.id === r.selected_id);
@@ -134,6 +153,7 @@ export function ProductPage({slug, itemKey, canShop, busy, guestPriceText, showS
   if (!item) return <div className="pp-skeleton" aria-busy="true"><span/><span/></div>;
 
   const configurable = item.kind === "configurable";
+  const wishlisted = wishIds.includes(item.id);
   const assembled = item.kind === "grouped" || item.kind === "bundle";
   const sellable: StoreProduct | null = configurable ? (variant ? {...item, id: variant.id, name: variant.name, code: variant.code, uom_id: variant.uom_id, uom_code: variant.uom_code, availability: variant.availability, images: variant.images, kind: "simple"} : null) : item;
   const images = (configurable && variant?.images.length ? variant.images : item.images);
@@ -154,7 +174,8 @@ export function ProductPage({slug, itemKey, canShop, busy, guestPriceText, showS
 
       <div className="pp-info">
         {showSku && <small className="pp-sku">SKU {sellable?.code || item.code}{configurable && !variant ? " (choose options)" : ""}</small>}
-        <h1>{item.name}</h1>
+        <div className="pp-title"><h1>{item.name}</h1>{onToggleWish && <button type="button" className={`pp-wish${wishlisted ? " is-on" : ""}`} aria-pressed={wishlisted} aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"} title={wishlisted ? "Saved to your wishlist" : "Save to wishlist"} onClick={() => onToggleWish(item.id)}><Heart aria-hidden="true"/></button>}</div>
+        {reviews && <div className="pp-rating">{item.rating?.count ? <RatingBadge rating={item.rating} href="#reviews"/> : <a href="#reviews">Be the first to review</a>}</div>}
         {(item.short_description || item.description) && <p className="pp-lead">{item.short_description || item.description.split(/\n\s*\n/)[0]}</p>}
         {showAvailability && !assembled && <span className={`shop-stock tone-${toneOf(availability)}`}>{availability.label}{availability.available_quantity ? ` · ${availability.available_quantity} ${sellable?.uom_code || item.uom_code}` : ""}</span>}
 
@@ -168,7 +189,7 @@ export function ProductPage({slug, itemKey, canShop, busy, guestPriceText, showS
           <div className="pp-qty"><span>Quantity ({sellable?.uom_code || item.uom_code})</span><div><button type="button" aria-label="Decrease quantity" onClick={() => step(-1)} disabled={busy}><Minus aria-hidden="true"/></button>
             <input aria-label="Quantity" inputMode="decimal" value={quantity} onChange={e => { setQuantity(e.target.value); setPrice(null); }} disabled={busy}/>
             <button type="button" aria-label="Increase quantity" onClick={() => step(1)} disabled={busy}><Plus aria-hidden="true"/></button></div></div>
-          <button type="button" className="button-primary pp-add" disabled={busy || !sellable || availability.can_order === false} onClick={() => sellable && void onAdd(sellable, quantity)}><ShoppingCart aria-hidden="true"/>{canShop ? "Add to cart" : "Sign in to order"}</button>
+          <button type="button" className="button-primary pp-add" disabled={busy || !sellable || availability.can_order === false} onClick={() => sellable && void onAdd(sellable, quantity)}><ShoppingCart aria-hidden="true"/>Add to cart</button>
         </div>
         <div className="pp-price">{canShop ? <><button type="button" className="button-secondary" disabled={busy || !sellable} onClick={() => sellable && void api.portalPrice({product_id: sellable.id, quantity, uom_id: sellable.uom_id}).then(setPrice).catch(onError)}>Check my price</button>{price && renderPrice(price)}</>
           : <p>{guestPriceText} · <button type="button" className="button-text" onClick={onSignIn}>Sign in</button></p>}</div></>}
@@ -186,8 +207,9 @@ export function ProductPage({slug, itemKey, canShop, busy, guestPriceText, showS
         : <table role="tabpanel" className="pp-specs"><tbody>{item.specs.map((s, i) => <tr key={i}><th>{s.label}</th><td>{s.value}</td></tr>)}{configurable && variant && Object.entries(variant.options).map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>}
     </section>
 
-    {item.related.length > 0 && <section className="pp-rail" aria-label="Related products"><div className="pp-rail-head"><h2>You may also need</h2></div>
-      <div className="pp-rail-row">{item.related.map(r => <MiniCard key={r.id} slug={slug} item={{url_key: r.url_key, code: r.code, name: r.name, image: r.images[0]?.url || null, badge: r.is_new ? "New" : undefined, sub: r.kind === "configurable" ? r.options_summary : r.availability.label}}/>)}</div></section>}
+    {reviews && <ProductReviews key={item.id} slug={slug} itemId={item.id} canShop={canShop} signedIn={signedIn} onSignIn={onSignIn}/>}
+
+    {item.related.length > 0 && <Rail title="You may also need">{item.related.map(r => <MiniCard key={r.id} slug={slug} item={{url_key: r.url_key, code: r.code, name: r.name, image: r.images[0]?.url || null, badge: r.is_new ? "New" : undefined, sub: r.kind === "configurable" ? r.options_summary : r.availability.label}}/>)}</Rail>}
     <RecentlyViewed slug={slug} exclude={item.url_key}/>
   </article>;
 }

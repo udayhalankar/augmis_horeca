@@ -9,7 +9,7 @@ from app.masters import models as master
 
 TYPES={'purchase_requirement':('Purchase Requirement','/procurement'),'requisition':('Purchase Requisition','/procurement'),'customer':('Customer','/masters/customers'),'supplier':('Supplier','/masters/suppliers'),
  'quotation':('Quotation','/sales'),'so':('Sales Order','/sales'),'rfq':('RFQ','/procurement'),'po':('Purchase Order','/procurement'),
- 'grn':('GRN','/wms'),'invoice':('Finance Invoice','/finance'),'supplier_invoice':('Supplier Invoice','/procurement'),
+ 'grn':('GRN','/wms'),'invoice':('Finance Invoice','/finance'),'supplier_invoice':('Supplier Invoice','/procurement'),'supplier_quotation':('Supplier Quotation','/procurement'),
  'pod':('POD / Delivery','/logistics'),'rma':('RMA','/service'),'product':('Product','/masters/products'),
  'supplier_application':('Supplier Application','/onboarding'),'expense':('Sales Expense','/crm'),
  'customer_case':('Customer Case','/service'),'packaging_enquiry':('Packaging Enquiry','/commerce'),'auction':('Reverse Auction','/auctions')}
@@ -28,7 +28,7 @@ def source(db,kind,ident,user,write=False):
     from app.commerce.models import PackagingEnquiry
     from app.auctions.models import Auction
     models={'purchase_requirement':pm.Requirement,'requisition':pm.Document,'customer':master.Customer,'supplier':master.Supplier,'product':master.Product,'quotation':sales.Quotation,'so':sales.SalesOrder,
-        'rfq':pm.Document,'po':pm.Document,'supplier_invoice':pm.Document,'grn':Operation,'invoice':Invoice,'pod':Delivery,
+        'rfq':pm.Document,'po':pm.Document,'supplier_invoice':pm.Document,'supplier_quotation':pm.Document,'grn':Operation,'invoice':Invoice,'pod':Delivery,
         'rma':sm.Rma,'supplier_application':Application,'expense':Expense,'customer_case':sm.Case,'packaging_enquiry':PackagingEnquiry,'auction':Auction}
     if kind not in models:fail(404,'document_source','Unknown document record type.')
     row=company_record(db,models[kind],uuid.UUID(str(ident)),user.company_id)
@@ -64,8 +64,8 @@ def source(db,kind,ident,user,write=False):
             if row.customer_id!=identity(db,user)[1].id or (kind=='quotation' and row.status not in ('approved','converted')):fail(404,'document_source','This sales record is unavailable.')
         else:
             permission('sales.write' if write else 'sales.view');c.document(db,models[kind],row.id,user)
-    elif kind in ('rfq','po','supplier_invoice'):
-        expected={'rfq':'rfq','po':'po','supplier_invoice':'invoice'}[kind]
+    elif kind in ('rfq','po','supplier_invoice','supplier_quotation'):
+        expected={'rfq':'rfq','po':'po','supplier_invoice':'invoice','supplier_quotation':'quotation'}[kind]
         if row.kind!=expected:fail(404,'document_source','The related record has a different type.')
         if not write and c.permitted(user,'srm.portal'):
             procurement.portal_doc(db,row.id,user,expected)
@@ -133,5 +133,5 @@ def model_for(kind):
     from app.crm.models import Expense
     from app.commerce.models import PackagingEnquiry
     return {'purchase_requirement':Requirement,'requisition':P,'customer':master.Customer,'supplier':master.Supplier,'product':master.Product,'quotation':s.Quotation,'so':s.SalesOrder,
-        'rfq':P,'po':P,'supplier_invoice':P,'grn':Operation,'invoice':F,'pod':Delivery,'rma':Rma,
+        'rfq':P,'po':P,'supplier_invoice':P,'supplier_quotation':P,'grn':Operation,'invoice':F,'pod':Delivery,'rma':Rma,
         'supplier_application':Application,'expense':Expense,'customer_case':Case,'packaging_enquiry':PackagingEnquiry,'auction':Auction}.get(kind)

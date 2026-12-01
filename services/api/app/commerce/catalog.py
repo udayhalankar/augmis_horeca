@@ -347,7 +347,7 @@ def in_scope(row, ids):
     return row.category_id in ids or row.subcategory_id in ids or bool(extra & ids)
 
 
-def entries(db, store, q='', category=None, sort='name'):
+def entries(db, store, q='', category=None, sort='name', everything=False):
     """Ordered storefront entries after eligibility, stock policy, visibility and configurable grouping."""
     from .fulfilment import availability, Supply
     supply = Supply(db, store.company_id)
@@ -366,18 +366,20 @@ def entries(db, store, q='', category=None, sort='name'):
     for r in rows:
         if r.family_id in families: grouped.setdefault(r.family_id, []).append(r)
     searching = bool(q)
+    def shows(v, searching):  # everything = every item that has its own page, for wishlists and reviews
+        return v != 'none' if everything else visible(v, searching)
     for r in rows:
         if r.family_id in families:
             if r.family_id in seen: continue
             seen.add(r.family_id); family = families[r.family_id]
-            if visible(family_web(family)['visibility'], searching): out.append(('family', family, grouped[r.family_id]))
-        elif visible(product_web(r)['visibility'], searching):
+            if shows(family_web(family)['visibility'], searching): out.append(('family', family, grouped[r.family_id]))
+        elif shows(product_web(r)['visibility'], searching):
             out.append(('product', r, None))
     scope = category_scope(db, store.company_id, category) if category else None
     sets = []
     for family in set_families(db, store.company_id):
         web = family_web(family)
-        if not visible(web['visibility'], searching): continue
+        if not shows(web['visibility'], searching): continue
         if q and q.lower() not in family.name.lower() and q.lower() not in family.code.lower() and q.lower() not in family.description.lower(): continue
         if scope is not None and not set_in_scope(web, scope): continue
         members = set_members(db, family, web)
@@ -399,8 +401,12 @@ def _rows_of(kind, item, extra):
 def render(db, store, chosen, supply):
     ids = {r.id for kind, item, extra in chosen for r in _rows_of(kind, item, extra)}
     images = images_for(db, store.company_id, ids)
-    return [card(db, store, item, supply, images) if kind == 'product' else family_card(db, store, item, extra, supply, images) if kind == 'family' else set_card(db, store, item, extra, supply, images)
+    from .engagement import ratings
+    out = [card(db, store, item, supply, images) if kind == 'product' else family_card(db, store, item, extra, supply, images) if kind == 'family' else set_card(db, store, item, extra, supply, images)
         for kind, item, extra in chosen]
+    scores = ratings(db, store.company_id, [o['id'] for o in out])
+    for o in out: o['rating'] = scores.get(o['id'])
+    return out
 
 
 def catalogue(db, store, q='', category=None, page=1):
@@ -834,6 +840,30 @@ def public_document(slug: str, ident: uuid.UUID, db: Session = Depends(get_db)):
     families = list(db.scalars(select(master.ProductFamily).where(master.ProductFamily.company_id == store.company_id, master.ProductFamily.is_active, master.ProductFamily.web.contains(probe))))
     if not owners and not families: fail(404, 'document_unavailable', 'This document is not available.')
     return stored_file(f, f.content_type == 'application/pdf')
+
+
+@router.get('/public/stores')
+def public_stores(db: Session = Depends(get_db)):
+    """Open storefronts (code and title only), so /shop can go straight to the store when there is just one."""
+    from app.db.models import Company
+    rows = db.scalars(select(m.Store).join(Company, Company.id == m.Store.company_id).where(m.Store.is_enabled, Company.is_active).order_by(m.Store.title).limit(50))
+    return [{'slug': r.slug, 'title': r.title} for r in rows]
+
+
+@router.get('/public/sitemap')
+def public_sitemap(db: Session = Depends(get_db)):
+    """Indexable storefront addresses for search engines: every open store, its top categories and visible items."""
+    from app.db.models import Company
+    stores = db.scalars(select(m.Store).join(Company, Company.id == m.Store.company_id).where(m.Store.is_enabled, Company.is_active))
+    out = []
+    for store in stores:
+        found, _ = entries(db, store)
+        items = []
+        for kind, item, _extra in found:
+            items.append({'key': url_key(item), 'updated_at': item.updated_at})
+        categories = [r.id for r in db.scalars(select(master.ProductCategory).where(master.ProductCategory.company_id == store.company_id, master.ProductCategory.is_active, master.ProductCategory.parent_id.is_(None)))]
+        out.append({'slug': store.slug, 'title': store.title, 'items': items, 'categories': categories})
+    return c.encode({'stores': out})
 
 
 @router.post('/commerce/admin/catalog/categories')

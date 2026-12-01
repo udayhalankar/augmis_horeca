@@ -53,7 +53,7 @@ export function AuctionBoard({slug}: {slug: string}) {
     <header className="shop-header"><div className="shop-container">
       <Link href={`/auction-board/${slug}`} className="shop-brand" aria-label={`${storeName} auction board`}><span className="shop-brand-mark" aria-hidden="true">N</span><span className="shop-brand-text">Nexa<span>HORECA</span><small>{storeName} · Reverse auctions</small></span></Link>
       <div className="shop-search-spacer"/>
-      <div className="shop-account"><Link className="button-secondary" href="/login">Supplier login</Link><Link className="button-primary" href="/supplier/auctions">My auction invitations</Link></div>
+      <div className="shop-account"><Link className="button-secondary" href="/supplierlogin">Supplier login</Link><Link className="button-primary" href="/supplier/auctions">My auction invitations</Link></div>
     </div></header>
 
     <main className="shop"><div className="shop-container">

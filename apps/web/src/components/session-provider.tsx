@@ -18,7 +18,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const loadUser = useCallback(() => api.me().then((current) => {
     setUser(current); setError("");
   }).catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 401) router.replace("/login");
+      if (error instanceof ApiError && error.status === 401) router.replace(window.location.pathname.startsWith("/supplier") ? "/supplierlogin" : "/login");
       else setError(error instanceof Error ? error.message : "Cannot load your workspace.");
   }).finally(() => { setLoading(false); }), [router]);
   useEffect(() => { void loadUser(); }, [loadUser]);
@@ -34,11 +34,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     try { response = await fetch("/api/auth/logout", { method: "POST" }); }
     catch { setError("Connect to NexaHORECA to finish signing out securely, then try again."); return; }
     if (scope) await queueStore.clear(scope);
+    const supplier = !!user?.permissions.includes("srm.portal") && !user.permissions.includes("srm.internal");
     setUser(null);
     if (!response.ok) {
       setError("Signed out on this browser. The server could not confirm session revocation.");
     }
-    router.replace("/login");
+    router.replace(supplier ? "/supplierlogin" : "/login");
   }
 
   return <Context.Provider value={{ user, loading, error, reload, logout }}>{children}</Context.Provider>;

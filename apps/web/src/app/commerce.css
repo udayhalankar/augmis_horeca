@@ -11,7 +11,8 @@
 .shop-topbar .shop-container{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:34px}
 .shop-topbar span{display:inline-flex;align-items:center;gap:6px}
 .shop-topbar svg{width:13px;height:13px;color:var(--brand-300)}
-.shop-topbar nav{display:flex;align-items:center;gap:18px}
+.shop-topbar nav{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.shop-topbar nav a{display:inline-flex;align-items:center;gap:5px}
 .shop-topbar a{color:#e3edf3}
 .shop-topbar a:hover{color:#fff;text-decoration:underline}
 
@@ -222,7 +223,7 @@
 
 /* Footer */
 .shop-footer{margin-top:auto;background:var(--navy-900);color:#a9bfce}
-.shop-footer>.shop-container{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:32px;padding-top:40px;padding-bottom:32px}
+.shop-footer>.shop-container{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(auto-fit,minmax(140px,1fr));gap:32px;padding-top:40px;padding-bottom:32px}
 .shop-footer-brand{display:flex;gap:12px;align-items:flex-start}
 .shop-footer-brand strong{display:block;color:#fff;font-size:var(--fs-lg)}
 .shop-footer-brand p{margin:4px 0 0;font-size:var(--fs-sm)}

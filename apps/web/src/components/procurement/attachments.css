@@ -1,0 +1,23 @@
+.proc-form-page{display:grid;gap:12px;max-width:1180px}
+.proc-form{padding:20px 22px 0}
+.proc-matches{margin-bottom:14px;padding:12px 14px;border-radius:var(--r-md);background:var(--amber-50)}
+.proc-matches h3{margin:0 0 4px;font-size:var(--fs-sm)}
+.pap{margin-top:18px;padding-top:16px;border-top:1px solid var(--border)}
+.pap h3{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-md)}
+.pap h3 svg{width:17px;height:17px;color:var(--brand-600)}
+.pap-hint{margin:4px 0 10px;font-size:var(--fs-sm);color:var(--text-muted)}
+.pap-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.pap-list li{display:grid;grid-template-columns:20px minmax(0,1fr) auto 32px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface-subtle)}
+.pap-list li>svg{width:18px;height:18px;color:var(--brand-600)}
+.pap-list input{min-height:34px;padding:4px 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);font:inherit}
+.pap-list small{font-size:var(--fs-xs);color:var(--text-muted);white-space:nowrap}
+.pap-list button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:6px;background:transparent;color:var(--text-muted);cursor:pointer}
+.pap-list button:hover{background:var(--red-50);color:var(--red-700)}
+.pap-list button svg{width:15px;height:15px}
+.pap-drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:20px;border:2px dashed var(--border-strong);border-radius:var(--r-lg);background:var(--surface-subtle);color:var(--brand-800);text-align:center;cursor:pointer}
+.pap-drop:hover{border-color:var(--brand-500);background:var(--brand-50)}
+.pap-drop.is-disabled{opacity:.6;cursor:not-allowed}
+.pap-drop svg{width:24px;height:24px}
+.pap-drop small{font-size:var(--fs-xs);color:var(--text-muted)}
+.pap-drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media(max-width:700px){.pap-list li{grid-template-columns:20px minmax(0,1fr) 32px}.pap-list small{display:none}}

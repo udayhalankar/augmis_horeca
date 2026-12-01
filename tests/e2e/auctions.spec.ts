@@ -16,7 +16,7 @@ test('auction configuration uses shared modal, independent inbox approval, publi
   rfq=await post(page,`srm/documents/${rfq.id}/distribute`,{command_id:randomUUID(),version:rfq.version});
   await page.goto('/auctions');await expect(page.getByRole('heading',{name:'Reverse auctions',exact:true})).toBeVisible();
   const supply=page.getByRole('region',{name:'Supply Chain',exact:true});await expect(supply.getByRole('link',{name:'Reverse auctions',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Create auction',exact:true}).click();let dialog=page.getByRole('dialog');
+  await page.getByRole('button',{name:'Create auction',exact:true}).click();let dialog=page.getByRole('form',{name:'Auction configuration'});
   await dialog.getByLabel('Auction title',{exact:true}).fill('Packaging reverse auction '+data.stamp);
   await chooseReference(dialog,'Approved PR / RFQ',rfq.code,rfq.id);
   await expect(dialog.getByRole('region',{name:'Auction source products',exact:true})).toContainText(data.product.values.name);

@@ -1,7 +1,10 @@
-"use client";
-import Link from 'next/link';
-import {ServiceWorkspace} from '@/components/customer-service/workspace';
-import {SessionProvider,useSession} from '@/components/session-provider';
-function SupportContent(){const {user,loading}=useSession();return <main className="workspace-content">{loading?<p>Loading your account…</p>:user?<ServiceWorkspace portal/>:<section className="panel"><h1>Customer complaints & returns</h1><p>Sign in with your business customer account to register and track complaints.</p><Link href="/login?next=/support">Business customer login</Link><p>You can also use the private tracking link in your complaint confirmation email.</p></section>}</main>;}
+import { redirect } from "next/navigation";
+import { publicGet } from "@/lib/server-api";
+import { SupportFallback } from "./support-fallback";
 
-export default function Support(){return <SessionProvider><SupportContent/></SessionProvider>;}
+/** Complaints & returns live inside the storefront (header, cart, account menu). Old /support links forward there. */
+export default async function Support() {
+  const stores = await publicGet<{ slug: string; title: string }[]>("public/stores", 60);
+  if (stores?.length === 1) redirect(`/shop/${stores[0].slug}/support`);
+  return <SupportFallback />;
+}

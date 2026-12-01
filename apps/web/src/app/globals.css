@@ -467,3 +467,5 @@ td small{color:var(--text-muted);font-size:var(--fs-xs);margin-top:1px}
 .sep-back:hover{text-decoration:underline}
 .sep-form{padding:20px 22px 0}
 .sep-foot{position:sticky;bottom:0;z-index:2;display:flex;justify-content:flex-end;gap:8px;margin:18px -22px 0;padding:12px 22px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px);border-radius:0 0 var(--r-lg) var(--r-lg)}
+.auction-editor-page{display:grid;gap:12px;max-width:1180px}
+.auction-editor-form{padding:20px 22px 0}

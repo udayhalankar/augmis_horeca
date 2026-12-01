@@ -116,9 +116,10 @@ def output(row):
     return c.encode({key:getattr(row,key) for key in ('id','code','kind','status','version','created_by','reviewed_by','reference','note','data','created_at','updated_at')})
 
 
-def stock_rows(db, company, product_id=None, warehouse_id=None):
+def stock_rows(db, company, product_id=None, warehouse_id=None, product_ids=None):
     stmt = select(m.Balance).where(m.Balance.company_id == company)
     if product_id: stmt = stmt.where(m.Balance.product_id == product_id)
+    if product_ids is not None: stmt = stmt.where(m.Balance.product_id.in_(list(product_ids)))
     if warehouse_id: stmt = stmt.where(m.Balance.warehouse_id == warehouse_id)
     return list(db.scalars(stmt.order_by(m.Balance.created_at,m.Balance.id)))
 
@@ -465,9 +466,9 @@ def refresh_requirements(db,user,warehouse_id,product_id=None):
     db.flush()
 
 
-def balances_output(db,user,product_id=None,warehouse_id=None):
+def balances_output(db,user,product_id=None,warehouse_id=None,product_ids=None):
     groups = {}
-    for row in stock_rows(db,user.company_id,product_id,warehouse_id):
+    for row in stock_rows(db,user.company_id,product_id,warehouse_id,product_ids):
         p = owned(db,master.Product,row.product_id,user); b = owned(db,master.Bin,row.bin_id,user)
         wh = owned(db,master.Warehouse,row.warehouse_id,user)
         key = (row.product_id,row.warehouse_id)
@@ -483,6 +484,23 @@ def balances_output(db,user,product_id=None,warehouse_id=None):
         if row.bucket == 'picked': group['picked'] += row.quantity
         group['bins'].append({'id':row.id,'bin_id':b.id,'bin_code':b.code,'bucket':row.bucket,'quantity':row.quantity,'reserved':row.reserved,'version':row.version})
     return c.encode(list(groups.values()))
+
+
+def balance_pages(db,user,q='',warehouse_id=None,product_id=None,page=1,size=20):
+    """Stock balances one page of products at a time, so the screen stays fast however large the catalogue grows.
+    Products are chosen and counted in the database; only the page's stock rows are loaded."""
+    from sqlalchemy import func, or_
+    ids = select(m.Balance.product_id).where(m.Balance.company_id == user.company_id)
+    if warehouse_id: ids = ids.where(m.Balance.warehouse_id == warehouse_id)
+    if product_id: ids = ids.where(m.Balance.product_id == product_id)
+    products = select(master.Product.id, master.Product.code).where(master.Product.company_id == user.company_id, master.Product.id.in_(ids.distinct()))
+    if q.strip():
+        term = f"%{q.strip()}%"
+        products = products.where(or_(master.Product.code.ilike(term), master.Product.name.ilike(term)))
+    total = db.scalar(select(func.count()).select_from(products.subquery()))
+    chosen = [r.id for r in db.execute(products.order_by(master.Product.code, master.Product.id).offset((page-1)*size).limit(size))]
+    rows = balances_output(db,user,None,warehouse_id,chosen) if chosen else []
+    return {'items': rows, 'total': total, 'page': page, 'page_size': size}
 
 
 def apply_quality_acceptance(db,event,user):

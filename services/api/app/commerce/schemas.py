@@ -68,7 +68,9 @@ class StoreFeatures(Input):
     customer_auctions: bool = True
     reorder: bool = True
     support_link: bool = True
-    supplier_auctions_link: bool = True
+    supplier_auctions_link: bool = True  # shown as the “Supplier portal” link
+    reviews: bool = True
+    wishlist: bool = True
 class StoreContact(Input):
     email: str = Field(default='',max_length=200,pattern=r'^(|[^@\s]+@[^@\s]+\.[^@\s]+)$')
     phone: str = Field(default='',max_length=40)
@@ -82,6 +84,39 @@ class StorePolicies(Input):
 class StoreSeo(Input):
     meta_title: str = Field(default='',max_length=70)
     meta_description: str = Field(default='',max_length=160)
+class StoreOpening(Input):
+    title: str = Field(min_length=1,max_length=120)
+    department: str = Field(default='',max_length=80)
+    location: str = Field(default='',max_length=120)
+    employment_type: Literal['full_time','part_time','contract','internship'] = 'full_time'
+    experience: str = Field(default='',max_length=80)
+    description: str = Field(default='',max_length=4000)
+    posted_on: date | None = None
+    is_open: bool = True
+class StoreFaq(Input):
+    question: str = Field(min_length=1,max_length=200)
+    answer: str = Field(min_length=1,max_length=4000)
+class StorePages(Input):
+    about_heading: str = Field(default='',max_length=120)
+    about: str = Field(default='',max_length=20000)
+    show_careers: bool = True
+    careers_intro: str = Field(default='',max_length=4000)
+    careers_email: str = Field(default='',max_length=200,pattern=r'^(|[^@\s]+@[^@\s]+\.[^@\s]+)$')
+    openings: list[StoreOpening] = Field(default_factory=list,max_length=50)
+    care_intro: str = Field(default='',max_length=2000)
+    faqs: list[StoreFaq] = Field(default_factory=list,max_length=30)
+HTTPS = r'^(|https://[^\s]{4,})$'
+class StoreFooter(Input):
+    help_band: bool = True
+    help_heading: str = Field(default="We're always here to help",max_length=80)
+    payment_methods: list[Literal['upi','visa','mastercard','rupay','amex','netbanking','neft_rtgs','cheque','cash','credit_account']] = Field(default_factory=lambda: ['credit_account','neft_rtgs','upi'],max_length=10)
+    app_ios_url: str = Field(default='',max_length=300,pattern=HTTPS)
+    app_android_url: str = Field(default='',max_length=300,pattern=HTTPS)
+    facebook: str = Field(default='',max_length=300,pattern=HTTPS)
+    x: str = Field(default='',max_length=300,pattern=HTTPS)
+    instagram: str = Field(default='',max_length=300,pattern=HTTPS)
+    linkedin: str = Field(default='',max_length=300,pattern=HTTPS)
+    youtube: str = Field(default='',max_length=300,pattern=HTTPS)
 class StoreConfig(Input):
     branding: StoreBranding = Field(default_factory=StoreBranding)
     announcement: StoreAnnouncement = Field(default_factory=StoreAnnouncement)
@@ -92,6 +127,8 @@ class StoreConfig(Input):
     contact: StoreContact = Field(default_factory=StoreContact)
     policies: StorePolicies = Field(default_factory=StorePolicies)
     seo: StoreSeo = Field(default_factory=StoreSeo)
+    pages: StorePages = Field(default_factory=StorePages)
+    footer: StoreFooter = Field(default_factory=StoreFooter)
 
 def store_config(raw) -> dict:
     """Saved configuration merged over defaults; unknown or invalid old values fall back to defaults per section."""

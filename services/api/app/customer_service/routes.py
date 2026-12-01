@@ -115,7 +115,9 @@ def dashboard(user:User=Depends(require_permission('service.view')),db:Session=D
         'return_received_quantity':sum((D(receipt['quantity']) for r in ret for line in r.lines for receipt in line['receipts']),D(0)),
         'dispositions':{kind:sum((D(d['quantity']) for r in ret for line in r.lines for receipt in line['receipts'] for d in receipt['dispositions'] if d['kind']==kind),D(0)) for kind in ('restock','scrap','supplier_return')},
         'notification_status':{state:db.scalar(select(func.count(m.Notification.id)).where(m.Notification.company_id==user.company_id,m.Notification.status==state)) for state in ('queued','not_configured','submitted','retry','failed','suppressed_demo')},
-        'root_causes':[{'case':r.code,'root_cause':r.root_cause} for r in rows if r.root_cause][:100]})
+        'root_causes':[{'case':r.code,'root_cause':r.root_cause} for r in rows if r.root_cause][:100],
+        'weekly':__import__('app.insights',fromlist=['service_section']).service_section(db,user,now)['weekly'],
+        'by_priority':{k:sum(r.priority==k for r in open_rows) for k in sorted({r.priority for r in rows})}})
 from decimal import Decimal as D
 
 @router.post('/cases/{ident}/attachments')

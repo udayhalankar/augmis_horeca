@@ -1,9 +1,9 @@
 "use client";
 /* Storefront administration › Store settings: one sectioned form over StoreInfo + StoreConfig, saved in one command. */
-import {useMemo, useState, type ReactNode} from "react";
+import {cloneElement, useId, useMemo, useState, type ReactElement, type ReactNode} from "react";
 import type {LucideIcon} from "lucide-react";
-import {Bell, Boxes, Check, Globe, Home, LayoutGrid, Mail, Megaphone, Palette, Save, ScrollText, Settings2, ShoppingCart, ToggleRight} from "lucide-react";
-import type {Schema, StoreAccent, StoreConfig, StoreInfo} from "@nexahoreca/api-client";
+import {Bell, Boxes, Check, FileText, Globe, Home, LayoutGrid, Mail, Megaphone, Palette, Plus, Save, ScrollText, Settings2, Share2, ShoppingCart, ToggleRight, Trash2} from "lucide-react";
+import type {PaymentMethod, Schema, StoreAccent, StoreConfig, StoreFooter, StoreInfo, StoreOpening, StorePages} from "@nexahoreca/api-client";
 import {ReferenceInput} from "@/components/ui/reference-input";
 import {SchemaFields} from "@/components/masters/schema-form";
 import "./store-accents.css";
@@ -21,25 +21,37 @@ const SECTIONS: [string, string, LucideIcon, string][] = [
   ["features", "Customer features", ToggleRight, "Turn customer tools on or off"],
   ["contact", "Contact", Mail, "How customers reach you"],
   ["policies", "Policies", ScrollText, "Terms, returns and privacy shown in the footer"],
+  ["pages", "Pages", FileText, "About us, careers openings, customer care and FAQs"],
+  ["footer", "Footer & social", Share2, "Help band, payment methods, app and social links"],
   ["seo", "Search & sharing", Globe, "Page title and description for search engines"],
   ["stock", "Stock & fulfilment", Boxes, "Unavailable items, warehouses, quantities"],
 ];
 const fulfilmentSchema: Schema = {properties: {out_of_stock: {enum: ["hide", "show_unavailable", "allow_backorder"], label: "Unavailable item policy"}, warehouse_ids: {type: "array", items: {type: "string", format: "uuid"}, reference: "warehouses", multiple: true, label: "Eligible fulfilment warehouses (blank uses all active sites)"}, disclose_quantity: {type: "boolean", label: "Publish available quantity"}, fulfilment_policy: {enum: ["wait_complete"], label: "Order fulfilment policy"}}};
 
-function Field({label, hint, children, wide}: {label: string; hint?: string; children: ReactNode; wide?: boolean}) {
-  return <label className={`sts-field${wide ? " is-wide" : ""}`}><span className="sts-label">{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+/** The hint is a description, not part of the field's name, so assistive technology (and tests) find the field by its label alone. */
+function Field({label, hint, children, wide}: {label: string; hint?: string; children: ReactElement<{id?: string; "aria-describedby"?: string}>; wide?: boolean}) {
+  const id = useId();
+  return <div className={`sts-field${wide ? " is-wide" : ""}`}><label className="sts-label" htmlFor={id}>{label}</label>{cloneElement(children, {id, ...(hint ? {"aria-describedby": `${id}-hint`} : {})})}{hint && <small id={`${id}-hint`}>{hint}</small>}</div>;
 }
 function Toggle({label, hint, checked, onChange, disabled}: {label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean}) {
   return <label className="sts-toggle"><input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)}/><span className="sts-switch" aria-hidden="true"/><span><strong>{label}</strong>{hint && <small>{hint}</small>}</span></label>;
 }
 const count = (v: string, max: number) => `${v.length}/${max}`;
+const EMPTY_FOOTER: StoreFooter = {help_band: true, help_heading: "We're always here to help", payment_methods: ["credit_account", "neft_rtgs", "upi"], app_ios_url: "", app_android_url: "", facebook: "", x: "", instagram: "", linkedin: "", youtube: ""};
+const PAYMENTS: [PaymentMethod, string][] = [["credit_account", "Credit account"], ["neft_rtgs", "NEFT / RTGS"], ["upi", "UPI"], ["netbanking", "Net banking"], ["visa", "Visa"], ["mastercard", "Mastercard"], ["rupay", "RuPay"], ["amex", "American Express"], ["cheque", "Cheque"], ["cash", "Cash on delivery"]];
+const EMPTY_PAGES: StorePages = {about_heading: "", about: "", show_careers: true, careers_intro: "", careers_email: "", openings: [], care_intro: "", faqs: []};
+const newOpening = (): StoreOpening => ({title: "", department: "", location: "", employment_type: "full_time", experience: "", description: "", posted_on: new Date().toISOString().slice(0, 10), is_open: true});
 
 export function StoreSettings({store, busy, onSave}: {store: StoreInfo; busy: boolean; onSave: (body: Draft) => void}) {
   const [draft, setDraft] = useState<Draft>(() => structuredClone(store) as Draft);
   const [section, setSection] = useState("general");
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(store), [draft, store]);
-  const cfg = draft.config;
-  function set<K extends keyof StoreConfig>(group: K, patch: Partial<StoreConfig[K]>) { setDraft(d => ({...d, config: {...d.config, [group]: {...d.config[group], ...patch}}})); }
+  const cfg = {...draft.config, pages: draft.config.pages || EMPTY_PAGES, footer: draft.config.footer || EMPTY_FOOTER};
+  const ft = cfg.footer;
+  const pg = cfg.pages;
+  const setOpening = (i: number, patch: Partial<StoreOpening>) => set("pages", {openings: pg.openings.map((o, j) => j === i ? {...o, ...patch} : o)});
+  const setFaq = (i: number, patch: Partial<{question: string; answer: string}>) => set("pages", {faqs: pg.faqs.map((f, j) => j === i ? {...f, ...patch} : f)});
+  function set<K extends keyof StoreConfig>(group: K, patch: Partial<StoreConfig[K]>) { setDraft(d => ({...d, config: {...d.config, [group]: {...(d.config[group] || (group === "pages" ? EMPTY_PAGES : group === "footer" ? EMPTY_FOOTER : {})), ...patch}}})); }
   const usps = cfg.home.usps;
   const setUsp = (i: number, patch: Partial<{title: string; text: string}>) => set("home", {usps: usps.map((u, j) => j === i ? {...u, ...patch} : u)});
   const mark = (cfg.branding.mark || draft.title.charAt(0) || "N").toUpperCase();
@@ -118,7 +130,9 @@ export function StoreSettings({store, busy, onSave}: {store: StoreInfo; busy: bo
           <Toggle label="Reorder from order history" hint="One click copies a previous order into the cart." checked={cfg.features.reorder} onChange={v => set("features", {reorder: v})}/>
           <Toggle label="My auctions (customer-created auctions)" hint="Also needs the marketplace switch in the approved Auto-sourcing policy." checked={cfg.features.customer_auctions} onChange={v => set("features", {customer_auctions: v})}/>
           <Toggle label="Complaints & returns link" checked={cfg.features.support_link} onChange={v => set("features", {support_link: v})}/>
-          <Toggle label="“Suppliers: open auctions” link in the top bar" checked={cfg.features.supplier_auctions_link} onChange={v => set("features", {supplier_auctions_link: v})}/>
+          <Toggle label="Supplier portal link" hint="Top bar, footer and About us link suppliers to their portal login (RFQs, purchase orders, invoices)." checked={cfg.features.supplier_auctions_link} onChange={v => set("features", {supplier_auctions_link: v})}/>
+          <Toggle label="Ratings & reviews" hint="Signed-in customers can rate and review products. Staff can hide reviews under Store products › Reviews." checked={cfg.features.reviews !== false} onChange={v => set("features", {reviews: v})}/>
+          <Toggle label="Wishlist" hint="Customers save products with the heart icon and find them under Wishlist." checked={cfg.features.wishlist !== false} onChange={v => set("features", {wishlist: v})}/>
         </div>}
 
         {section === "contact" && <div className="sts-grid">
@@ -132,6 +146,49 @@ export function StoreSettings({store, busy, onSave}: {store: StoreInfo; busy: bo
         {section === "policies" && <div className="sts-grid">
           {(["terms", "returns", "privacy"] as const).map(k => <Field key={k} wide label={k === "terms" ? "Terms of sale" : k === "returns" ? "Returns & refunds policy" : "Privacy notice"} hint={`Plain text; blank lines start a new paragraph. Blank hides the link. ${count(cfg.policies[k], 20000)}`}>
             <textarea rows={6} maxLength={20000} value={cfg.policies[k]} onChange={e => set("policies", {[k]: e.target.value})}/></Field>)}
+        </div>}
+
+        {section === "pages" && <div className="sts-grid">
+          <h3 className="sts-sub is-wide">About us</h3>
+          <Field label="Heading" hint="Blank uses “About {store title}”." wide><input maxLength={120} value={pg.about_heading} onChange={e => set("pages", {about_heading: e.target.value})}/></Field>
+          <Field label="Story" hint={`Who you are, who you serve, where you deliver. Blank lines start a new paragraph. ${count(pg.about, 20000)}`} wide><textarea rows={6} maxLength={20000} value={pg.about} onChange={e => set("pages", {about: e.target.value})}/></Field>
+
+          <h3 className="sts-sub is-wide">Careers</h3>
+          <div className="is-wide"><Toggle label="Show the Careers page" hint="Adds Careers to the footer and the About us page." checked={pg.show_careers} onChange={v => set("pages", {show_careers: v})}/></div>
+          <Field label="Introduction" wide><textarea rows={2} maxLength={4000} value={pg.careers_intro} onChange={e => set("pages", {careers_intro: e.target.value})}/></Field>
+          <Field label="Applications email" hint="Apply buttons open an email to this address. Blank uses the support email."><input type="email" maxLength={200} value={pg.careers_email} onChange={e => set("pages", {careers_email: e.target.value})}/></Field>
+          <div className="sts-rows is-wide">{pg.openings.map((o, i) => <fieldset key={i} className="sts-row-card"><legend>Opening {i + 1}{!o.is_open && " · closed"}</legend>
+            <div className="sts-grid">
+              <Field label="Job title"><input required maxLength={120} value={o.title} onChange={e => setOpening(i, {title: e.target.value})}/></Field>
+              <Field label="Department"><input maxLength={80} placeholder="Sales, Warehouse…" value={o.department} onChange={e => setOpening(i, {department: e.target.value})}/></Field>
+              <Field label="Location"><input maxLength={120} value={o.location} onChange={e => setOpening(i, {location: e.target.value})}/></Field>
+              <Field label="Employment type"><select value={o.employment_type} onChange={e => setOpening(i, {employment_type: e.target.value as StoreOpening["employment_type"]})}><option value="full_time">Full time</option><option value="part_time">Part time</option><option value="contract">Contract</option><option value="internship">Internship</option></select></Field>
+              <Field label="Experience"><input maxLength={80} placeholder="2–4 years" value={o.experience} onChange={e => setOpening(i, {experience: e.target.value})}/></Field>
+              <Field label="Posted on"><input type="date" value={o.posted_on || ""} onChange={e => setOpening(i, {posted_on: e.target.value || null})}/></Field>
+              <Field label="Description" hint={`Responsibilities, requirements, benefits. ${count(o.description, 4000)}`} wide><textarea rows={4} maxLength={4000} value={o.description} onChange={e => setOpening(i, {description: e.target.value})}/></Field>
+              <div className="is-wide sts-row-foot"><Toggle label="Accepting applications" checked={o.is_open} onChange={v => setOpening(i, {is_open: v})}/><button type="button" className="button-text" onClick={() => set("pages", {openings: pg.openings.filter((_, j) => j !== i)})}><Trash2 aria-hidden="true"/>Remove opening</button></div>
+            </div></fieldset>)}
+            {pg.openings.length < 50 && <button type="button" className="button-secondary sts-add" onClick={() => set("pages", {openings: [...pg.openings, newOpening()]})}><Plus aria-hidden="true"/>Add opening</button>}</div>
+
+          <h3 className="sts-sub is-wide">Customer care</h3>
+          <Field label="Introduction" hint="Shown at the top of the Customer care page. Contact details come from the Contact section." wide><textarea rows={2} maxLength={2000} value={pg.care_intro} onChange={e => set("pages", {care_intro: e.target.value})}/></Field>
+          <div className="sts-rows is-wide"><p className="sts-note">Frequently asked questions{pg.faqs.length ? "" : " — none yet, so four standard answers are shown."}</p>
+            {pg.faqs.map((f, i) => <fieldset key={i} className="sts-row-card"><legend>Question {i + 1}</legend><div className="sts-grid">
+              <Field label="Question" wide><input required maxLength={200} value={f.question} onChange={e => setFaq(i, {question: e.target.value})}/></Field>
+              <Field label="Answer" wide><textarea required rows={3} maxLength={4000} value={f.answer} onChange={e => setFaq(i, {answer: e.target.value})}/></Field>
+              <div className="is-wide sts-row-foot"><span/><button type="button" className="button-text" onClick={() => set("pages", {faqs: pg.faqs.filter((_, j) => j !== i)})}><Trash2 aria-hidden="true"/>Remove question</button></div></div></fieldset>)}
+            {pg.faqs.length < 30 && <button type="button" className="button-secondary sts-add" onClick={() => set("pages", {faqs: [...pg.faqs, {question: "", answer: ""}]})}><Plus aria-hidden="true"/>Add question</button>}</div>
+        </div>}
+
+        {section === "footer" && <div className="sts-grid">
+          <div className="is-wide"><Toggle label="Show the help band above the footer" hint="Help centre link plus the support email and phone from the Contact section." checked={ft.help_band} onChange={v => set("footer", {help_band: v})}/></div>
+          <Field label="Help band heading" wide><input maxLength={80} value={ft.help_heading} onChange={e => set("footer", {help_heading: e.target.value})}/></Field>
+          <fieldset className="sts-checks is-wide"><legend>Payment methods shown in the footer</legend>{PAYMENTS.map(([k, l]) => <label key={k}><input type="checkbox" checked={ft.payment_methods.includes(k)} onChange={e => set("footer", {payment_methods: e.target.checked ? [...ft.payment_methods, k] : ft.payment_methods.filter(x => x !== k)})}/>{l}</label>)}</fieldset>
+          <h3 className="sts-sub is-wide">Mobile apps</h3>
+          <Field label="App Store link" hint="https:// address. Blank hides the badge."><input type="url" pattern="https://.+" maxLength={300} value={ft.app_ios_url} onChange={e => set("footer", {app_ios_url: e.target.value.trim()})}/></Field>
+          <Field label="Google Play link"><input type="url" pattern="https://.+" maxLength={300} value={ft.app_android_url} onChange={e => set("footer", {app_android_url: e.target.value.trim()})}/></Field>
+          <h3 className="sts-sub is-wide">Social media</h3>
+          {(["facebook", "x", "instagram", "linkedin", "youtube"] as const).map(k => <Field key={k} label={k === "x" ? "X (Twitter)" : k === "linkedin" ? "LinkedIn" : k === "youtube" ? "YouTube" : k.charAt(0).toUpperCase() + k.slice(1)}><input type="url" pattern="https://.+" maxLength={300} placeholder="https://" value={ft[k]} onChange={e => set("footer", {[k]: e.target.value.trim()})}/></Field>)}
         </div>}
 
         {section === "seo" && <div className="sts-grid">

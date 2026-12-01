@@ -59,6 +59,12 @@ def lookups(resource: str, q: str = Query(default='',max_length=100), page: int 
         'is_active':row.is_active} for row in rows]
 
 
+@router.get('/balances/paged')
+def balances_paged(q: str = Query(default='', max_length=100), product_id: uuid.UUID | None = None, warehouse_id: uuid.UUID | None = None,
+                   page: int = Query(default=1, ge=1, le=10000), page_size: int = Query(default=20, ge=5, le=100), user: User = Depends(read), db: Session = Depends(get_db)):
+    return w.balance_pages(db,user,q,warehouse_id,product_id,page,page_size)
+
+
 @router.get('/balances')
 def balances(product_id: uuid.UUID | None = None, warehouse_id: uuid.UUID | None = None, user: User = Depends(read), db: Session = Depends(get_db)):
     return w.balances_output(db,user,product_id,warehouse_id)

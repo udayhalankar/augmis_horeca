@@ -203,3 +203,15 @@ def test_concurrent_reservations_cannot_double_allocate_the_last_unit(engine,com
     with Session(engine) as db:
         row = db.scalar(select(m.Balance).where(m.Balance.company_id == ids['company'],m.Balance.bucket == 'available'))
         assert row.quantity == row.reserved == 1
+
+
+def test_paged_balances_page_by_product_and_search(client,sales):
+    full = balances(client,sales)
+    products = sorted({r['product_code'] for r in full})
+    first = client.get('/api/v1/wms/balances/paged?page_size=5',headers=sales['owner']).json()
+    assert first['total'] == len(products) and first['page'] == 1
+    assert {r['product_code'] for r in first['items']} <= set(products[:5])
+    if products:
+        one = client.get('/api/v1/wms/balances/paged',params={'q':products[0]},headers=sales['owner']).json()
+        assert products[0] in {r['product_code'] for r in one['items']}
+    assert client.get('/api/v1/wms/balances/paged',headers=sales['field']).status_code == 403

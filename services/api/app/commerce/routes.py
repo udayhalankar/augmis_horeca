@@ -75,7 +75,10 @@ def stored_file(item,inline=False):
 def product_page(slug:str,key:str,db:Session=Depends(get_db)):
     if not re.match(r'^[A-Za-z0-9_.\-/]{1,120}$',key): fail(404,'product_unavailable','This product is not available in the storefront.')
     from .catalog import product_page as page
-    return page(db,v.public_store(db,slug),key)
+    from .engagement import ratings
+    store = v.public_store(db,slug); out = page(db,store,key)
+    out['rating'] = ratings(db,store.company_id,[uuid.UUID(str(out['id']))]).get(uuid.UUID(str(out['id'])))
+    return out
 
 @router.get('/public/stores/{slug}/images/{ident}')
 def image(slug:str,ident:uuid.UUID,db:Session=Depends(get_db)):
@@ -176,9 +179,12 @@ def checkout(data:s.CheckoutInput,request:Request,user:User=Depends(customer_use
     return c.command(db,user,request.state.request_id,'commerce.checkout',data,lambda:v.checkout(db,user,data))
 
 @router.get('/portal/orders')
-def orders(page:int=Query(default=1,ge=1),user:User=Depends(customer_user),db:Session=Depends(get_db)):
+def orders(page:int=Query(default=1,ge=1),q:str=Query(default='',max_length=80),user:User=Depends(customer_user),db:Session=Depends(get_db)):
     _,subject,_ = v.identity(db,user)
     statement = select(sales.SalesOrder).where(sales.SalesOrder.company_id == user.company_id,sales.SalesOrder.customer_id == subject.id,v.visible_orders())
+    if q.strip():
+        term = f"%{q.strip().replace('%','').replace('_',chr(92)+'_')}%"
+        statement = statement.where(sales.SalesOrder.code.ilike(term) | sales.SalesOrder.input_data['customer_reference'].astext.ilike(term))
     return {'items':[v.order_output(db,row) for row in db.scalars(statement.order_by(sales.SalesOrder.created_at.desc()).offset((page-1)*25).limit(25))],
         'total':db.scalar(select(func.count()).select_from(statement.subquery())),'page':page,'page_size':25}
 

@@ -87,6 +87,13 @@ export function createApiClient(options: Options) {
     store: (slug: string) => request<StoreInfo>(`/public/stores/${encodeURIComponent(slug)}`, "GET", undefined, false),
     storeProducts: (slug: string, query = "") => request<Page<StoreProduct>>(`/public/stores/${encodeURIComponent(slug)}/products?${query}`, "GET", undefined, false),
     storeItem: (slug: string, key: string) => request<StoreItem>(`/public/stores/${encodeURIComponent(slug)}/items/${encodeURIComponent(key)}`, "GET", undefined, false),
+    storeReviews: (slug: string, itemId: string, query = "") => request<StoreReviews>(`/public/stores/${encodeURIComponent(slug)}/items/${itemId}/reviews${query ? `?${query}` : ""}`, "GET", undefined, false),
+    myReview: (itemId: string) => request<{ review: StoreReview | null; verified_purchase: boolean }>(`/portal/reviews/${itemId}`),
+    saveReview: (itemId: string, body: { rating: number; title: string; body: string; command_id: string }) => request<StoreReview>(`/portal/reviews/${itemId}`, "PUT", body),
+    deleteReview: (itemId: string) => request<{ deleted: boolean }>(`/portal/reviews/${itemId}`, "DELETE"),
+    wishlist: () => request<{ ids: string[]; items: StoreProduct[] }>("/portal/wishlist"),
+    wishlistAdd: (itemId: string) => request<{ saved: boolean }>(`/portal/wishlist/${itemId}`, "PUT", {}),
+    wishlistRemove: (itemId: string) => request<{ saved: boolean }>(`/portal/wishlist/${itemId}`, "DELETE"),
     storeCategories: (slug: string) => request<StoreCategory[]>(`/public/stores/${encodeURIComponent(slug)}/categories`, "GET", undefined, false),
     portalMe: () => request<PortalIdentity>("/portal/me"),
     portalCart: () => request<PortalCart>("/portal/cart"),
@@ -94,7 +101,7 @@ export function createApiClient(options: Options) {
     portalQuote: () => request<PortalQuote>("/portal/cart/quote", "POST", {}),
     portalPrice: (body: CartLine) => request<PortalPrice>("/portal/price", "POST", body),
     portalCheckout: (body: Record<string, unknown>) => request<PortalOrder>("/portal/checkout", "POST", body),
-    portalOrders: (page = 1) => request<Page<PortalOrder>>(`/portal/orders?page=${page}`),
+    portalOrders: (page = 1, q = "") => request<Page<PortalOrder>>(`/portal/orders?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ""}`),
     portalOrder: (id: string) => request<PortalOrder>(`/portal/orders/${id}`),
     portalReorder: (id: string, body: Record<string, unknown>) => request<PortalCart>(`/portal/orders/${id}/reorder`, "POST", body),
     portalAccount: () => request<PortalAccount>("/portal/account"),
@@ -201,15 +208,24 @@ export type StoreConfig = {
   home: { show_hero: boolean; hero_kicker: string; hero_note: string; cta_label: string; show_promos: boolean; show_categories: boolean; featured_category_ids: string[]; show_usps: boolean; usps: { title: string; text: string }[] };
   catalogue: { page_size: 12 | 24 | 36 | 48; sort: "name" | "code" | "newest"; show_sku: boolean; show_availability: boolean; guest_price_text: string };
   checkout: { delivery_methods: ("delivery" | "pickup")[]; require_reference: boolean; reference_label: string; allow_notes: boolean; min_lead_days: number; checkout_note: string };
-  features: { packaging_enquiries: boolean; customer_auctions: boolean; reorder: boolean; support_link: boolean; supplier_auctions_link: boolean };
+  features: { packaging_enquiries: boolean; customer_auctions: boolean; reorder: boolean; support_link: boolean; supplier_auctions_link: boolean; reviews: boolean; wishlist: boolean };
   contact: { email: string; phone: string; whatsapp: string; address: string; hours: string };
   policies: { terms: string; returns: string; privacy: string };
   seo: { meta_title: string; meta_description: string };
+  pages: StorePages;
+  footer: StoreFooter;
 };
+export type PaymentMethod = "upi" | "visa" | "mastercard" | "rupay" | "amex" | "netbanking" | "neft_rtgs" | "cheque" | "cash" | "credit_account";
+export type StoreFooter = { help_band: boolean; help_heading: string; payment_methods: PaymentMethod[]; app_ios_url: string; app_android_url: string; facebook: string; x: string; instagram: string; linkedin: string; youtube: string };
+export type StoreRating = { average: number; count: number };
+export type StoreReview = { id: string; author: string; rating: number; title: string; body: string; verified: boolean; created_at: string; updated_at: string; status?: "published" | "hidden" };
+export type StoreReviews = { summary: { average: number | null; count: number; distribution: Record<string, number> }; items: StoreReview[]; total: number; page: number; page_size: number };
+export type StoreOpening = { title: string; department: string; location: string; employment_type: "full_time" | "part_time" | "contract" | "internship"; experience: string; description: string; posted_on: string | null; is_open: boolean };
+export type StorePages = { about_heading: string; about: string; show_careers: boolean; careers_intro: string; careers_email: string; openings: StoreOpening[]; care_intro: string; faqs: { question: string; answer: string }[] };
 export type StoreInfo = { slug: string; title: string; introduction: string; is_enabled?: boolean; version?: number | null; fulfilment?: {out_of_stock:string;warehouse_ids:string[];disclose_quantity:boolean;fulfilment_policy:string}; config?: StoreConfig };
 export type StoreCategory = { id: string; name: string; parent_id: string | null; product_count?: number; image_url?: string | null };
 export type StoreAvailability = { status: string; label: string; available_quantity: string | null;policy?:string;can_order?:boolean;estimated_lead_days?:number|null };
-export type StoreProduct = { id: string; code: string; name: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: StoreAvailability;
+export type StoreProduct = { rating?: StoreRating | null; id: string; code: string; name: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: StoreAvailability;
   kind?: "simple" | "configurable" | "grouped" | "bundle"; url_key?: string; is_new?: boolean; featured?: boolean; options?: Record<string, string>; variant_count?: number; options_summary?: string };
 export type StoreVariant = { id: string; code: string; name: string; options: Record<string, string>; uom_id: string; uom_code: string; quantity_decimal_places: number; availability: StoreAvailability; images: { id: string; url: string }[]; url_key: string };
 export type StoreItem = StoreProduct & { short_description: string; specs: { label: string; value: string }[]; breadcrumb: { id: string; name: string }[]; meta_title: string; meta_description: string; related: StoreProduct[];

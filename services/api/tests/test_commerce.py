@@ -232,3 +232,11 @@ def test_checkout_rules_and_feature_switches_are_enforced(client,shop):
     assert response.status_code == 409 and response.json()['error']['code'] == 'reorder_disabled'
     response = client.post('/api/v1/portal/enquiries',headers=shop['buyer'],json=cmd(title='Cups',branding_requirements='Logo',quantity='1000',unit='pieces'))
     assert response.status_code == 409 and response.json()['error']['code'] == 'enquiries_disabled'
+
+def test_customer_can_find_own_order_by_number_or_reference(client,shop):
+    cart(client,shop); order,_ = checkout(client,shop)
+    find = lambda q: client.get('/api/v1/portal/orders',params={'q':q},headers=shop['buyer']).json()
+    assert [r['id'] for r in find(order['code'])['items']] == [order['id']]
+    assert find(order['code'].lower())['total'] == 1
+    if order['customer_reference']: assert find(order['customer_reference'])['total'] == 1
+    assert find('NO-SUCH-ORDER')['total'] == 0

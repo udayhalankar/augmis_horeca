@@ -37,16 +37,17 @@ test('shared components preserve label alignment, keyboard tabs and mobile overf
 });
 
 test('procurement tables expose only their own creation action and open a contained modal', async ({page}) => {
+  // RFQs and supplier quotations open as full pages (with document upload); award recommendation stays a contained modal.
   test.setTimeout(90000);
   await login(page);
   await page.goto('/procurement');
-  await page.getByRole('tab',{name:'RFQs',exact:true}).click();
-  const create=page.locator('.ui-table-actions').getByRole('button',{name:'Create RFQ / select suppliers',exact:true});
+  await page.getByRole('tab',{name:'Awards',exact:true}).click();
+  const create=page.locator('.ui-table-actions').getByRole('button',{name:'Recommend award',exact:true});
   await expect(create).toBeVisible();
   await expect(page.getByRole('button',{name:'Manual purchase requirement',exact:true})).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'New procurement record',exact:true})).toHaveCount(0);
   await create.click();
-  const dialog=page.getByRole('dialog',{name:'Create RFQ / select suppliers',exact:true});
+  const dialog=page.getByRole('dialog',{name:'Recommend award',exact:true});
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button',{name:'Save procurement action',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.body.style.overflow)).toBe('hidden');
