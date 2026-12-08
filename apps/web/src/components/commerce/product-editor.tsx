@@ -167,6 +167,8 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState("");
+  const [fromSuggestion, setFromSuggestion] = useState<{id: string; site: string; url: string; image_prompt: string; written_by: string; has_picture: boolean} | null>(null);
+  const [usePicture, setUsePicture] = useState(true);
   const [newCat, setNewCat] = useState<{name: string; parent: string} | null>(null);
   const [variantImages, setVariantImages] = useState<string | null>(null);
   const [newValue, setNewValue] = useState<Record<number, string>>({});
@@ -183,6 +185,19 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
   const applySimple = useCallback((r: SimpleOut & {files?: FileRow[]}) => { setFiles(r.files || []); setKind(r.kind); setValues(r.product.values); setWeb({...EMPTY_WEB, ...r.web}); setImages(r.images); setStock(r.stock); setIssues(r.issues); setSavedKey(r.url_key); setKeyTouched(true); }, []);
   const applyConfig = useCallback((r: ConfigOut & {files?: FileRow[]}) => { setFiles(r.files || []); setKind("configurable"); setFamily(r.family); setWeb({...EMPTY_WEB, ...r.web}); setVariants(r.variants.map(v => ({...v, standard_selling_price: String(v.standard_selling_price), standard_cost: String(v.standard_cost)})));
     setValues(r.template ? {...r.template, name: r.family.name, description: r.family.description} : null); setSavedKey(r.url_key); setKeyTouched(true); }, []);
+
+  /** A competitor-watch draft (our own wording, facts only) prefills a new product. Nothing is saved until the user saves. */
+  async function prefillFromSuggestion(id: string) {
+    type S = {id: string; has_picture: boolean; status: string; draft: {name: string; short_description: string; description: string; category: string; specs: Spec[]; pack_size: string; image_prompt: string; written_by: string}; source: {site: string; url: string}};
+    const s = await api.request<S>(`/competitor-watch/suggestions/${id}`);
+    if (s.status !== "pending") { setNotice("This suggestion was already reviewed."); return; }
+    const d = s.draft;
+    let category: string | null = null;
+    if (d.category) { const found = await api.request<Lookup[]>(`/masters/lookups/product-categories?q=${encodeURIComponent(d.category)}`).catch(() => []); category = found.find(c => (c.name || c.code).toLowerCase() === d.category.toLowerCase())?.id || null; }
+    setValues(v => v ? {...v, name: d.name, description: d.description || "", ...(category ? {category_id: category} : {})} : v);
+    setWeb(w => ({...w, short_description: d.short_description || "", specs: [...(d.pack_size ? [{label: "Pack size", value: d.pack_size}] : []), ...(d.specs || [])].slice(0, 30)}));
+    setFromSuggestion({id: s.id, site: s.source.site, url: s.source.url, image_prompt: d.image_prompt || "", written_by: d.written_by, has_picture: s.has_picture});
+  }
 
   const load = useCallback(async () => {
     if (productId) { const r = await api.request<SimpleOut>(`/commerce/admin/catalog/products/${productId}`); if (r.redirect) { router.replace(`/commerce/products/${r.redirect}`); return; } applySimple(r); }
@@ -203,6 +218,8 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
       setValues({name: "", code: "", description: "", is_active: true, item_type: type === "virtual" ? "service" : "stock_goods", in_catalogue: true, catalogue_status: "approved", sales_eligible: true, procurement_eligible: type !== "virtual",
         publish_to_ecommerce: type !== "virtual", standard_selling_price: "0", standard_cost: "0", gst_rate: "18", hsn_sac: "", category_id: null, subcategory_id: null,
         uom_id: uom, purchase_uom_id: uom, sales_uom_id: uom, conversion_factor: "1", sales_conversion_factor: "1", commerce_policy: {out_of_stock: "inherit", backorder_lead_days: null}});
+      const suggestion = new URLSearchParams(window.location.search).get("suggestion");
+      if (suggestion && /^[0-9a-f-]{36}$/.test(suggestion)) void prefillFromSuggestion(suggestion).catch(setError);
     }).catch(setError);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -255,6 +272,17 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
         const id = productId || (values.id as string | undefined);
         const r = await api.request<SimpleOut>(productId ? `/commerce/admin/catalog/products/${productId}` : "/commerce/admin/catalog/products", productId ? "PUT" : "POST", body);
         if (andNew) { router.push(`/commerce/products/new?type=${kind}${from ? `&from=${from}` : ""}`); router.refresh(); return; }
+        if (fromSuggestion) {
+          if (fromSuggestion.has_picture && usePicture && !id) {
+            try {   // the AI picture becomes the product's first (published) image, through the normal upload
+              const blob = await (await fetch(`/api/competitor-watch/suggestions/${fromSuggestion.id}/picture`)).blob();
+              const data = new FormData(); data.append("file", new File([blob], `${(values.name as string || "product").replace(/[^a-z0-9]+/gi, "-").slice(0, 60)}.png`, {type: "image/png"}));
+              const saved = await api.request<{id: string}>(`/masters/products/${r.product.id}/files`, "POST", data);
+              await api.request("/commerce/admin/media", "POST", {command_id: crypto.randomUUID(), attachment_id: saved.id, is_published: true, sort_order: 0, version: null});
+            } catch { setNotice("Product saved, but the AI picture could not be attached. Add it under Images."); }
+          }
+          await api.request(`/competitor-watch/suggestions/${fromSuggestion.id}/review`, "POST", {status: "approved", product_id: r.product.id}).catch(() => undefined);
+        }
         if (!id) { router.replace(`/commerce/products/${r.product.id}${keepFrom}`); return; }
         applySimple(r); setNotice("Product saved.");
       }
@@ -291,6 +319,12 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
         <button type="button" className="button-primary" disabled={busy} onClick={() => void save()}><Save aria-hidden="true"/>{busy ? "Saving…" : "Save"}</button></div>
     </header>
     <ErrorMessage error={error}/>{notice && <p role="status" className="success-notice">{notice}</p>}
+    {fromSuggestion && <aside className="pe-suggestion" aria-label="Drafted from competitor watch"><strong>Drafted from competitor watch ({fromSuggestion.site})</strong>
+      <p>{fromSuggestion.written_by === "ai" ? "The name and descriptions below were written in our own words from the competitor's facts. Check every claim, set your code, price and stock, then save." : "Only the facts were copied (AI drafting is not configured). Write the descriptions before saving."} Nothing is added to the Product Master until you save.</p>
+      {fromSuggestion.has_picture && <div className="pe-suggestion-pic"><img src={`/api/competitor-watch/suggestions/${fromSuggestion.id}/picture`} alt="AI-generated product picture"/>
+        <label><input type="checkbox" checked={usePicture} onChange={e => setUsePicture(e.target.checked)}/>Add this AI picture to the product when I save. <small>It was created from our own photo brief, not from the competitor&apos;s photos. Check it shows the product accurately.</small></label></div>}
+      {fromSuggestion.image_prompt && !fromSuggestion.has_picture && <p><b>Photo brief:</b> {fromSuggestion.image_prompt} <small>Use it for your own photo or an image tool; never use the competitor&apos;s pictures.</small></p>}
+      <a href={fromSuggestion.url} target="_blank" rel="noopener noreferrer nofollow">View the source listing</a></aside>}
 
     <div className="pe-layout">
       <div className="pe-main">

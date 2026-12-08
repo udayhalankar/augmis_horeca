@@ -167,5 +167,5 @@ export const BUSINESS_NAVIGATION = [
  {label:'Customer Service',ids:['service']},
  {label:'Approvals',ids:['approvals']},
  {label:'Tasks & Documents',ids:['work','documents']},
- {label:'Administration',ids:['users','organisation','roles','admin','migration','events','audit','design-system']}
+ {label:'Administration',ids:['users','organisation','roles','admin','ai-agents','migration','events','audit','design-system']}
 ] as const;

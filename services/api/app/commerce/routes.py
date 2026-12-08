@@ -63,8 +63,13 @@ def categories(slug:str,db:Session=Depends(get_db)):
         'image_url':f'/public/stores/{store.slug}/images/{cover[row.id]}' if row.id in cover else None} for row in rows if row.id in ids]
 
 @router.get('/public/stores/{slug}/products')
-def products(slug:str,q:str=Query(default='',max_length=100),category:list[uuid.UUID]=Query(default=[],max_length=100),page:int=Query(default=1,ge=1,le=10000),db:Session=Depends(get_db)):
-    return v.catalogue(db,v.public_store(db,slug),q,category,page)
+def products(slug:str,q:str=Query(default='',max_length=100),category:list[uuid.UUID]=Query(default=[],max_length=100),page:int=Query(default=1,ge=1,le=10000),
+             availability:list[Literal['in_stock','backorder']]=Query(default=[]),kind:list[Literal['simple','configurable','grouped','bundle']]=Query(default=[]),
+             flag:list[Literal['is_new','featured']]=Query(default=[]),rating:int|None=Query(default=None,ge=1,le=5),
+             attr:list[str]=Query(default=[],max_length=30,description='Attribute filters as "Label:Value", e.g. Material:Paper'),db:Session=Depends(get_db)):
+    from .catalog import parse_filters
+    if any(len(a) > 110 for a in attr): fail(422,'filter_too_long','Attribute filters are limited to 110 characters.')
+    return v.catalogue(db,v.public_store(db,slug),q,category,page,parse_filters(availability,kind,flag,rating,attr))
 
 def stored_file(item,inline=False):
     root = get_settings().upload_dir.resolve(); target = (root/item.storage_key).resolve()

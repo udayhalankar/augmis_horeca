@@ -1,0 +1,136 @@
+import httpx
+from sqlalchemy import select
+from test_sales import sales  # noqa: F401 - fixture
+from app.masters import models as master
+from app.supplier_finder import ai, facts, models as m, service
+
+# --- deterministic facts -------------------------------------------------------------------------------------------------
+
+def test_gstin_check_digit_state_and_format():
+    ok = facts.gstin_status('27AAPFU0939F1ZV', facts.state_for_area('Andheri, Mumbai'))
+    assert ok['valid'] and ok['state'] == 'Maharashtra' and ok['state_matches'] and ok['pan'] == 'AAPFU0939F'
+    assert facts.gstin_status('27AAPFU0939F1ZX')['problem'].startswith('Check digit')
+    assert facts.gstin_status('29AAPFU0939F1ZV', '27')['valid'] is False   # changing the state changes the check digit
+    assert facts.gstin_status('27AAPFU0939F1Z')['problem'] == 'Not in GSTIN format'
+    assert facts.state_for_area('Bengaluru, Karnataka') == '29' and facts.state_for_area('somewhere') is None
+
+
+def test_page_facts_contacts_licences_and_certifications():
+    text = ('ABC Packaging LLP | GSTIN: 27AAPFU0939F1ZV | FSSAI Lic. No: 11522998000123 | ISO 9001:2015, FSSC 22000 and HACCP certified. '
+            'Write to sales@abcpack.in, info@abcpack.in or rajesh.k@gmail.com. Call +91 98200 12345 / 022-2833 4455. '
+            'icon@2x.png noreply@abcpack.in Order 123456789012, since 2008-2012, PIN 400001.')
+    f = facts.extract(text, 'https://abcpack.in/contact', 'abcpack.in', '27')
+    assert [g['gstin'] for g in f['gstins']] == ['27AAPFU0939F1ZV'] and f['gstins'][0]['source'] == 'https://abcpack.in/contact'
+    assert f['fssai'][0]['number'] == '11522998000123'
+    assert [c['name'] for c in f['certifications']] == ['ISO 9001', 'FSSC 22000', 'HACCP']
+    assert [(e['email'], e['kind']) for e in f['emails']] == [('sales@abcpack.in', 'business'), ('info@abcpack.in', 'business'), ('rajesh.k@gmail.com', 'personal')]
+    assert [p['phone'] for p in f['phones']] == ['+91 98200 12345', '+91 22 28334455']
+
+
+# --- the pipeline, with a fake web search and a fake supplier website ---------------------------------------------------
+
+HOME = '''<html><head><title>ABC Packaging</title></head><body><h1>ABC Packaging LLP - paper cups and bagasse containers</h1>
+<a href="/about-us">About</a><a href="/contact">Contact</a><a href="/private/x">Staff</a><a href="https://facebook.com/abc">fb</a>
+<p>Manufacturer of food-grade paper cups for hotels and caterers since 2009.</p></body></html>'''
+CONTACT = '''<html><body><h1>Contact</h1><p>GSTIN 27AAPFU0939F1ZV. FSSAI Licence No. 11522998000123. ISO 9001 and FSSC 22000 certified.</p>
+<a href="mailto:sales@abcpack.in">Email us</a><a href="tel:+919820012345">Call</a></body></html>'''
+
+
+class Site:
+    def __init__(self): self.requested = []
+    def __call__(self, request):
+        self.requested.append(f'{request.url.host}{request.url.path}')
+        html = {'content-type': 'text/html'}
+        if request.url.path == '/robots.txt': return httpx.Response(200, text='User-agent: *\nDisallow: /private/\n')
+        if request.url.host == 'abcpack.in':
+            if request.url.path in ('/', ''): return httpx.Response(200, text=HOME, headers=html)
+            if request.url.path == '/contact': return httpx.Response(200, text=CONTACT, headers=html)
+            if request.url.path == '/about-us': return httpx.Response(200, text='<html><body>About ABC: 3 plants in Thane.</body></html>', headers=html)
+        if request.url.host == 'known.example': return httpx.Response(200, text='<html><body>GSTIN 29AAPFU0939F1ZR</body></html>', headers=html)
+        return httpx.Response(404, text='')
+
+
+def candidates(*names):
+    pool = {'abc': ai.Candidate(company_name='ABC Packaging LLP', website='https://abcpack.in/', city='Thane', supplies='paper cups', found_on='https://www.indiamart.com/abc'),
+            'dir': ai.Candidate(company_name='Directory Only Traders', website='https://www.indiamart.com/dot', city='Mumbai', supplies='cups', found_on='https://www.indiamart.com/dot'),
+            'known': ai.Candidate(company_name='Brand New Name', website='https://known.example', city='Mumbai', supplies='cups', found_on='https://x.example')}
+    return [pool[n] for n in names]
+
+
+def make_search(db, sales, **kw):
+    s = m.Search(company_id=sales['company'], created_by=sales['accounts']['owner'].id, categories=['paper cups'], area='Mumbai, Maharashtra', state_code='27', max_leads=5, **kw)
+    db.add(s); db.commit(); return s
+
+
+def test_search_verifies_each_company_on_its_own_site_and_scores_with_reasons(db, sales, monkeypatch):
+    monkeypatch.setattr(ai, 'find_candidates', lambda *a: (candidates('abc', 'dir'), ['https://www.indiamart.com/abc'], 3, (5000, 600)))
+    monkeypatch.setattr(service, 'shared_ai_ready', lambda: True)
+    monkeypatch.setattr(ai, 'profile', lambda name, cats, text: (ai.Profile(is_supplier=True, business_type='manufacturer', summary='Makes paper cups for hotels.',
+                                                                           supplies=['paper cups', 'bagasse containers'], cities_served=['Mumbai'], fit=80, fit_reason='Core match'), (900, 120)))
+    site = Site(); s = make_search(db, sales)
+    done = service.execute(db, s, transport=httpx.MockTransport(site), sleep=lambda x: None)
+    assert done.status == 'completed', done.message
+    assert done.leads_created == 2 and done.web_searches == 3 and done.ai_input_tokens == 5900
+    abc = db.scalar(select(m.Lead).where(m.Lead.domain == 'abcpack.in'))
+    assert abc.gstins[0]['valid'] and abc.gstins[0]['state_matches'] and abc.gstins[0]['source'] == 'https://abcpack.in/contact'
+    assert abc.fssai[0]['number'] == '11522998000123' and {c['name'] for c in abc.certifications} == {'ISO 9001', 'FSSC 22000'}
+    assert abc.emails == [{'email': 'sales@abcpack.in', 'kind': 'business', 'source': 'https://abcpack.in/contact'}]   # from a mailto: link
+    assert abc.phones[0]['phone'] == '+91 98200 12345' and abc.business_type == 'manufacturer' and abc.state == 'Maharashtra'
+    assert abc.score == 10 + 25 + 5 + 10 + 10 + 15 + 5 + 12 and any('GSTIN 27AAPFU0939F1ZV passes' in r for r in abc.reasons)
+    assert 'abcpack.in/private/x' not in site.requested and not any('facebook' in r for r in site.requested)
+    assert len([r for r in site.requested if r.startswith('abcpack.in') and r != 'abcpack.in/robots.txt']) <= service.PAGES_PER_SITE
+    other = db.scalar(select(m.Lead).where(m.Lead.company_name == 'Directory Only Traders'))
+    assert other.website == '' and other.score == 0 and 'No own website' in other.note   # a directory page is never treated as the company site
+
+
+def test_known_suppliers_and_earlier_leads_are_not_added_again(db, sales, monkeypatch):
+    db.add(master.Supplier(company_id=sales['company'], code='SUP-KNOWN', name='Old Name Pvt Ltd', gstin='29AAPFU0939F1ZR')); db.commit()
+    monkeypatch.setattr(ai, 'find_candidates', lambda *a: (candidates('known', 'abc'), [], 1, (100, 10)))
+    monkeypatch.setattr(service, 'shared_ai_ready', lambda: False)
+    first = service.execute(db, make_search(db, sales), transport=httpx.MockTransport(Site()), sleep=lambda x: None)
+    dup = db.scalar(select(m.Lead).where(m.Lead.domain == 'known.example'))
+    assert dup.status == 'duplicate' and 'same GSTIN' in dup.note and first.duplicates == 1 and first.leads_created == 1
+    second = service.execute(db, make_search(db, sales), transport=httpx.MockTransport(Site()), sleep=lambda x: None)
+    assert second.leads_created == 0 and db.scalar(select(m.Lead).where(m.Lead.domain == 'abcpack.in')) is not None
+    assert len(list(db.scalars(select(m.Lead).where(m.Lead.domain == 'abcpack.in')))) == 1
+
+
+def test_search_without_openai_fails_clearly(db, sales):
+    done = service.execute(db, make_search(db, sales), transport=httpx.MockTransport(Site()), sleep=lambda x: None)
+    assert done.status == 'failed' and 'OPENAI_API_KEY' in done.message
+
+
+# --- review, one invitation, opt-out ----------------------------------------------------------------------------------
+
+def test_one_invitation_per_supplier_only_to_published_address_and_opt_out_is_permanent(client, db, sales, monkeypatch):
+    from app.onboarding.models import Settings as Registration
+    from app.core.config import get_settings
+    h = sales['owner']
+    lead = m.Lead(company_id=sales['company'], company_name='ABC Packaging LLP', website='https://abcpack.in/', domain='abcpack.in',
+                  emails=[{'email': 'sales@abcpack.in', 'kind': 'business', 'source': 'https://abcpack.in/contact'}], supplies=['paper cups'])
+    db.add(lead); db.commit()
+    url = f'/api/v1/supplier-finder/leads/{lead.id}'
+    assert client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'manual'}).json()['error']['code'] == 'lead_not_approved'
+    assert client.post(f'{url}/review', headers=h, json={'status': 'approved'}).json()['status'] == 'approved'
+    assert client.post(f'{url}/invite', headers=h, json={'email': 'owner@abcpack.in', 'channel': 'manual'}).json()['error']['code'] == 'email_not_published'
+    assert client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'manual'}).json()['error']['code'] == 'registration_closed'
+    db.merge(Registration(company_id=sales['company'], slug='abc-suppliers-' + str(sales['company'])[:6], is_enabled=True, title='Suppliers')); db.commit()
+    monkeypatch.setattr(get_settings(), 'mail_enabled', False)
+    assert client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'email'}).json()['error']['code'] == 'mail_not_configured'
+    sent = []
+    monkeypatch.setattr(get_settings(), 'mail_enabled', True); monkeypatch.setattr(get_settings(), 'mail_from_email', 'buy@nexa.test')
+    monkeypatch.setattr('app.services.mail.submit', lambda msg, s: sent.append(msg))
+    invited = client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'email'})
+    assert invited.status_code == 200, invited.text
+    body = invited.json()['invitation']['body']
+    assert '/supplier-registration/abc-suppliers-' in body and '/supplier-opt-out/' in body and sent and sent[0]['List-Unsubscribe']
+    again = client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'manual'})
+    assert again.status_code == 409 and again.json()['error']['code'] == 'already_invited'
+    token = db.scalar(select(m.Lead.invite_token).where(m.Lead.id == lead.id))
+    assert client.get(f'/api/v1/public/supplier-invites/{token}').json()['opted_out'] is False
+    assert client.post(f'/api/v1/public/supplier-invites/{token}/opt-out').json() == {'opted_out': True}
+    assert {(o.email, o.domain, o.source) for o in db.scalars(select(m.OptOut).where(m.OptOut.company_id == sales['company']))} == {('sales@abcpack.in', '', 'link'), ('', 'abcpack.in', 'link')}
+    assert service.opted_out(db, sales['company'], domain='abcpack.in')
+    optout_id = db.scalar(select(m.OptOut.id).where(m.OptOut.domain == 'abcpack.in'))
+    assert client.delete(f'/api/v1/supplier-finder/optouts/{optout_id}', headers=h).json()['error']['code'] == 'optout_by_supplier'
+    assert client.get('/api/v1/public/supplier-invites/not-a-real-token-at-all-xyz').status_code == 404

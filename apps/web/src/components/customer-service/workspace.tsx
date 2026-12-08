@@ -79,10 +79,10 @@ export function ServiceWorkspace({portal=false,embedded=false}:{portal?:boolean;
   <ChartCard title="Open cases by priority" table={{headings:['Priority','Open cases'],rows:Object.entries(dashboard.by_priority).map(([k,v])=>[human(k),v])}}>
    <BarList items={Object.entries(dashboard.by_priority).map(([k,v])=>({label:human(k),value:v}))} empty="No open cases."/>
   </ChartCard>
-  <ChartCard title="Returned goods by disposition" subtitle={`Received base quantity ${dashboard.return_received_quantity} · operational counts across UOMs, not a stock valuation`} table={{headings:['Disposition','Base quantity'],rows:Object.entries(dashboard.dispositions).map(([k,v])=>[human(k),v])}}>
+  <ChartCard half title="Returned goods by disposition" subtitle={`Received base quantity ${dashboard.return_received_quantity} · operational counts across UOMs, not a stock valuation`} table={{headings:['Disposition','Base quantity'],rows:Object.entries(dashboard.dispositions).map(([k,v])=>[human(k),v])}}>
    <BarList items={Object.entries(dashboard.dispositions).map(([k,v])=>({label:human(k),value:Number(v)||0}))} empty="No returns processed yet."/>
   </ChartCard>
-  <ChartCard title="Email notifications" subtitle="Submitted means accepted by the mail provider" table={{headings:['Mail status','Count'],rows:Object.entries(dashboard.notification_status).map(([k,v])=>[human(k),v])}}>
+  <ChartCard half title="Email notifications" subtitle="Submitted means accepted by the mail provider" table={{headings:['Mail status','Count'],rows:Object.entries(dashboard.notification_status).map(([k,v])=>[human(k),v])}}>
    <BarList items={Object.entries(dashboard.notification_status).map(([k,v])=>({label:human(k),value:Number(v)||0}))} empty="No notifications yet."/>
   </ChartCard>
  </div>

@@ -1,0 +1,50 @@
+.sfl{align-self:start;position:sticky;top:62px;min-width:0;max-height:calc(100vh - 74px);overflow:auto;scrollbar-width:thin}
+.sfl-panel{display:grid;padding:4px 16px 12px;border:1px solid var(--border);border-radius:var(--r-lg,12px);background:var(--surface)}
+.sfl-mobile-toggle{display:none}
+.sfl-head{display:flex;align-items:center;justify-content:space-between;padding:12px 0 8px}
+.sfl-head h3{margin:0;font-size:var(--fs-md,1rem)}
+.sfl-head button{padding:0;border:0;background:transparent;color:var(--brand-700);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.sfl-chips{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;padding:0}
+.sfl-chips button{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 6px 0 10px;border:1px solid var(--brand-200,var(--border));border-radius:999px;background:var(--brand-50);color:var(--brand-800);font:inherit;font-size:var(--fs-xs);font-weight:600;cursor:pointer}
+.sfl-chips svg{width:13px;height:13px}
+.sfl-group{border-top:1px solid var(--border)}
+.sfl-group h4{margin:0}
+.sfl-group h4 button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 0;border:0;background:transparent;font:inherit;font-weight:700;font-size:var(--fs-md,0.95rem);color:var(--text);cursor:pointer;text-align:left}
+.sfl-group h4 button>span{display:inline-flex;align-items:center;gap:6px}
+.sfl-group h4 b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--brand-700);color:#fff;font-size:10px}
+.sfl-group h4 svg{width:18px;height:18px;color:var(--gray-600,#475467);transition:transform .15s}
+.sfl-group.is-open h4 svg{transform:rotate(180deg)}
+.sfl-body{display:grid;gap:2px;padding:0 0 12px}
+.sfl-check{display:flex;align-items:center;gap:10px;width:100%;min-height:32px;padding:4px 2px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:var(--fs-sm);color:var(--gray-700,#344054);text-align:left;cursor:pointer}
+.sfl-check:hover{background:var(--surface-subtle)}
+.sfl-box{display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;border:1.5px solid var(--gray-400,#98a2b3);border-radius:4px;background:var(--surface)}
+.sfl-box svg{width:13px;height:13px;color:#fff}
+.sfl-check[aria-checked=true] .sfl-box{border-color:var(--brand-700);background:var(--brand-700)}
+.sfl-check.is-radio .sfl-box{border-radius:50%}
+.sfl-check.is-radio[aria-checked=true] .sfl-box{background:var(--surface)}
+.sfl-check.is-radio .sfl-box i{width:8px;height:8px;border-radius:50%;background:var(--brand-700)}
+.sfl-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.sfl-check[aria-checked=true] .sfl-label{color:var(--text);font-weight:600}
+.sfl-check small{color:var(--text-muted);font-size:var(--fs-xs);font-variant-numeric:tabular-nums}
+.sfl-tree,.sfl-tree ul{list-style:none;margin:0;padding:0}
+.sfl-tree ul{padding-left:26px}
+.sfl-tree-row{display:flex;align-items:center;gap:2px}
+.sfl-expand{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--gray-600,#475467);cursor:pointer}
+.sfl-expand:hover{background:var(--surface-subtle)}
+.sfl-expand svg{width:15px;height:15px}
+.sfl-expand-spacer{flex:0 0 24px}
+.sfl-pictures,.sfl-more{display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-top:6px;padding:0;border:0;background:transparent;color:var(--brand-700);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
+.sfl-pictures svg{width:15px;height:15px}
+.sfl-search{width:100%;height:32px;margin-bottom:4px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r-md);font:inherit;font-size:var(--fs-sm)}
+.sfl-stars{display:inline-flex;align-items:center;gap:1px}
+.sfl-stars svg{width:15px;height:15px;color:var(--gray-300,#d0d5dd);fill:var(--gray-200,#e4e7ec)}
+.sfl-stars svg.is-on{color:#f5a524;fill:#f5a524}
+.sfl-stars span{margin-left:6px}
+@media (max-width:1024px){
+  .sfl{position:static}
+  .sfl-mobile-toggle{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--surface);font:inherit;font-weight:650;cursor:pointer}
+  .sfl-mobile-toggle svg{width:17px;height:17px}
+  .sfl-mobile-toggle b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--brand-700);color:#fff;font-size:11px}
+  .sfl-panel{display:none;margin-top:8px}
+  .sfl.is-mobile-open .sfl-panel{display:grid}
+}

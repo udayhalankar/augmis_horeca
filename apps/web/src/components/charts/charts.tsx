@@ -31,9 +31,9 @@ function niceTicks(max: number) {
 
 export const compact = (n: number) => new Intl.NumberFormat("en-IN", {notation: "compact", maximumFractionDigits: 1}).format(n);
 
-export function ChartCard({title, subtitle, children, table, action, wide}: {title: string; subtitle?: string; children: ReactNode; table?: {headings: string[]; rows: (string | number)[][]}; action?: ReactNode; wide?: boolean}) {
+export function ChartCard({title, subtitle, children, table, action, wide, half}: {title: string; subtitle?: string; children: ReactNode; table?: {headings: string[]; rows: (string | number)[][]}; action?: ReactNode; wide?: boolean; half?: boolean}) {
   const [showTable, setShowTable] = useState(false);
-  return <section className={`viz-card${wide ? " is-wide" : ""}`} aria-label={title}>
+  return <section className={`viz-card${wide ? " is-wide" : half ? " is-half" : ""}`} aria-label={title}>
     <header><div><h3>{title}</h3>{subtitle && <p>{subtitle}</p>}</div>
       <div className="viz-head-actions">{action}{table && <button type="button" className="viz-table-toggle" aria-pressed={showTable} onClick={() => setShowTable(!showTable)}><Table2 aria-hidden="true"/>{showTable ? "Chart" : "Table"}</button>}</div></header>
     {showTable && table ? <div className="viz-table-wrap"><table className="viz-table"><thead><tr>{table.headings.map((h, i) => <th key={h} className={i ? "is-num" : ""}>{h}</th>)}</tr></thead>

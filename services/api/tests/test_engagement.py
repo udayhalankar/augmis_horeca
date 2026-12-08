@@ -40,3 +40,22 @@ def test_wishlist_is_per_user_and_only_for_storefront_items(client, shop, db):
     shop['product'].publish_to_ecommerce = True; db.commit()
     assert client.delete(url, headers=shop['buyer']).json() == {'saved': False}
     assert client.get('/api/v1/portal/wishlist', headers=shop['buyer']).json()['ids'] == []
+
+
+def test_catalogue_facets_filter_by_attributes_availability_and_flags(client, shop, db):
+    product = shop['product']
+    product.web = {**(product.web or {}), 'specs': [{'label': 'Brand', 'value': 'Acme'}, {'label': 'Material', 'value': 'Kraft paper'}], 'is_new': True}
+    db.commit()
+    base = f"/api/v1/public/stores/{shop['slug']}/products"
+    body = client.get(base).json()
+    facets = body['facets']
+    labels = {a['label']: a['values'] for a in facets['attributes']}
+    assert labels['Brand'] == [{'value': 'Acme', 'count': 1}] and 'Material' in labels
+    assert facets['flags'] == [{'value': 'is_new', 'label': 'New arrivals', 'count': 1}]
+    assert client.get(base, params={'attr': 'Brand:Acme'}).json()['total'] == 1
+    assert client.get(base, params={'attr': 'Brand:Other'}).json()['total'] == 0
+    assert client.get(base, params={'flag': 'featured'}).json()['total'] == 0
+    assert client.get(base, params={'rating': 4}).json()['total'] == 0
+    other = client.get(base, params={'attr': 'Brand:Other'}).json()['facets']
+    assert {a['label']: a['values'] for a in other['attributes']}['Brand'] == [{'value': 'Acme', 'count': 1}]  # own group ignores itself
+    assert client.get(base, params={'availability': 'nope'}).status_code == 422

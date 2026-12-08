@@ -48,9 +48,9 @@ def published(db, company, ident):
     if not row.is_active or not row.publish_to_ecommerce or not row.in_catalogue or row.catalogue_status!='approved' or not row.sales_eligible or row.item_type!='stock_goods' or not db.get(master.Uom,row.sales_uom_id).is_active: fail(404,'product_unavailable','This product is not available in the catalogue.')
     return row
 
-def catalogue(db, store, q='', category=None, page=1):
+def catalogue(db, store, q='', category=None, page=1, filters=None):
     from .catalog import catalogue as merchandised
-    return merchandised(db, store, q, category, page)
+    return merchandised(db, store, q, category, page, filters)
 
 def stock_availability(db,product,supply=None):
     from .fulfilment import availability

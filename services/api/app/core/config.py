@@ -51,6 +51,18 @@ class Settings(BaseSettings):
     maps_geocoder_url: str = 'https://nominatim.openstreetmap.org/search'
     maps_user_agent: str = 'NexaHORECA/1.0 (interactive business address selection)'
     maps_search_enabled: bool = True
+    anthropic_api_key: str = ''
+    competitor_watch_model: str = 'claude-haiku-5-5'
+    competitor_watch_scheduler_enabled: bool = True
+    ai_provider: str = 'auto'  # auto | openai | anthropic
+    openai_api_key: str = ''
+    openai_model: str = 'gpt-5.4-mini'
+    openai_embedding_model: str = 'text-embedding-3-small'
+    openai_image_model: str = 'gpt-image-2.5-flare'
+    supplier_finder_model: str = ''   # blank = OPENAI_MODEL; must support OpenAI web search
+    supplier_finder_max_searches: int = Field(default=8, ge=1, le=30)   # web searches per supplier search (cost cap)
+    supplier_finder_scheduler_enabled: bool = True
+    competitor_browser_channel: str = 'msedge'   # installed browser for the browser-based reader; blank = Playwright's own Chromium
     maps_discovery_url: str = 'https://overpass-api.de/api/interpreter'
     maps_discovery_enabled: bool = True
 

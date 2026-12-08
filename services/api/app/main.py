@@ -106,8 +106,26 @@ async def auto_sourcing_loop():
         except Exception:logger.warning('Auto-sourcing worker will retry on the next interval.')
 
 
+async def supplier_finder_loop():
+    from app.supplier_finder.service import run_due
+    while True:
+        await asyncio.sleep(30)
+        try: await asyncio.to_thread(run_due)
+        except Exception: logger.warning('Supplier finder will retry on the next interval.')
+
+
+async def competitor_watch_loop():
+    from app.competitor_watch.service import run_due
+    while True:
+        await asyncio.sleep(60)
+        try: await asyncio.to_thread(run_due)
+        except Exception: logger.warning('Competitor watch will retry on the next interval.')
+
+
 @asynccontextmanager
 async def lifespan(application):
+    competitor_task=asyncio.create_task(competitor_watch_loop()) if settings.competitor_watch_scheduler_enabled else None
+    supplier_task=asyncio.create_task(supplier_finder_loop()) if settings.supplier_finder_scheduler_enabled else None
     auction_task=asyncio.create_task(auction_loop()) if settings.auction_scheduler_enabled else None
     auto_sourcing_task=asyncio.create_task(auto_sourcing_loop()) if settings.auto_sourcing_scheduler_enabled else None
     events_task=asyncio.create_task(business_events_loop()) if settings.business_events_scheduler_enabled else None
@@ -120,6 +138,12 @@ async def lifespan(application):
     try:
         yield
     finally:
+        if supplier_task:
+            supplier_task.cancel()
+            with suppress(asyncio.CancelledError):await supplier_task
+        if competitor_task:
+            competitor_task.cancel()
+            with suppress(asyncio.CancelledError):await competitor_task
         if auto_sourcing_task:
             auto_sourcing_task.cancel()
             with suppress(asyncio.CancelledError):await auto_sourcing_task
@@ -243,6 +267,11 @@ app.include_router(catalog_router)
 app.include_router(engagement_router)
 from app.insights import router as insights_router  # noqa: E402
 app.include_router(insights_router)
+from app.competitor_watch.routes import router as competitor_router  # noqa: E402
+app.include_router(competitor_router)
+from app.supplier_finder.routes import router as supplier_finder_router, public as supplier_invite_public  # noqa: E402
+app.include_router(supplier_finder_router)
+app.include_router(supplier_invite_public)
 app.include_router(wms_router)
 from app.procurement.agreements import router as agreements_router
 app.include_router(agreements_router)

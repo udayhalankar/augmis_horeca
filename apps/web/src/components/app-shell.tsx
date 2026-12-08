@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import {
   Activity, BadgeCheck, Building2, ChartColumn, ChevronDown, ChevronRight, CircleCheckBig, ClipboardList, Contact, Database, FileSearch,
   FileText, Gauge, Gavel, Headset, History, IndianRupee, Landmark, LayoutDashboard, ListTodo, LogOut, Menu, Palette, PanelLeftClose,
-  PanelLeftOpen, Radio, ReceiptText, Search, Settings, Shield, ShieldCheck, Store, Truck, Upload, Users, Warehouse, Zap, type LucideIcon,
+  PanelLeftOpen, Radar, Radio, ReceiptText, Search, Settings, Shield, ShieldCheck, Store, Truck, Upload, Users, Warehouse, Zap, type LucideIcon,
 } from "lucide-react";
 import { NotificationLink } from "./work/notification-link";
 import { BUSINESS_NAVIGATION, hasPermission, visibleModules } from "@nexahoreca/shared";
@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
   sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, "auction-board": Radio, srm: ClipboardList,
   wms: Warehouse, logistics: Truck, finance: Landmark, masters: Database, service: Headset, approvals: CircleCheckBig,
   work: ListTodo, documents: FileText, users: Users, organisation: Building2, roles: ShieldCheck, admin: Settings,
-  migration: Upload, events: Zap, audit: History, "design-system": Palette,
+  migration: Upload, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar,
 };
 const HUES: Record<string, [string, string]> = {
   "Enterprise / Control Tower": ["var(--sky-500)", "var(--sky-50)"],
@@ -101,6 +101,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "platform.roles.view") ? [{ id: "roles", name: "Roles & permissions", icon: "◇", href: "/admin/roles" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "platform.sequences.view") ? [{ id: "admin", name: "Administration", icon: "⚙", href: "/admin" }] : []),
     ...(hasPermission(user.permissions, "events.view") ? [{ id: "events", name: "Business events", icon: "⇄", href: "/events" }] : []),
+    ...((hasPermission(user.permissions, "masters.products.view") && (hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "masters.products.manage"))) || hasPermission(user.permissions, "onboarding.manage") ? [{ id: "ai-agents", name: "AI agents", icon: "◎", href: "/admin/agents" }] : []),
     ...(hasPermission(user.permissions, "platform.audit.view") ? [{ id: "audit", name: "Audit history", icon: "↺", href: "/admin/audit" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") ? [{ id: "design-system", name: "Component guide", icon: "▤", href: "/design-system" }] : []),
   ];

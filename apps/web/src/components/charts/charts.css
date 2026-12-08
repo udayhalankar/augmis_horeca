@@ -68,3 +68,10 @@
 .viz-link{font-size:var(--fs-xs);font-weight:600;color:var(--brand-700);white-space:nowrap}
 .dash-insights{display:grid;gap:16px;margin:4px 0 24px}
 .viz-more{margin:2px 0 0;font-size:var(--fs-xs);color:var(--viz-ink-3)}
+/* Dashboards: three charts per row; "half" cards pair two per row; "wide" spans the row. */
+.dash-insights .viz-grid-layout{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dash-insights .viz-card{grid-column:span 2}
+.dash-insights .viz-card.is-half{grid-column:span 3}
+.dash-insights .viz-card.is-wide{grid-column:1/-1}
+@media (max-width:1280px){.dash-insights .viz-card,.dash-insights .viz-card.is-half{grid-column:span 3}}
+@media (max-width:820px){.dash-insights .viz-card,.dash-insights .viz-card.is-half{grid-column:1/-1}}

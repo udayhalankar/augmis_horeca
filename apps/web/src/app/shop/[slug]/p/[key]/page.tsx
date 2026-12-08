@@ -34,6 +34,10 @@ export default async function ProductRoute({ params }: Props) {
       image: item.images.map(im => absolute(im.url)), brand: { "@type": "Brand", name: store.title },
       ...(item.breadcrumb.length ? { category: item.breadcrumb.map(c => c.name).join(" > ") } : {}),
       ...(item.specs.length ? { additionalProperty: item.specs.map(s => ({ "@type": "PropertyValue", name: s.label, value: s.value })) } : {}),
+      // Availability is public; prices are agreed per business customer, so the offer deliberately carries no price.
+      offers: { "@type": "Offer", url: `${base}/p/${encodeURIComponent(item.url_key || key)}`, priceCurrency: "INR",
+        availability: `https://schema.org/${item.availability.status === "in_stock" ? "InStock" : item.availability.status === "out_of_stock" && item.availability.can_order !== false ? "BackOrder" : item.availability.can_order === false ? "OutOfStock" : "LimitedAvailability"}`,
+        eligibleCustomerType: "http://purl.org/goodrelations/v1#Business", seller: { "@type": "Organization", name: store.title } },
       ...(item.kind === "configurable" && item.variants ? { productGroupID: item.code, variesBy: item.attributes?.map(a => a.name), hasVariant: item.variants.map(v => ({ "@type": "Product", name: v.name, sku: v.code, ...(v.images[0] ? { image: absolute(v.images[0].url) } : {}) })) } : {}) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: store.title, item: base },
       ...item.breadcrumb.map((c, i) => ({ "@type": "ListItem", position: i + 2, name: c.name, item: `${base}?category=${c.id}` })),

@@ -163,3 +163,11 @@
 .pe-upload svg{width:16px;height:16px}
 .pe-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
 @media(max-width:700px){.pe-item{grid-template-columns:minmax(0,1fr) 90px}.pe-bundle-head{grid-template-columns:minmax(0,1fr)}}
+.pe-suggestion{display:grid;gap:6px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--violet-200,#d9d1fb);border-left:4px solid var(--violet-600,#6141c4);border-radius:var(--r-md);background:var(--violet-50,#f5f3ff);font-size:var(--fs-sm)}
+.pe-suggestion p{margin:0;color:var(--gray-700)}
+.pe-suggestion small{display:block;color:var(--text-muted)}
+.pe-suggestion a{justify-self:start;color:var(--brand-700);font-weight:600}
+.pe-suggestion-pic{display:flex;gap:12px;align-items:flex-start}
+.pe-suggestion-pic img{flex:0 0 120px;width:120px;height:120px;object-fit:contain;border:1px solid var(--border);border-radius:var(--r-md);background:#fff}
+.pe-suggestion-pic label{display:flex;gap:8px;align-items:flex-start;font-weight:600}
+.pe-suggestion-pic small{display:block;font-weight:400;color:var(--text-muted)}

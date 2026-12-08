@@ -67,11 +67,11 @@ export function DashboardInsights() {
       {p && <ChartCard title="Top suppliers by PO value" subtitle="Last 6 months" table={{headings: ["Supplier", "PO value"], rows: p.top_suppliers.map(r => [r.name, formatMoney(r.value, p.currency)])}}>
         <BarList items={p.top_suppliers.map(r => ({label: r.name, value: n(r.value)}))} format={money(p.currency)} empty="No purchase orders yet."/>
       </ChartCard>}
-      {w && <ChartCard title="Stock health" subtitle="Products with stock records, by what can be sold now" action={<Link className="viz-link" href="/wms">Open warehouse</Link>}
+      {w && <ChartCard half title="Stock health" subtitle="Products with stock records, by what can be sold now" action={<Link className="viz-link" href="/wms">Open warehouse</Link>}
         table={{headings: ["State", "Products"], rows: [["Available to sell", w.products_available], ["Fully reserved or on hold", w.products_committed], ["Out of stock", w.products_empty]]}}>
         <SegmentBar parts={[{label: "Available to sell", value: w.products_available, color: "var(--viz-good)"}, {label: "Fully reserved or on hold", value: w.products_committed, color: "var(--viz-warning)"}, {label: "Out of stock", value: w.products_empty, color: "var(--viz-critical)"}]} empty="No stock recorded yet."/>
       </ChartCard>}
-      {w && <ChartCard title="Products stocked per warehouse" subtitle="Distinct products with stock on hand" table={{headings: ["Warehouse", "Products"], rows: w.skus_by_warehouse.map(r => [r.name, r.skus])}}>
+      {w && <ChartCard half title="Products stocked per warehouse" subtitle="Distinct products with stock on hand" table={{headings: ["Warehouse", "Products"], rows: w.skus_by_warehouse.map(r => [r.name, r.skus])}}>
         <BarList items={w.skus_by_warehouse.map(r => ({label: r.name, value: r.skus}))} empty="No stock recorded yet."/>
       </ChartCard>}
       {sup && <ChartCard title="Your purchase orders by status" table={{headings: ["Status", "POs"], rows: Object.entries(sup.po_by_status).map(([k, v]) => [human(k), v])}} action={<Link className="viz-link" href="/supplier">Open portal</Link>}>

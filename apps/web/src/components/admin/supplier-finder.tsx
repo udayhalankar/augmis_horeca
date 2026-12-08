@@ -1,0 +1,191 @@
+"use client";
+/* Administration › AI agents › Supplier finder: searches, leads with sourced evidence, one invitation per supplier, opt-outs. */
+import {useCallback, useEffect, useState} from "react";
+import Link from "next/link";
+import {AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, Copy, ExternalLink, FileSearch, Globe, Mail, MapPin, Phone, Plus, Search, Send, ShieldCheck, Square, Trash2, X} from "lucide-react";
+import {api} from "@/lib/api";
+import {formatDateTime} from "@/lib/format";
+import {ErrorMessage} from "@/components/masters/master-workspace";
+import "../commerce/store-products.css";
+import "./supplier-finder.css";
+
+type Src = {source: string};
+type Gst = Src & {gstin: string; valid: boolean; state: string; state_matches: boolean | null; problem: string};
+type Lead = {id: string; company_name: string; website: string; domain: string; city: string; state: string; summary: string; supplies: string[]; business_type: string;
+  fit: number; score: number; reasons: string[]; gstins: Gst[]; fssai: (Src & {number: string})[]; certifications: (Src & {name: string})[];
+  emails: (Src & {email: string; kind: string})[]; phones: (Src & {phone: string})[]; sources: {url: string; note: string}[]; pages_checked: string[];
+  status: string; duplicate_supplier_id: string | null; invite_email: string; invite_channel: string; invited_at: string | null; note: string; created_at: string};
+type SearchRow = {id: string; categories: string[]; area: string; keywords: string; max_leads: number; status: string; stop_requested: boolean; created_at: string; started_at: string | null; finished_at: string | null;
+  candidates: number; leads_created: number; duplicates: number; sites_checked: number; web_searches: number; ai_input_tokens: number; ai_output_tokens: number; message: string; log?: {step: string; detail: string; url?: string; sources?: string[]; requests?: {url: string; outcome: string}[]}[]};
+type Status = {search_ready: boolean; model: string; max_searches: number; mail_enabled: boolean; registration_ready: boolean; registration_link: string};
+type Page<T> = {items: T[]; total: number; page: number; page_size: number; counts?: Record<string, number>};
+
+const STATUS: [string, string][] = [["new", "To review"], ["approved", "Approved"], ["invited", "Invited"], ["duplicate", "Already suppliers"], ["rejected", "Rejected"], ["opted_out", "Opted out"], ["all", "All"]];
+const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+export function SupplierFinder() {
+  const [tab, setTab] = useState<"leads" | "searches" | "optouts">("leads");
+  const [status, setStatus] = useState<Status | null>(null); const [error, setError] = useState<unknown>(null); const [notice, setNotice] = useState("");
+  useEffect(() => { void api.request<Status>("/supplier-finder/status").then(setStatus).catch(setError); }, []);
+  const go = (t: typeof tab) => { setTab(t); setError(null); setNotice(""); };
+  return <div className="spx-page sf">
+    <Link className="spx-back" href="/admin/agents">← AI agents</Link>
+    <div className="page-heading"><div><p className="eyebrow">ADMINISTRATION · AI AGENTS</p><h1>Supplier finder</h1>
+      <p className="muted">Searches the web for suppliers by category and area, then reads each company&apos;s own website to check its GSTIN, FSSAI licence, certifications and published business contacts. Every fact links to the page it came from. Nothing is sent until you approve a lead, and each supplier is invited only once.</p></div></div>
+    {status && <div className="sf-readiness">
+      <span className={status.search_ready ? "is-ok" : "is-bad"}>{status.search_ready ? <Check aria-hidden="true"/> : <AlertTriangle aria-hidden="true"/>}{status.search_ready ? `Web search: OpenAI ${status.model} (max ${status.max_searches} searches per run)` : "Web search needs OPENAI_API_KEY in the server .env"}</span>
+      <span className={status.registration_ready ? "is-ok" : "is-bad"}>{status.registration_ready ? <Check aria-hidden="true"/> : <AlertTriangle aria-hidden="true"/>}{status.registration_ready ? "Supplier self-registration is open" : <>Supplier self-registration is off. <Link href="/onboarding">Turn it on</Link> before inviting.</>}</span>
+      <span className={status.mail_enabled ? "is-ok" : "is-warn"}>{status.mail_enabled ? <Check aria-hidden="true"/> : <Mail aria-hidden="true"/>}{status.mail_enabled ? "Invitations are e-mailed by the system" : "E-mail is not set up: you copy each invitation and send it yourself"}</span>
+    </div>}
+    <ErrorMessage error={error}/>{notice && <p role="status" className="success-notice">{notice}</p>}
+    <div className="spx-chips sf-tabs" role="tablist" aria-label="Supplier finder">{([["leads", "Supplier leads"], ["searches", "Searches"], ["optouts", "Opt-outs"]] as const).map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}</div>
+    {tab === "leads" && status && <Leads status={status} onError={setError} onNotice={setNotice}/>}
+    {tab === "searches" && <Searches ready={!!status?.search_ready} onError={setError} onNotice={setNotice} onLeads={() => go("leads")}/>}
+    {tab === "optouts" && <OptOuts onError={setError} onNotice={setNotice}/>}
+  </div>;
+}
+
+function Leads({status, onError, onNotice}: {status: Status; onError: (e: unknown) => void; onNotice: (m: string) => void}) {
+  const [filter, setFilter] = useState("new"); const [q, setQ] = useState(""); const [query, setQuery] = useState(""); const [page, setPage] = useState(1);
+  const [data, setData] = useState<Page<Lead> | null>(null); const [refresh, setRefresh] = useState(0);
+  useEffect(() => { let live = true; void api.request<Page<Lead>>(`/supplier-finder/leads?${new URLSearchParams({status: filter, q: query, page: String(page)})}`).then(r => { if (live) setData(r); }).catch(onError); return () => { live = false; }; }, [filter, query, page, refresh, onError]);
+  const reload = () => setRefresh(n => n + 1);
+  return <section className="spx">
+    <div className="spx-bar">
+      <form className="spx-search" role="search" onSubmit={e => { e.preventDefault(); setQuery(q); setPage(1); }}><Search aria-hidden="true"/><input aria-label="Search leads" placeholder="Company, website, city…" value={q} onChange={e => setQ(e.target.value)}/></form>
+      <div className="spx-chips" role="group" aria-label="Lead status">{STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => { setFilter(k); setPage(1); }}>{l}{k !== "all" && data?.counts?.[k] ? <b className="sf-count">{data.counts[k]}</b> : null}</button>)}</div>
+    </div>
+    <div className="sf-leads">{data?.items.map(l => <LeadCard key={l.id} lead={l} status={status} onError={onError} onNotice={onNotice} onChanged={reload}/>)}</div>
+    {data?.items.length === 0 && <p className="spx-empty"><FileSearch aria-hidden="true"/>{filter === "new" ? "No leads to review. Start a search on the Searches tab." : "Nothing here."}</p>}
+    {data && data.total > data.page_size && <div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {Math.ceil(data.total / data.page_size)}</span><button disabled={page * data.page_size >= data.total} onClick={() => setPage(page + 1)}>Next</button></div>}
+  </section>;
+}
+
+function Evidence({title, children, empty}: {title: string; children: React.ReactNode; empty?: string}) {
+  const has = Array.isArray(children) ? children.some(Boolean) : !!children;
+  return <div className="sf-ev"><h4>{title}</h4>{has ? children : <p className="sf-none">{empty || "Not published on the pages read"}</p>}</div>;
+}
+
+function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; status: Status; onError: (e: unknown) => void; onNotice: (m: string) => void; onChanged: () => void}) {
+  const [open, setOpen] = useState(false); const [inviting, setInviting] = useState(false); const [busy, setBusy] = useState(false);
+  const businessEmails = l.emails.filter(e => e.kind === "business");
+  const [email, setEmail] = useState((businessEmails[0] || l.emails.find(e => e.kind !== "other"))?.email || "");
+  const [preview, setPreview] = useState<{subject: string; body: string} | null>(null);
+  async function review(next: "approved" | "rejected" | "new") { setBusy(true); try { await api.request(`/supplier-finder/leads/${l.id}/review`, "POST", {status: next}); onNotice(next === "approved" ? `${l.company_name} approved. Invite it when ready.` : next === "rejected" ? `${l.company_name} rejected.` : `${l.company_name} moved back to review.`); onChanged(); } catch (e) { onError(e); } finally { setBusy(false); } }
+  async function openInvite() { setInviting(true); try { setPreview(await api.request(`/supplier-finder/leads/${l.id}/invitation-preview`, "POST", {})); } catch (e) { onError(e); } }
+  async function send(channel: "email" | "manual") {
+    setBusy(true);
+    try {
+      const r = await api.request<{invitation: {subject: string; body: string; to: string}}>(`/supplier-finder/leads/${l.id}/invite`, "POST", {email, channel});
+      if (channel === "manual") { try { await navigator.clipboard.writeText(`To: ${r.invitation.to}\nSubject: ${r.invitation.subject}\n\n${r.invitation.body}`); } catch { /* clipboard blocked */ } onNotice(`Invitation for ${l.company_name} recorded and copied (with its personal opt-out link). Paste it into an e-mail to ${r.invitation.to}.`); }
+      else onNotice(`Invitation e-mailed to ${r.invitation.to}.`);
+      setInviting(false); onChanged();
+    } catch (e) { onError(e); } finally { setBusy(false); }
+  }
+  const valid = l.gstins.filter(g => g.valid);
+  return <article className={`sf-lead is-${l.status}`}>
+    <header>
+      <div className="sf-score" title="Evidence score out of 100"><strong>{l.score}</strong><small>score</small></div>
+      <div className="sf-title"><h3>{l.company_name}</h3>
+        <div className="sf-meta">{l.website ? <a href={l.website} target="_blank" rel="noopener noreferrer nofollow"><Globe aria-hidden="true"/>{short(l.website)}</a> : <span className="sf-warn"><AlertTriangle aria-hidden="true"/>No own website</span>}
+          {(l.city || l.state) && <span><MapPin aria-hidden="true"/>{[l.city, l.state].filter(Boolean).join(", ")}</span>}
+          {l.business_type && l.business_type !== "unknown" && <span className="sf-pill">{l.business_type}</span>}
+          {valid.length > 0 && <span className="sf-pill is-ok"><BadgeCheck aria-hidden="true"/>GSTIN valid</span>}
+          {l.fssai.length > 0 && <span className="sf-pill is-ok">FSSAI</span>}
+          {l.certifications.slice(0, 3).map(c => <span key={c.name} className="sf-pill">{c.name}</span>)}</div></div>
+      <span className={`sf-status is-${l.status}`}>{STATUS.find(s => s[0] === l.status)?.[1] || l.status}</span>
+    </header>
+    {l.summary && <p className="sf-summary">{l.summary}</p>}
+    {l.supplies.length > 0 && <p className="sf-supplies">{l.supplies.join(" · ")}</p>}
+    {l.note && <p className="sf-note">{l.note}{l.duplicate_supplier_id && <> <Link href="/masters/suppliers">Open suppliers</Link></>}</p>}
+
+    <button type="button" className="sf-toggle" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronDown aria-hidden="true"/>{open ? "Hide evidence" : "Evidence and score"}</button>
+    {open && <div className="sf-evidence">
+      <Evidence title="GST registration">{l.gstins.map(g => <div key={g.gstin} className={`sf-fact ${g.valid ? "is-ok" : "is-bad"}`}><code>{g.gstin}</code>
+        <span>{g.valid ? `Valid format and check digit · ${g.state}${g.state_matches === false ? " (different state from the search)" : ""}` : g.problem}</span>
+        <a href={g.source} target="_blank" rel="noopener noreferrer nofollow">source</a>{g.valid && <a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener noreferrer">check status on the GST portal</a>}</div>)}</Evidence>
+      <Evidence title="FSSAI licence">{l.fssai.map(f => <div key={f.number} className="sf-fact"><code>{f.number}</code><a href={f.source} target="_blank" rel="noopener noreferrer nofollow">source</a><a href="https://foscos.fssai.gov.in/" target="_blank" rel="noopener noreferrer">check on FoSCoS</a></div>)}</Evidence>
+      <Evidence title="Certifications mentioned">{l.certifications.length > 0 && <div className="sf-chips">{l.certifications.map(c => <a key={c.name} href={c.source} target="_blank" rel="noopener noreferrer nofollow">{c.name}</a>)}</div>}</Evidence>
+      <Evidence title="Published contacts">{[...l.emails.map(e => <div key={e.email} className="sf-fact"><Mail aria-hidden="true"/><span>{e.email}</span><span className={`sf-kind is-${e.kind}`}>{e.kind === "business" ? "business" : e.kind === "personal" ? "personal address" : "not for supplier enquiries"}</span><a href={e.source} target="_blank" rel="noopener noreferrer nofollow">source</a></div>),
+        ...l.phones.map(p => <div key={p.phone} className="sf-fact"><Phone aria-hidden="true"/><span>{p.phone}</span><a href={p.source} target="_blank" rel="noopener noreferrer nofollow">source</a></div>)]}</Evidence>
+      <Evidence title="Why this score">{l.reasons.length > 0 && <ul className="sf-reasons">{l.reasons.map(r => <li key={r}>{r}</li>)}</ul>}</Evidence>
+      <Evidence title="Where it was found and what was read" empty="—">{[...l.sources.map(s => <div key={s.url} className="sf-fact"><Search aria-hidden="true"/><a href={s.url} target="_blank" rel="noopener noreferrer nofollow">{short(s.url)}</a><span>{s.note}</span></div>),
+        ...l.pages_checked.map(p => <div key={p} className="sf-fact"><Building2 aria-hidden="true"/><a href={p} target="_blank" rel="noopener noreferrer nofollow">{short(p)}</a><span>page read</span></div>)]}</Evidence>
+    </div>}
+
+    {inviting && preview && <div className="sf-invite">
+      <label>Send to<select value={email} onChange={e => setEmail(e.target.value)}>{l.emails.filter(e => e.kind !== "other").map(e => <option key={e.email} value={e.email}>{e.email}{e.kind === "personal" ? " (personal address)" : ""}</option>)}</select></label>
+      <div className="sf-preview"><strong>{preview.subject}</strong><pre>{preview.body}</pre></div>
+      <p className="sf-none">Each supplier is invited once. The e-mail carries a personal opt-out link; anyone who opts out is never contacted again.</p>
+      <div className="form-actions">{status.mail_enabled && <button type="button" className="button-primary" disabled={busy || !email} onClick={() => void send("email")}><Send aria-hidden="true"/>Send invitation</button>}
+        <button type="button" className={status.mail_enabled ? "button-secondary" : "button-primary"} disabled={busy || !email} onClick={() => void send("manual")}><Copy aria-hidden="true"/>Copy and mark as sent</button>
+        <button type="button" className="button-text" onClick={() => setInviting(false)}>Cancel</button></div>
+    </div>}
+
+    <footer>
+      {l.status === "new" && <><button type="button" className="button-primary" disabled={busy} onClick={() => void review("approved")}><Check aria-hidden="true"/>Approve</button><button type="button" className="button-secondary" disabled={busy} onClick={() => void review("rejected")}><X aria-hidden="true"/>Reject</button></>}
+      {l.status === "approved" && !inviting && <>{l.emails.some(e => e.kind !== "other") ? <button type="button" className="button-primary" disabled={busy || !status.registration_ready} onClick={() => void openInvite()}><Send aria-hidden="true"/>Invite to register</button>
+        : <span className="sf-none">No published e-mail address to invite. Contact them by phone, or reject.</span>}<button type="button" className="button-text" disabled={busy} onClick={() => void review("new")}>Back to review</button></>}
+      {l.status === "rejected" && <button type="button" className="button-text" disabled={busy} onClick={() => void review("new")}>Back to review</button>}
+      {l.status === "invited" && <span className="sf-none"><Send aria-hidden="true"/>Invited {l.invited_at ? formatDateTime(l.invited_at) : ""} at {l.invite_email} ({l.invite_channel === "email" ? "e-mailed" : "sent by hand"})</span>}
+      {l.status === "opted_out" && <span className="sf-none">This supplier asked not to be contacted.</span>}
+    </footer>
+  </article>;
+}
+
+function Searches({ready, onError, onNotice, onLeads}: {ready: boolean; onError: (e: unknown) => void; onNotice: (m: string) => void; onLeads: () => void}) {
+  const [rows, setRows] = useState<Page<SearchRow> | null>(null); const [detail, setDetail] = useState<SearchRow | null>(null);
+  const [form, setForm] = useState({categories: "", area: "", keywords: "", max_leads: 15}); const [busy, setBusy] = useState(false);
+  const load = useCallback(() => { void api.request<Page<SearchRow>>("/supplier-finder/searches").then(setRows).catch(onError); }, [onError]);
+  useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, [load]);
+  async function start(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true);
+    try { await api.request("/supplier-finder/searches", "POST", {...form, categories: form.categories.split(/[,\n]/).map(s => s.trim()).filter(Boolean)}); onNotice("Search queued. It starts within a minute; each company website is read slowly, so allow a few minutes."); setForm({...form, categories: "", keywords: ""}); load(); }
+    catch (x) { onError(x); } finally { setBusy(false); }
+  }
+  async function stop(s: SearchRow) { try { await api.request(`/supplier-finder/searches/${s.id}/stop`, "POST", {}); load(); } catch (x) { onError(x); } }
+  return <section className="spx">
+    <form className="sf-form" onSubmit={e => void start(e)}>
+      <h2>New supplier search</h2>
+      <div className="sf-grid">
+        <label className="is-wide">What do you want to buy? <small>Comma-separated, up to 8, e.g. paper cups, bagasse containers, kraft bags</small><input required value={form.categories} onChange={e => setForm({...form, categories: e.target.value})}/></label>
+        <label>Area<input required minLength={2} maxLength={160} placeholder="e.g. Mumbai, Maharashtra" value={form.area} onChange={e => setForm({...form, area: e.target.value})}/></label>
+        <label>Most leads to collect<input type="number" min={1} max={50} value={form.max_leads} onChange={e => setForm({...form, max_leads: Number(e.target.value)})}/></label>
+        <label className="is-wide">Extra requirements <small>(optional) e.g. manufacturers only, FSSAI licensed, minimum order under 5,000 pieces</small><input maxLength={300} value={form.keywords} onChange={e => setForm({...form, keywords: e.target.value})}/></label>
+      </div>
+      <div className="form-actions"><button className="button-primary" disabled={busy || !ready}><Plus aria-hidden="true"/>{busy ? "Starting…" : "Start search"}</button>{!ready && <span className="sf-none">Needs OPENAI_API_KEY on the server.</span>}</div>
+    </form>
+    {rows && rows.items.length > 0 && <div className="table-scroll"><table className="spx-table">
+      <thead><tr><th>Looking for</th><th>Area</th><th>Status</th><th>Started</th><th className="is-num">Candidates</th><th className="is-num">Sites read</th><th className="is-num">New leads</th><th className="is-num">Already suppliers</th><th className="is-num">Web searches</th><th/></tr></thead>
+      <tbody>{rows.items.map(s => <tr key={s.id}><td>{s.categories.join(", ")}{s.keywords && <small className="sf-sub">{s.keywords}</small>}</td><td>{s.area}</td>
+        <td><span className={`sf-run is-${s.status}`} title={s.message}>{s.status === "running" && s.stop_requested ? "Stopping…" : {queued: "Queued", running: "Running…", completed: "Completed", failed: "Failed", cancelled: "Stopped"}[s.status] || s.status}</span>{s.message && <small className="sf-sub">{s.message}</small>}</td>
+        <td>{s.started_at ? formatDateTime(s.started_at) : <span className="muted">Waiting</span>}</td><td className="is-num">{s.candidates}</td><td className="is-num">{s.sites_checked}</td><td className="is-num">{s.leads_created}</td><td className="is-num">{s.duplicates}</td><td className="is-num">{s.web_searches}</td>
+        <td className="sf-row-actions">{(s.status === "queued" || s.status === "running") && <button type="button" className="button-text sf-stop" disabled={s.stop_requested} onClick={() => void stop(s)}><Square aria-hidden="true"/>Stop</button>}
+          <button type="button" className="button-text" onClick={() => void api.request<SearchRow>(`/supplier-finder/searches/${s.id}`).then(setDetail).catch(onError)}>Log</button>{s.leads_created > 0 && <button type="button" className="button-text" onClick={onLeads}>Leads</button>}</td></tr>)}</tbody></table></div>}
+    {detail && <div className="sf-log"><header><h3>Search log</h3><button type="button" className="button-text" onClick={() => setDetail(null)}><X aria-hidden="true"/>Close</button></header>
+      <ol>{detail.log?.map((e, i) => <li key={i}><b>{e.step}</b> {e.detail}{e.url && <> · <a href={e.url} target="_blank" rel="noopener noreferrer nofollow">{short(e.url)}</a></>}
+        {e.sources && e.sources.length > 0 && <ul>{e.sources.map(u => <li key={u}><a href={u} target="_blank" rel="noopener noreferrer nofollow">{short(u)}</a></li>)}</ul>}
+        {e.requests && <ul>{e.requests.map((r, j) => <li key={j}><code>{short(r.url)}</code> {r.outcome}</li>)}</ul>}</li>)}</ol></div>}
+  </section>;
+}
+
+function OptOuts({onError, onNotice}: {onError: (e: unknown) => void; onNotice: (m: string) => void}) {
+  type Row = {id: string; email: string; domain: string; reason: string; source: string; created_at: string};
+  const [rows, setRows] = useState<Row[] | null>(null); const [form, setForm] = useState({email: "", domain: "", reason: ""});
+  const load = useCallback(() => { void api.request<Row[]>("/supplier-finder/optouts").then(setRows).catch(onError); }, [onError]);
+  useEffect(() => { load(); }, [load]);
+  async function add(e: React.FormEvent) { e.preventDefault(); try { await api.request("/supplier-finder/optouts", "POST", form); setForm({email: "", domain: "", reason: ""}); onNotice("Added to the do-not-contact list."); load(); } catch (x) { onError(x); } }
+  async function remove(r: Row) { if (!window.confirm(`Allow invitations to ${r.email || r.domain} again?`)) return; try { await api.request(`/supplier-finder/optouts/${r.id}`, "DELETE"); load(); } catch (x) { onError(x); } }
+  return <section className="spx">
+    <p className="muted">Suppliers who use the opt-out link in an invitation are added here automatically and are never contacted again. You can also add addresses or whole company domains yourself.</p>
+    <form className="sf-optout-form" onSubmit={e => void add(e)}><input aria-label="E-mail address" type="email" placeholder="name@company.com" value={form.email} onChange={e => setForm({...form, email: e.target.value})}/>
+      <input aria-label="Company domain" placeholder="or company.com" value={form.domain} onChange={e => setForm({...form, domain: e.target.value})}/>
+      <input aria-label="Reason" placeholder="Reason (optional)" value={form.reason} onChange={e => setForm({...form, reason: e.target.value})}/>
+      <button className="button-secondary"><ShieldCheck aria-hidden="true"/>Add to do-not-contact</button></form>
+    <div className="table-scroll"><table className="spx-table"><thead><tr><th>E-mail</th><th>Domain</th><th>Reason</th><th>Added by</th><th>When</th><th/></tr></thead>
+      <tbody>{rows?.map(r => <tr key={r.id}><td>{r.email || "—"}</td><td>{r.domain || "—"}</td><td>{r.reason}</td><td>{r.source === "link" ? "The supplier (opt-out link)" : "Our team"}</td><td>{formatDateTime(r.created_at)}</td>
+        <td>{r.source === "manual" && <button type="button" className="button-text sf-stop" aria-label={`Remove ${r.email || r.domain}`} onClick={() => void remove(r)}><Trash2 aria-hidden="true"/></button>}</td></tr>)}</tbody></table></div>
+    {rows?.length === 0 && <p className="spx-empty"><ShieldCheck aria-hidden="true"/>Nobody has opted out.</p>}
+    <p className="sf-none"><ExternalLink aria-hidden="true"/>The invitation opt-out page is public, at /supplier-opt-out/…, with a personal link per supplier.</p>
+  </section>;
+}

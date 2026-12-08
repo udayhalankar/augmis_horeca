@@ -409,11 +409,95 @@ def render(db, store, chosen, supply):
     return out
 
 
-def catalogue(db, store, q='', category=None, page=1):
+DESCRIBED = {'size': 'Size', 'material': 'Material', 'colour': 'Colour', 'color': 'Colour', 'finish': 'Finish', 'brand': 'Brand', 'capacity': 'Capacity', 'specification': 'Pack size'}
+DESCRIBED_RE = re.compile(r'(?:^|[.;]\s+)(Size|Material|Colou?r|Finish|Brand|Capacity|Specification)\s*:\s*([^.;\n]{1,40})(?=[.;\n]|$)', re.I)
+
+
+def described(text):
+    """'Size: 8 inch. Material: Areca leaf.' in a description -> {'Size': '8 inch', 'Material': 'Areca leaf'} (a short list of known labels only)."""
+    return {DESCRIBED[m.group(1).lower()]: m.group(2).strip() for m in DESCRIBED_RE.finditer(text or '')}
+
+
+KIND_LABELS = {'simple': 'Single products', 'configurable': 'With options (size, colour…)', 'grouped': 'Product groups', 'bundle': 'Kits & bundles'}
+AVAILABILITY_LABELS = {'in_stock': 'In stock', 'backorder': 'Available to backorder'}
+
+
+def entry_facts(db, store, found, supply):
+    """What each storefront entry can be filtered by: availability, type, flags, rating and attribute values
+    (product specifications such as Brand or Material, plus configurable options such as Size or Colour)."""
+    from .engagement import ratings
+    scores = ratings(db, store.company_id, [e[1].id for e in found])
+    facts = []
+    for kind, item, extra in found:
+        rows = _rows_of(kind, item, extra)
+        states = [_availability(db, r, supply) for r in rows]
+        status = 'in_stock' if any(a['status'] == 'in_stock' for a in states) else 'backorder' if any(a.get('can_order') is not False for a in states) else 'unavailable'
+        web = product_web(item) if kind == 'product' else family_web(item)
+        attrs = {}
+        for spec in web.get('specs') or []:
+            label, value = str(spec.get('label') or '').strip(), str(spec.get('value') or '').strip()
+            if label and value and len(value) <= 60: attrs.setdefault(label[:40], set()).add(value)
+        for r in rows:
+            for k, v in described(r.description).items():
+                if k not in attrs or kind != 'product': attrs.setdefault(k, set()).add(v)
+            for k, v in (product_web(r).get('options') or {}).items():
+                if str(k).strip() and str(v).strip(): attrs.setdefault(str(k).strip()[:40], set()).add(str(v).strip()[:60])
+        facts.append({'kind': 'configurable' if kind == 'family' else web.get('kind', 'grouped') if kind == 'set' else 'simple', 'availability': status,
+                      'is_new': bool(web.get('is_new')), 'featured': bool(web.get('featured')), 'rating': (scores.get(item.id) or {}).get('average', 0), 'attrs': attrs})
+    return facts
+
+
+def _passes(f, filters, skip=None):
+    if skip != 'availability' and filters.get('availability') and f['availability'] not in filters['availability']: return False
+    if skip != 'kind' and filters.get('kind') and f['kind'] not in filters['kind']: return False
+    if skip != 'flags' and filters.get('flags') and not all(f[flag] for flag in filters['flags']): return False
+    if skip != 'rating' and filters.get('rating') and f['rating'] < filters['rating']: return False
+    for label, values in (filters.get('attrs') or {}).items():
+        if skip != 'attr:' + label and not (f['attrs'].get(label, set()) & values): return False
+    return True
+
+
+def facets_for(facts, filters):
+    """Counts per value, each counted with every *other* active filter applied (so choices within a group stay visible)."""
+    def count(skip, key):
+        out = {}
+        for f in facts:
+            if not _passes(f, filters, skip): continue
+            for value in key(f): out[value] = out.get(value, 0) + 1
+        return out
+    availability = count('availability', lambda f: [f['availability']] if f['availability'] in AVAILABILITY_LABELS else [])
+    kinds = count('kind', lambda f: [f['kind']])
+    flags = count('flags', lambda f: [k for k in ('is_new', 'featured') if f[k]])
+    rating = count('rating', lambda f: [str(n) for n in (4, 3) if f['rating'] >= n])
+    labels = sorted({label for f in facts for label in f['attrs']}, key=lambda l: (-sum(1 for f in facts if l in f['attrs']), l.lower()))[:12]
+    attributes = []
+    for label in labels:
+        values = count('attr:' + label, lambda f, label=label: sorted(f['attrs'].get(label, set())))
+        if values: attributes.append({'label': label, 'values': [{'value': v, 'count': n} for v, n in sorted(values.items(), key=lambda kv: (-kv[1], kv[0].lower()))[:40]]})
+    return {'availability': [{'value': k, 'label': AVAILABILITY_LABELS[k], 'count': availability.get(k, 0)} for k in AVAILABILITY_LABELS if availability.get(k)],
+            'kind': [{'value': k, 'label': KIND_LABELS.get(k, k), 'count': n} for k, n in sorted(kinds.items(), key=lambda kv: list(KIND_LABELS).index(kv[0]) if kv[0] in KIND_LABELS else 9)],
+            'flags': [{'value': k, 'label': 'New arrivals' if k == 'is_new' else 'Featured', 'count': flags[k]} for k in ('is_new', 'featured') if flags.get(k)],
+            'rating': [{'value': k, 'label': f'{k}★ & up', 'count': rating[k]} for k in ('4', '3') if rating.get(k)],
+            'attributes': attributes}
+
+
+def parse_filters(availability=(), kind=(), flags=(), rating=None, attr=()):
+    attrs = {}
+    for raw in attr:
+        label, _, value = raw.partition(':')
+        if label.strip() and value.strip(): attrs.setdefault(label.strip(), set()).add(value.strip())
+    return {'availability': set(availability), 'kind': set(kind), 'flags': [f for f in flags if f in ('is_new', 'featured')], 'rating': rating or 0, 'attrs': attrs}
+
+
+def catalogue(db, store, q='', category=None, page=1, filters=None):
     from .schemas import store_config
     shelf = store_config(store.config)['catalogue']; size = shelf['page_size']
     found, supply = entries(db, store, q, category, shelf['sort'])
-    return c.encode({'items': render(db, store, found[(page - 1) * size:page * size], supply), 'total': len(found), 'page': page, 'page_size': size})
+    filters = filters or parse_filters()
+    facts = entry_facts(db, store, found, supply)
+    chosen = [e for e, f in zip(found, facts) if _passes(f, filters)]
+    return c.encode({'items': render(db, store, chosen[(page - 1) * size:page * size], supply), 'total': len(chosen), 'page': page, 'page_size': size,
+                     'facets': facets_for(facts, filters)})
 
 
 def _breadcrumb(db, company_id, category_id):
