@@ -308,3 +308,24 @@ for role,area in [('sales_manager','sales'),('procurement_manager','procurement'
 ROLE_DEFINITIONS['supply_chain_head']=('Supply Chain Head',BASE|{'operations.view','operations.export','operations.supply_chain.leadership','operations.procurement.leadership','operations.warehouse.leadership','operations.logistics.leadership','srm.view','srm.internal','wms.view','logistics.view','logistics.all.view','masters.view','masters.products.view','masters.suppliers.view','masters.warehouses.view','masters.logistics.view','masters.supporting.view','reports.view','reports.procurement.view','reports.inventory.view','reports.logistics.view','work.view','documents.view','sales.demand.view'})
 
 extend('supply_chain_head',{'onboarding.view'})
+
+# RECLAIM services marketplace. Staff permissions are separate from HORECA work. Portal users (requesters and providers) hold
+# reclaim.portal, which app.api.dependencies.current_user confines to the RECLAIM portal whatever other roles they are given.
+RECLAIM_PERMISSIONS = {
+    'reclaim.view': 'View the RECLAIM workspace',
+    'reclaim.manage': 'Configure RECLAIM services, cities and commission, and decide escalations',
+    'reclaim.review': 'Review RECLAIM registrations and cases',
+    'reclaim.finance': 'Handle RECLAIM payments, refunds and payouts',
+}
+RECLAIM_PORTAL_PERMISSIONS = {
+    'reclaim.portal': 'Use the RECLAIM portal and nothing else',
+    'reclaim.requester': 'Post and manage own RECLAIM cases',
+    'reclaim.provider': 'Bid on and deliver RECLAIM cases',
+}
+PERMISSIONS.update(RECLAIM_PERMISSIONS | RECLAIM_PORTAL_PERMISSIONS)
+extend('owner', RECLAIM_PERMISSIONS)
+ROLE_DEFINITIONS['reclaim_reviewer'] = ('RECLAIM Reviewer', BASE | {'reclaim.view', 'reclaim.review'})
+ROLE_DEFINITIONS['reclaim_finance'] = ('RECLAIM Finance', BASE | {'reclaim.view', 'reclaim.finance'})
+ROLE_DEFINITIONS['reclaim_manager'] = ('RECLAIM Manager', BASE | {'reclaim.view', 'reclaim.review', 'reclaim.manage'})
+ROLE_DEFINITIONS['reclaim_requester'] = ('RECLAIM Requester', {'reclaim.portal', 'reclaim.requester'})
+ROLE_DEFINITIONS['reclaim_provider'] = ('RECLAIM Provider', {'reclaim.portal', 'reclaim.provider'})

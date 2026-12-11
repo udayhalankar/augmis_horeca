@@ -6,7 +6,7 @@ from pydantic import BaseModel,ConfigDict,Field
 from sqlalchemy import select, text
 from app.api.dependencies import current_user,require_permission
 from app.core.config import get_settings
-from app.core.security import fail,password_hasher,validate_password
+from app.core.security import fail,password_hasher,password_rule,validate_password
 from app.db.models import AuthSession,User,utcnow
 from app.db.session import get_db
 from app.masters.service import audit
@@ -17,12 +17,12 @@ router=APIRouter(prefix='/api/v1/security',tags=['Security'])
 class PasswordInput(BaseModel):
     model_config=ConfigDict(extra='forbid')
     current_password: str=Field(min_length=1,max_length=256)
-    new_password: str=Field(min_length=12,max_length=128)
+    new_password: str=Field(min_length=9,max_length=128)
 
 @router.get('/policy')
 def policy(user=Depends(current_user)):
     settings=get_settings()
-    return dict(password_min_length=settings.password_min_length,password_max_length=128,
+    return dict(password_min_length=settings.password_min_length,password_max_length=128,password_rule=password_rule(),
         idle_minutes=settings.session_idle_minutes,absolute_days=settings.refresh_token_days,
         access_minutes=settings.access_token_minutes,refresh_rotation=True,backend_authorization=True)
 

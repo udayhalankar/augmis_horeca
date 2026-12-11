@@ -51,6 +51,9 @@ def role_info(role):
             'permissions': sorted(p.code for p in role.permissions)}
 
 
+RECLAIM_PORTAL_ROLES = ('reclaim_requester', 'reclaim_provider')
+
+
 def user_record(user):
     return {**dump(user, ('id', 'email', 'full_name', 'is_active', 'version', 'created_at')),
             'role_ids': [str(r.id) for r in user.roles], 'roles': [r.name for r in user.roles]}
@@ -115,7 +118,8 @@ def update_role(role_id: uuid.UUID, data: RoleInput, request: Request,
 @router.get('/users')
 def users(q: str = Query(default='', max_length=100), page: int = Query(default=1, ge=1),
           actor: User = Depends(require_permission('platform.users.view')), db: Session = Depends(get_db)):
-    query = select(User).where(User.company_id == actor.company_id)
+    # RECLAIM requesters and providers are outside businesses, managed in RECLAIM, not here.
+    query = select(User).where(User.company_id == actor.company_id, ~User.roles.any(Role.code.in_(RECLAIM_PORTAL_ROLES)))
     if q:
         query = query.where(or_(User.full_name.icontains(q, autoescape=True), User.email.icontains(q, autoescape=True)))
     return {'items': [user_record(u) for u in db.scalars(query.order_by(User.full_name, User.id).offset((page - 1) * 25).limit(25))],
@@ -126,10 +130,12 @@ def save_user(db, data, actor, request, user_id=None):
     lock_company(db, actor)  # Serializes owner membership and last-owner checks.
     item = company_record(db, User, user_id, actor.company_id, lock=True) if user_id else None
     if str(data.email).endswith('@system.invalid') or (item and item.email.endswith('@system.invalid')):fail(409,'service_identity_protected','Internal worker identities cannot be provisioned or changed from user administration.')
+    if item and any(r.code in RECLAIM_PORTAL_ROLES for r in item.roles):
+        fail(409, 'reclaim_account', 'RECLAIM requesters and providers are managed in RECLAIM.')
     if item:
         check_version(item, data.version)
     elif not data.password:
-        fail(422, 'password_required', 'Set an initial password of at least 12 characters.')
+        fail(422, 'password_required', 'Set an initial password.')
     roles = list(db.scalars(available_roles(db, actor.company_id).where(Role.id.in_(set(data.role_ids)))))
     if len(roles) != len(set(data.role_ids)):
         fail(422, 'invalid_role', 'Select roles belonging to this company.')

@@ -17,7 +17,7 @@ type Lead = {id: string; company_name: string; website: string; domain: string; 
   status: string; duplicate_supplier_id: string | null; invite_email: string; invite_channel: string; invited_at: string | null; note: string; created_at: string};
 type SearchRow = {id: string; categories: string[]; area: string; keywords: string; max_leads: number; status: string; stop_requested: boolean; created_at: string; started_at: string | null; finished_at: string | null;
   candidates: number; leads_created: number; duplicates: number; sites_checked: number; web_searches: number; ai_input_tokens: number; ai_output_tokens: number; message: string; log?: {step: string; detail: string; url?: string; sources?: string[]; requests?: {url: string; outcome: string}[]}[]};
-type Status = {search_ready: boolean; model: string; max_searches: number; mail_enabled: boolean; registration_ready: boolean; registration_link: string};
+type Status = {search_ready: boolean; search_provider: string; model: string; max_searches: number; mail_enabled: boolean; registration_ready: boolean; registration_link: string};
 type Page<T> = {items: T[]; total: number; page: number; page_size: number; counts?: Record<string, number>};
 
 const STATUS: [string, string][] = [["new", "To review"], ["approved", "Approved"], ["invited", "Invited"], ["duplicate", "Already suppliers"], ["rejected", "Rejected"], ["opted_out", "Opted out"], ["all", "All"]];
@@ -33,7 +33,7 @@ export function SupplierFinder() {
     <div className="page-heading"><div><p className="eyebrow">ADMINISTRATION · AI AGENTS</p><h1>Supplier finder</h1>
       <p className="muted">Searches the web for suppliers by category and area, then reads each company&apos;s own website to check its GSTIN, FSSAI licence, certifications and published business contacts. Every fact links to the page it came from. Nothing is sent until you approve a lead, and each supplier is invited only once.</p></div></div>
     {status && <div className="sf-readiness">
-      <span className={status.search_ready ? "is-ok" : "is-bad"}>{status.search_ready ? <Check aria-hidden="true"/> : <AlertTriangle aria-hidden="true"/>}{status.search_ready ? `Web search: OpenAI ${status.model} (max ${status.max_searches} searches per run)` : "Web search needs OPENAI_API_KEY in the server .env"}</span>
+      <span className={status.search_ready ? "is-ok" : "is-bad"}>{status.search_ready ? <Check aria-hidden="true"/> : <AlertTriangle aria-hidden="true"/>}{status.search_ready ? `Web search: ${status.search_provider === "gemini" ? "Gemini with Google Search" : "OpenAI"} ${status.model} (max ${status.max_searches} searches per run)` : "Web search needs OPENAI_API_KEY or GEMINI_API_KEY in the server .env"}</span>
       <span className={status.registration_ready ? "is-ok" : "is-bad"}>{status.registration_ready ? <Check aria-hidden="true"/> : <AlertTriangle aria-hidden="true"/>}{status.registration_ready ? "Supplier self-registration is open" : <>Supplier self-registration is off. <Link href="/onboarding">Turn it on</Link> before inviting.</>}</span>
       <span className={status.mail_enabled ? "is-ok" : "is-warn"}>{status.mail_enabled ? <Check aria-hidden="true"/> : <Mail aria-hidden="true"/>}{status.mail_enabled ? "Invitations are e-mailed by the system" : "E-mail is not set up: you copy each invitation and send it yourself"}</span>
     </div>}

@@ -6,6 +6,7 @@ import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from sqlalchemy import select
+from app.core.ai_errors import public_error
 from app.db.models import utcnow
 from app.masters import models as master
 from . import ai, crawler, models as m
@@ -201,7 +202,7 @@ def execute(db, run, transport=None, sleep=None, browser_client=None):
                 if not page.products and not ai_ready: continue
                 facts, source = facts_for(page, run)
             except ai.NotConfigured as e:
-                ai_ready = False; run.message = str(e)[:500]; continue
+                ai_ready = False; run.message = public_error(e, 500); continue
             except Exception as e:  # one bad page never stops the run
                 logger.warning('Competitor page %s failed: %s', url, type(e).__name__); log.append({'url': url, 'outcome': f'extraction failed ({type(e).__name__})'}); continue
             if not facts: continue
@@ -217,7 +218,7 @@ def execute(db, run, transport=None, sleep=None, browser_client=None):
                 parsed, usage = ai.extract_list(url, page.title, page.text)
                 run.ai_input_tokens += usage[0]; run.ai_output_tokens += usage[1]
             except ai.NotConfigured as e:
-                run.message = str(e)[:500]; break
+                run.message = public_error(e, 500); break
             except Exception as e:
                 log.append({'url': url, 'outcome': f'list extraction failed ({type(e).__name__})'}); continue
             for item in (parsed.products if parsed else [])[:60]:

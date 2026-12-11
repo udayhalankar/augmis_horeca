@@ -10,6 +10,7 @@ import logging
 import re
 from urllib.parse import urlparse
 from sqlalchemy import func, select
+from app.core.ai_errors import public_error
 from app.competitor_watch import crawler
 from app.db.models import utcnow
 from app.masters import models as master
@@ -114,7 +115,7 @@ def execute(db, search, transport=None, sleep=None, delay=5):
         try:
             found, citations, searches, usage = ai.find_candidates(search.categories, search.area, search.keywords, search.max_leads, known[:60] + suppliers[:60])
         except ai.NotAvailable as e:
-            search.status, search.message = 'failed', str(e)[:500]; return search
+            search.status, search.message = 'failed', public_error(e, 500); return search
         search.web_searches, search.ai_input_tokens, search.ai_output_tokens = searches, usage[0], usage[1]
         search.candidates = len(found)
         log.append({'step': 'search', 'detail': f'{len(found)} candidates from {searches} web searches', 'sources': citations[:30]})
@@ -168,7 +169,7 @@ def execute(db, search, transport=None, sleep=None, delay=5):
         search.status, search.message = 'cancelled', f'Stopped by a user after {search.leads_created} leads.'
     except Exception as e:
         db.rollback(); search = db.get(m.Search, search.id)
-        search.status, search.message = 'failed', f'Search stopped: {type(e).__name__}: {str(e)[:300]}'
+        search.status, search.message = 'failed', f'Search stopped: {public_error(e)}'
         logger.exception('Supplier search failed')
     finally:
         search.log, search.finished_at = list(log[-200:]), utcnow()

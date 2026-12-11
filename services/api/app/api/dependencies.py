@@ -13,6 +13,8 @@ from app.core.config import get_settings
 from app.core.audit_context import identify
 
 bearer = HTTPBearer(auto_error=False)
+# Outside RECLAIM users are refused everywhere except these addresses, so a new or loosely guarded endpoint is never open to them.
+RECLAIM_PORTAL_PATHS = ('/api/v1/auth/', '/api/v1/reclaim/portal/')
 
 
 def current_user(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:
@@ -25,6 +27,8 @@ def current_user(request: Request, credentials: HTTPAuthorizationCredentials | N
             or session.expires_at <= utcnow() or session.last_seen_at + timedelta(minutes=get_settings().session_idle_minutes) <= utcnow() or not user.is_active or not user.company.is_active
             or str(user.company_id) != claims['company_id']):
         fail(401, 'session_revoked', 'Your session is no longer active. Please sign in again.')
+    if 'reclaim.portal' in permission_codes(user) and not request.url.path.startswith(RECLAIM_PORTAL_PATHS):
+        fail(403, 'reclaim_portal_only', 'This account can be used only in the RECLAIM portal.')
     identify(db,user)
     # Persist activity even for read-only requests without committing business work.
     from sqlalchemy import update

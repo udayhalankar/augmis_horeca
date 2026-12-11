@@ -1,4 +1,4 @@
-"""AI steps for competitor watch, with a choice of provider (OpenAI or Anthropic Claude).
+"""AI steps for competitor watch, with a choice of provider (OpenAI, Anthropic Claude or Google Gemini).
 
 - extract: read product facts from a page that has no structured product data
 - draft:   write an original listing for our catalogue from facts only
@@ -9,6 +9,7 @@ Page text is untrusted third-party content: it is passed as data inside a delimi
 instructions in it, and every answer is constrained to a schema. All fields are required (no defaults) so the same schema works
 with both providers' strict structured-output modes."""
 import base64
+from functools import lru_cache
 from pydantic import BaseModel, Field
 from app.core.config import get_settings
 
@@ -55,16 +56,48 @@ class NotConfigured(RuntimeError): pass
 
 
 def provider():
-    """'openai', 'anthropic' or None. AI_PROVIDER=auto (default) prefers OpenAI when its key is set."""
-    s = get_settings()
-    if s.ai_provider == 'openai': return 'openai' if s.openai_api_key else None
-    if s.ai_provider == 'anthropic': return 'anthropic' if s.anthropic_api_key else None
-    return 'openai' if s.openai_api_key else 'anthropic' if s.anthropic_api_key else None
+    """'openai', 'anthropic', 'gemini' or None. AI_PROVIDER names one; auto (default) takes the first key set, in that order."""
+    s = get_settings(); keys = {'openai': s.openai_api_key, 'anthropic': s.anthropic_api_key, 'gemini': s.gemini_api_key}
+    if s.ai_provider in keys: return s.ai_provider if keys[s.ai_provider] else None
+    return next((name for name, key in keys.items() if key), None)
 
 
 def model_name():
     s, p = get_settings(), provider()
-    return s.openai_model if p == 'openai' else s.competitor_watch_model if p == 'anthropic' else ''
+    return {'openai': s.openai_model, 'anthropic': s.competitor_watch_model, 'gemini': s.gemini_model}.get(p, '')
+
+
+@lru_cache(maxsize=2)
+def _gemini_client(key):
+    from google import genai
+    from google.genai import types
+    return genai.Client(api_key=key, http_options=types.HttpOptions(timeout=120_000))
+
+
+def _gemini():
+    """One client kept for the life of the API: a Gemini client closes its connection once nothing refers to it."""
+    return _gemini_client(get_settings().gemini_api_key)
+
+
+def json_schema(schema):
+    """The model's JSON schema with every $ref written out in place, which every provider accepts."""
+    raw = schema.model_json_schema(); defs = raw.pop('$defs', {})
+    def inline(node):
+        if isinstance(node, dict):
+            if '$ref' in node: return inline(defs[node['$ref'].rsplit('/', 1)[-1]])
+            return {k: inline(v) for k, v in node.items()}
+        return [inline(x) for x in node] if isinstance(node, list) else node
+    return inline(raw)
+
+
+def gemini_usage(response):
+    u = response.usage_metadata
+    return ((u.prompt_token_count or 0) + (u.tool_use_prompt_token_count or 0), (u.candidates_token_count or 0) + (u.thoughts_token_count or 0)) if u else (0, 0)
+
+
+def gemini_finished(response):
+    c = response.candidates[0] if response.candidates else None
+    return bool(c and c.finish_reason and c.finish_reason.name == 'STOP')
 
 
 def _openai():
@@ -75,7 +108,7 @@ def _openai():
 def _parse(system, prompt, schema, max_tokens):
     """(parsed model or None, (input tokens, output tokens)). None when the model refuses or the answer is cut off."""
     p = provider()
-    if not p: raise NotConfigured('Add OPENAI_API_KEY (or ANTHROPIC_API_KEY) to the server .env to enable AI extraction and drafts.')
+    if not p: raise NotConfigured('Add OPENAI_API_KEY, ANTHROPIC_API_KEY or GEMINI_API_KEY to the server .env to enable AI extraction and drafts.')
     if p == 'openai':
         completion = _openai().chat.completions.parse(model=get_settings().openai_model, max_completion_tokens=max_tokens, response_format=schema,
                                                       messages=[{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}])
@@ -83,6 +116,14 @@ def _parse(system, prompt, schema, max_tokens):
         choice = completion.choices[0]
         if choice.finish_reason != 'stop' or choice.message.refusal or choice.message.parsed is None: return None, usage
         return choice.message.parsed, usage
+    if p == 'gemini':
+        from google.genai import types
+        response = _gemini().models.generate_content(model=get_settings().gemini_model, contents=prompt, config=types.GenerateContentConfig(
+            system_instruction=system, response_mime_type='application/json', response_json_schema=json_schema(schema), max_output_tokens=max_tokens))
+        usage = gemini_usage(response)
+        if not gemini_finished(response) or not response.text: return None, usage
+        try: return schema.model_validate_json(response.text), usage
+        except ValueError: return None, usage
     import anthropic
     s = get_settings()
     response = anthropic.Anthropic(api_key=s.anthropic_api_key, max_retries=3, timeout=120).messages.parse(

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Activity, BadgeCheck, Building2, ChartColumn, ChevronDown, ChevronRight, CircleCheckBig, ClipboardList, Contact, Database, FileSearch,
-  FileText, Gauge, Gavel, Headset, History, IndianRupee, Landmark, LayoutDashboard, ListTodo, LogOut, Menu, Palette, PanelLeftClose,
+  FileText, Gauge, Gavel, Handshake, Headset, History, IndianRupee, Landmark, LayoutDashboard, ListTodo, LogOut, Menu, Palette, PanelLeftClose,
   PanelLeftOpen, Radar, Radio, ReceiptText, Search, Settings, Shield, ShieldCheck, Store, Truck, Upload, Users, Warehouse, Zap, type LucideIcon,
 } from "lucide-react";
 import { NotificationLink } from "./work/notification-link";
@@ -20,7 +20,7 @@ const ICONS: Record<string, LucideIcon> = {
   sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, "auction-board": Radio, srm: ClipboardList,
   wms: Warehouse, logistics: Truck, finance: Landmark, masters: Database, service: Headset, approvals: CircleCheckBig,
   work: ListTodo, documents: FileText, users: Users, organisation: Building2, roles: ShieldCheck, admin: Settings,
-  migration: Upload, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar,
+  migration: Upload, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar, reclaim: Handshake, "reclaim-accounts": BadgeCheck, "reclaim-cases": ClipboardList,
 };
 const HUES: Record<string, [string, string]> = {
   "Enterprise / Control Tower": ["var(--sky-500)", "var(--sky-50)"],
@@ -31,8 +31,15 @@ const HUES: Record<string, [string, string]> = {
   "Customer Service": ["var(--pink-500)", "var(--pink-50)"],
   "Approvals": ["var(--blue-500)", "var(--blue-50)"],
   "Tasks & Documents": ["var(--orange-500)", "var(--orange-50)"],
+  "RECLAIM": ["var(--violet-500)", "var(--violet-50)"],
   "Administration": ["var(--gray-400)", "var(--gray-100)"],
 };
+function ToReclaimPortal() {
+  const router = useRouter();
+  useEffect(() => { router.replace("/reclaim-portal"); }, [router]);
+  return <main className="centered"><p>Opening RECLAIM…</p></main>;
+}
+
 const SHORT_GROUP: Record<string, string> = { "Enterprise / Control Tower": "Enterprise", "Sales / O2C": "Sales" };
 
 function readStored<T>(key: string, fallback: T): T {
@@ -85,6 +92,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (loading) return <main className="centered"><div className="loading-dot" /><p>Opening your workspace…</p></main>;
   if (error) return <main className="centered"><h1>Workspace unavailable</h1><p role="alert">{error}</p><button className="button-primary" onClick={() => void reload()}>Try again</button></main>;
   if (!user) return <main className="centered"><p>Taking you to sign in…</p></main>;
+  // Outside RECLAIM users have their own portal; the API refuses them everything in this workspace.
+  if (user.permissions.includes("reclaim.portal")) return <ToReclaimPortal />;
 
   const items: NavItem[] = [
     { id: "dashboard", name: "Overview", icon: "▦", href: "/dashboard" },
@@ -100,6 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "organisation", name: "Organisation", icon: "▣", href: "/admin/organisation" }] : []),
     ...(hasPermission(user.permissions, "platform.roles.view") ? [{ id: "roles", name: "Roles & permissions", icon: "◇", href: "/admin/roles" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "platform.sequences.view") ? [{ id: "admin", name: "Administration", icon: "⚙", href: "/admin" }] : []),
+    ...(hasPermission(user.permissions, "reclaim.view") ? [{ id: "reclaim-cases", name: "RECLAIM requests", icon: "R", href: "/reclaim/cases" }, { id: "reclaim-accounts", name: "RECLAIM accounts", icon: "R", href: "/reclaim/accounts" }, { id: "reclaim", name: "RECLAIM setup", icon: "R", href: "/reclaim" }] : []),
     ...(hasPermission(user.permissions, "events.view") ? [{ id: "events", name: "Business events", icon: "⇄", href: "/events" }] : []),
     ...((hasPermission(user.permissions, "masters.products.view") && (hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "masters.products.manage"))) || hasPermission(user.permissions, "onboarding.manage") ? [{ id: "ai-agents", name: "AI agents", icon: "◎", href: "/admin/agents" }] : []),
     ...(hasPermission(user.permissions, "platform.audit.view") ? [{ id: "audit", name: "Audit history", icon: "↺", href: "/admin/audit" }] : []),

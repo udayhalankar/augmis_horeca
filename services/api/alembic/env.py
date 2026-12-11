@@ -14,6 +14,7 @@ from app.commerce import models as commerce_models
 from app.commerce import engagement as commerce_engagement  # noqa: F401 - registers review/wishlist tables
 from app.competitor_watch import models as competitor_models  # noqa: F401
 from app.supplier_finder import models as supplier_finder_models  # noqa: F401
+from app.reclaim import models as reclaim_models  # noqa: F401
 from app.wms import models as wms_models
 from app.procurement import models as procurement_models
 from app.onboarding import models as onboarding_models

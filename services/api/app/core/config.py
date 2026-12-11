@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     refresh_token_days: int = Field(default=14, ge=1, le=90)
     session_idle_minutes: int = Field(default=30, ge=5, le=1440)
     security_rate_limit: int = Field(default=120, ge=10, le=10000)
-    password_min_length: int = Field(default=15, ge=12, le=64)
+    password_min_length: int = Field(default=15, ge=9, le=64)   # PASSWORD_MIN_LENGTH in .env
     cors_origins: list[str] = ['http://localhost:4000', 'http://127.0.0.1:4000']
     bootstrap_admin_email: str = 'owner@nexahoreca.com'
     bootstrap_admin_password: str = ''
@@ -41,6 +41,13 @@ class Settings(BaseSettings):
     mail_use_ssl: bool = True
     mail_timeout_seconds: int = Field(default=20,ge=1,le=60)
     frontend_base_url: str = 'http://127.0.0.1:4000'
+    # Automatic GSTIN checks (Cashfree Secure ID). The server's IP must be whitelisted in Cashfree.
+    cashfree_client_id: str = ''
+    cashfree_client_secret: str = ''
+    cashfree_environment: str = 'sandbox'   # sandbox | production
+    cashfree_public_key_path: str = ''     # only when a Public Key is enabled in Cashfree (2FA)
+    cashfree_public_key_password: str = ''
+    password_reset_minutes: int = Field(default=30, ge=10, le=1440)
     service_scheduler_enabled: bool = True
     approval_scheduler_enabled: bool = True
     work_scheduler_enabled: bool = True
@@ -54,7 +61,9 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ''
     competitor_watch_model: str = 'claude-haiku-5-5'
     competitor_watch_scheduler_enabled: bool = True
-    ai_provider: str = 'auto'  # auto | openai | anthropic
+    ai_provider: str = 'auto'  # auto | openai | anthropic | gemini
+    gemini_api_key: str = ''
+    gemini_model: str = 'gemini-3.5-flash-lite'
     openai_api_key: str = ''
     openai_model: str = 'gpt-5.4-mini'
     openai_embedding_model: str = 'text-embedding-3-small'

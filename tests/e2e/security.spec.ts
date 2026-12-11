@@ -7,10 +7,10 @@ test('security policy, device table and password modal use the shared layout',as
  await login(page);await page.getByRole('button',{name:/^Account menu/}).click();await page.getByRole('menuitem',{name:'Security',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Security & sessions',exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Your active sessions',exact:true})).toBeVisible();
- await expect(page.getByText(/Passphrases: 15–128 characters/)).toBeVisible();
+ await expect(page.getByText(/Passwords: Use at least [0-9]+ characters, with letters and numbers, at least one capital letter and one special character/)).toBeVisible();
  await expect(page.getByRole('heading',{name:'Audit, retention & backup',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Change password',exact:true}).click();
- const modal=page.getByRole('dialog');await expect(modal).toBeVisible();await expect(modal.getByLabel('Current password',{exact:true})).toHaveAttribute('type','password');await expect(modal.getByLabel('New passphrase',{exact:true})).toHaveAttribute('minlength','15');
+ const modal=page.getByRole('dialog');await expect(modal).toBeVisible();await expect(modal.getByLabel('Current password',{exact:true})).toHaveAttribute('type','password');const minimum=String((await(await page.request.get('/api/security/policy')).json()).password_min_length);await expect(modal.getByLabel('New passphrase',{exact:true})).toHaveAttribute('minlength',minimum);
  await page.setViewportSize({width:390,height:844});await expect(modal.getByRole('button',{name:'Change password & sign out',exact:true})).toBeVisible();await page.screenshot({path:'artifacts/step18-security-narrow.png'});await modal.getByRole('button',{name:'Cancel',exact:true}).click();await expect(modal).toHaveCount(0);
 });
 

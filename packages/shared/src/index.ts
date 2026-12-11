@@ -163,6 +163,7 @@ export const BUSINESS_NAVIGATION = [
   {label:'Warehouse & Logistics',ids:['wms','logistics']}
  ]},
  {label:'Finance',ids:['finance']},
+ {label:'RECLAIM',ids:['reclaim-cases','reclaim-accounts','reclaim']},
  {label:'Master Data',ids:['masters']},
  {label:'Customer Service',ids:['service']},
  {label:'Approvals',ids:['approvals']},

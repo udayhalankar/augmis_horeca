@@ -19,7 +19,7 @@ class UserInput(Input):
     full_name: str = Field(min_length=1, max_length=150)
     is_active: bool = True
     role_ids: list[UUID] = Field(min_length=1, max_length=30)
-    password: str | None = Field(default=None, min_length=12, max_length=128)
+    password: str | None = Field(default=None, min_length=9, max_length=128)
     version: int | None = Field(default=None, ge=1)
 
 

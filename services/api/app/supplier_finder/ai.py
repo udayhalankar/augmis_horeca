@@ -1,10 +1,12 @@
 """AI steps for the supplier finder.
 
-1. find_candidates: OpenAI web search returns real businesses with their own websites and the pages where they were found.
+1. find_candidates: web search (OpenAI, or Gemini with Google Search) returns real businesses with their own websites and the pages where they were found.
    The model may only list companies present in search results; we keep its citations as evidence.
 2. profile: reads a company's own pages (already fetched politely by our code) and summarises what it supplies and how well it fits.
 Neither step decides anything: GST, licences, certifications and contacts come from facts.py, and a person approves every invite."""
-from pydantic import BaseModel, Field
+import json
+import re
+from pydantic import BaseModel, Field, ValidationError
 from app.core.config import get_settings
 from app.competitor_watch import ai as shared
 
@@ -52,14 +54,15 @@ def is_directory(url):
 
 
 def find_candidates(categories, area, keywords, want, exclude):
-    """(candidates, citation urls, web searches used, (input, output tokens)). Needs OpenAI (its web search)."""
-    s = get_settings()
-    if shared.provider() != 'openai': raise NotAvailable('The supplier finder searches the web with OpenAI. Add OPENAI_API_KEY to the server .env and restart the API.')
+    """(candidates, citation urls, web searches used, (input, output tokens)). Needs OpenAI or Gemini (their web search)."""
+    s = get_settings(); p = shared.provider()
+    if p not in ('openai', 'gemini'): raise NotAvailable('The supplier finder searches the web with OpenAI or Gemini. Add OPENAI_API_KEY or GEMINI_API_KEY to the server .env and restart the API.')
     prompt = (f'Find up to {want} suppliers in or near {area}, India, that supply: {", ".join(categories)}.'
               + (f' Extra requirements: {keywords}.' if keywords else '')
               + ' We buy for hotels, restaurants, cafes and caterers, so manufacturers, distributors and wholesalers are best; skip retail shops.'
               + (f' Do NOT include these, we already know them: {"; ".join(exclude[:80])}.' if exclude else ''))
     city = area.split(',')[0].strip()
+    if p == 'gemini': return gemini_candidates(prompt, s)
     response = shared._openai().responses.parse(
         model=s.supplier_finder_model or s.openai_model, instructions=SYSTEM_SEARCH, input=prompt, text_format=CandidateList,
         tools=[{'type': 'web_search', 'search_context_size': 'medium', 'user_location': {'type': 'approximate', 'country': 'IN', 'city': city}}],
@@ -80,3 +83,25 @@ def profile(name, categories, text):
     prompt = (f'Company: {name}\nWe want to buy: {", ".join(categories)}\n<website_text>\n{text[:12000]}\n</website_text>\n'
               'Summarise this business and rate the fit.')
     return shared._parse(SYSTEM_PROFILE, prompt, Profile, 1500)
+
+
+GEMINI_FORMAT = ('\nReply with JSON only, no other text: {"candidates": [{"company_name": "", "website": "", "city": "", "supplies": "", "found_on": ""}]}. '
+                 'website is the company\'s OWN home page or an empty string; found_on is the page where you found it; city is empty if unknown.')
+
+
+def gemini_candidates(prompt, s):
+    """Gemini with Google Search. Search and a fixed answer format do not combine reliably, so the JSON is read from the text and checked."""
+    from google.genai import types
+    response = shared._gemini().models.generate_content(model=s.supplier_finder_model or s.gemini_model, contents=prompt, config=types.GenerateContentConfig(
+        system_instruction=SYSTEM_SEARCH + GEMINI_FORMAT, tools=[types.Tool(google_search=types.GoogleSearch())], max_output_tokens=6000))
+    usage, meta = shared.gemini_usage(response), (response.candidates[0].grounding_metadata if response.candidates else None)
+    searches = len(meta.web_search_queries or []) if meta else 0
+    citations = list(dict.fromkeys(c.web.uri for c in (meta.grounding_chunks or []) if c.web and c.web.uri)) if meta else []
+    text = re.sub(r'^```(?:json)?|```$', '', (response.text or '').strip(), flags=re.M).strip()
+    start, end = text.find('{'), text.rfind('}')
+    if start < 0 or end < start:
+        if not text: return [], citations, searches, usage
+        raise ValueError('Gemini did not answer in the expected format. Try the search again.')
+    try: found = CandidateList.model_validate(json.loads(text[start:end + 1])).candidates
+    except (json.JSONDecodeError, ValidationError) as e: raise ValueError('Gemini did not answer in the expected format. Try the search again.') from e
+    return found, citations, searches, usage

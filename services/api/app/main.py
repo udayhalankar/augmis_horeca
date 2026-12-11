@@ -272,6 +272,14 @@ app.include_router(competitor_router)
 from app.supplier_finder.routes import router as supplier_finder_router, public as supplier_invite_public  # noqa: E402
 app.include_router(supplier_finder_router)
 app.include_router(supplier_invite_public)
+from app.reclaim.routes import router as reclaim_router  # noqa: E402
+app.include_router(reclaim_router)
+from app.reclaim.accounts import router as reclaim_accounts_router  # noqa: E402
+app.include_router(reclaim_accounts_router)
+from app.reclaim.cases import router as reclaim_cases_router  # noqa: E402
+app.include_router(reclaim_cases_router)
+from app.services.password_reset import router as password_reset_router  # noqa: E402
+app.include_router(password_reset_router)
 app.include_router(wms_router)
 from app.procurement.agreements import router as agreements_router
 app.include_router(agreements_router)

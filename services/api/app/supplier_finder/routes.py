@@ -77,7 +77,8 @@ def status(user: User = Depends(view), db: Session = Depends(get_db)):
     from app.competitor_watch import ai as shared
     from app.onboarding.models import Settings as Registration
     s, reg = get_settings(), db.get(Registration, user.company_id)
-    return {'search_ready': shared.provider() == 'openai', 'model': s.supplier_finder_model or s.openai_model, 'max_searches': s.supplier_finder_max_searches,
+    p = shared.provider()
+    return {'search_ready': p in ('openai', 'gemini'), 'search_provider': p or '', 'model': s.supplier_finder_model or (s.gemini_model if p == 'gemini' else s.openai_model), 'max_searches': s.supplier_finder_max_searches,
             'mail_enabled': s.mail_enabled, 'registration_ready': bool(reg and reg.is_enabled),
             'registration_link': f"{s.frontend_base_url.rstrip('/')}/supplier-registration/{reg.slug}" if reg else ''}
 

@@ -6,7 +6,7 @@ import {ArrowRight, Bot, Handshake, Megaphone, Radar, Truck, type LucideIcon} fr
 import {api} from "@/lib/api";
 import "./agents-hub.css";
 
-type Status = {ai_configured: boolean; provider: "openai" | "anthropic" | null; model: string; embeddings: boolean; pictures: boolean; image_model: string; scheduler_enabled: boolean};
+type Status = {ai_configured: boolean; provider: "openai" | "anthropic" | "gemini" | null; model: string; embeddings: boolean; pictures: boolean; image_model: string; scheduler_enabled: boolean};
 type Agent = {id: string; name: string; icon: LucideIcon; summary: string; does: string[]; href?: string};
 
 const AGENTS: Agent[] = [
@@ -32,8 +32,8 @@ export function AgentsHub() {
     <section className="agh-connection" aria-label="AI connection">
       <Bot aria-hidden="true"/>
       {status ? status.ai_configured
-        ? <div><strong>AI connected: {status.provider === "openai" ? "OpenAI" : "Anthropic Claude"}</strong><span>Text model {status.model}{status.embeddings ? " · matching by meaning" : ""}{status.pictures ? ` · pictures with ${status.image_model}` : " · pictures off"}{status.scheduler_enabled ? " · scheduler on" : " · scheduler off"}</span></div>
-        : <div><strong>AI not connected</strong><span>Add <code>OPENAI_API_KEY</code> (or <code>ANTHROPIC_API_KEY</code>) to the server <code>.env</code> and restart the API. Agents still run the parts that need no AI.</span></div>
+        ? <div><strong>AI connected: {status.provider === "openai" ? "OpenAI" : status.provider === "gemini" ? "Google Gemini" : "Anthropic Claude"}</strong><span>Text model {status.model}{status.embeddings ? " · matching by meaning" : ""}{status.pictures ? ` · pictures with ${status.image_model}` : " · pictures off"}{status.scheduler_enabled ? " · scheduler on" : " · scheduler off"}</span></div>
+        : <div><strong>AI not connected</strong><span>Add <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code> or <code>GEMINI_API_KEY</code> to the server <code>.env</code> and restart the API. Agents still run the parts that need no AI.</span></div>
         : <div><strong>Checking the AI connection…</strong>{error && <span role="alert">{error}</span>}</div>}
     </section>
     <div className="agh-grid">{AGENTS.map(a => { const Icon = a.icon; const live = !!a.href; return <article key={a.id} className={`agh-card${live ? "" : " is-planned"}`}>
