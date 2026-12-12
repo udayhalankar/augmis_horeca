@@ -3,6 +3,7 @@ application (PAN, ID and qualification documents) that staff approve; a business
 An approved provider's owner invites up to five team members, and pays a monthly subscription to see requests for subscription services."""
 import calendar
 import io
+import phonenumbers
 import re
 import secrets
 import uuid
@@ -12,6 +13,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, File, Path, Query, Request, UploadFile
 from fastapi.responses import Response
 from PIL import Image, UnidentifiedImageError
+from pillow_heif import register_heif_opener
 from pydantic import EmailStr, Field, field_validator, model_validator
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
@@ -29,6 +31,7 @@ from app.services.access import permission_codes
 from app.supplier_finder.facts import gstin_status
 from . import models as m
 from .service import CATEGORIES
+from .places import Place, place, place_out
 
 router = APIRouter(prefix='/api/v1/reclaim', tags=['RECLAIM accounts'])
 view, review, finance, portal = (require_permission(p) for p in ('reclaim.view', 'reclaim.review', 'reclaim.finance', 'reclaim.portal'))
@@ -38,6 +41,7 @@ INVITE_DAYS = 7
 APPLYING = ('none', 'returned', 'rejected')          # a provider application can be (re)sent from these
 RITUAL = ('temple', 'ancestral', 'shanti', 'home')   # services that need a priest's qualification document
 DOCUMENT_TYPES = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'image/bmp': '.bmp'}   # what may be uploaded
+register_heif_opener()   # iPhone photos (HEIC) are opened, then kept as JPEG
 IMAGE_FORMATS = {'JPEG': 'image/jpeg', 'PNG': 'image/png', 'GIF': 'image/gif', 'WEBP': 'image/webp', 'BMP': 'image/bmp'}
 PROVIDER_TEXT = {'none': '', 'pending': 'RECLAIM is checking your application to offer services.',
                  'returned': 'RECLAIM asked you to change your application to offer services. Update it and send it again.',
@@ -47,11 +51,12 @@ AUTO_NOTE = 'Approved automatically: the GSTIN is active on the GST register and
 
 
 def mobile(value: str) -> str:
-    digits = re.sub(r'\D', '', value)
-    if len(digits) == 12 and digits.startswith('91'): digits = digits[2:]
-    elif len(digits) == 11 and digits.startswith('0'): digits = digits[1:]
-    if not re.fullmatch(r'[6-9]\d{9}', digits): raise ValueError('Enter a 10-digit Indian mobile number')
-    return digits
+    """A phone number from any country, stored with its country code (+919820012345, +966531815726). Indian numbers may omit +91."""
+    try: number = phonenumbers.parse(value, 'IN')
+    except phonenumbers.NumberParseException: number = None
+    if not number or not phonenumbers.is_valid_number(number):
+        raise ValueError('Enter a valid mobile number. Outside India, start with your country code, e.g. +966 53 181 5726')
+    return phonenumbers.format_number(number, phonenumbers.PhoneNumberFormat.E164)
 
 
 class Profile(Input):
@@ -60,10 +65,12 @@ class Profile(Input):
     trade_name: str = Field(default='', max_length=200)
     gstin: str = Field(default='', max_length=15)
     contact_name: str = Field(default='', max_length=150)
-    phone: str = Field(min_length=10, max_length=16)
+    phone: str = Field(min_length=6, max_length=24)
     address: str = Field(min_length=10, max_length=500)
-    pincode: str = Field(pattern=r'^[1-9]\d{5}$')
-    city_id: uuid.UUID
+    country: str = Field(default='IN', pattern=r'^[A-Z]{2}$')
+    city_id: uuid.UUID | None = None          # in India: a city RECLAIM serves
+    city_name: str = Field(default='', max_length=120)   # abroad: where the person lives
+    pincode: str = Field(default='', max_length=12)
 
     @field_validator('phone')
     @classmethod
@@ -71,6 +78,15 @@ class Profile(Input):
 
     @model_validator(mode='after')
     def holder_rules(self):
+        if self.country == 'IN':
+            if not self.city_id: raise ValueError('Choose your city')
+            if not re.fullmatch(r'[1-9]\d{5}', self.pincode): raise ValueError('Enter a 6-digit PIN code')
+            self.city_name = ''
+        else:
+            if len(self.city_name) < 2: raise ValueError('Enter the city where you live')
+            if not re.fullmatch(r'[A-Za-z0-9 -]{0,12}', self.pincode): raise ValueError('Enter a valid postal code')
+            self.city_id = None
+            if self.holder == 'business': raise ValueError('Businesses register from India, with their GSTIN')
         if self.holder == 'business':
             status = gstin_status(self.gstin)
             if not status['valid']: raise ValueError(f"GSTIN: {status['problem'] or 'required for a business'}")
@@ -83,9 +99,18 @@ class Profile(Input):
 
 
 class Registration(Profile):
-    email: EmailStr
-    password: str = Field(min_length=1, max_length=128)
+    phone_token: str = Field(min_length=20, max_length=100)    # from verifying the mobile number (phone.py); the number comes from it
+    phone: str = Field(default='', max_length=24)
+    location: Place                                            # where the phone is now; required, for fraud checks (staff only)
+    email: EmailStr | None = None                              # optional: for emailed updates
+    password: str = Field(default='', max_length=128)          # optional: only for signing in with email as well
     accept_terms: bool
+    notify_whatsapp: bool = False   # an explicit opt-in, as WhatsApp requires
+
+
+class Notifications(Input):
+    email: bool
+    whatsapp: bool
 
 
 class ProfileEdit(Profile):
@@ -168,7 +193,7 @@ def active(db, model, company_id, ids):
 
 def check_profile(db, company_id, data, exclude=None):
     values = data.model_dump(include=set(Profile.model_fields))
-    if not active(db, m.City, company_id, [data.city_id]): fail(422, 'city_not_served', 'Choose one of the cities RECLAIM serves.')
+    if data.city_id and not active(db, m.City, company_id, [data.city_id]): fail(422, 'city_not_served', 'Choose one of the cities RECLAIM serves.')
     if data.gstin and db.scalar(select(m.Account.id).where(m.Account.company_id == company_id, m.Account.gstin == data.gstin, m.Account.id != (exclude or uuid.uuid4())).limit(1)):
         fail(409, 'gstin_registered', 'A business with this GSTIN is already registered. Ask its owner to invite you, or contact RECLAIM.')
     return values
@@ -181,10 +206,12 @@ def portal_role(db, code='reclaim_requester'):
 
 
 def new_user(db, company_id, email, full_name, password, role='reclaim_requester'):
-    validate_password(password)
-    if db.scalar(select(User.id).where(func.lower(User.email) == email.lower())):
+    """email may be empty for people who sign in by mobile (they get an address that is never mailed); password empty: none usable."""
+    if password: validate_password(password)
+    if email and db.scalar(select(User.id).where(func.lower(User.email) == email.lower())):
         fail(409, 'email_in_use', 'This email is already registered. Sign in, or use a different email.')
-    user = User(company_id=company_id, email=email.lower(), full_name=full_name, password_hash=password_hasher.hash(password), roles=[portal_role(db, role)])
+    email = email.lower() if email else f'{uuid.uuid4().hex}@phone.reclaim.invalid'
+    user = User(company_id=company_id, email=email, full_name=full_name, password_hash=password_hasher.hash(password or secrets.token_urlsafe(48)), roles=[portal_role(db, role)])
     db.add(user); db.flush()
     return user
 
@@ -203,17 +230,31 @@ def subscription_until(db, account_id, today=None):
                                                                     m.Subscription.starts_on <= today, m.Subscription.ends_on >= today))
 
 
+def city_label(db, a):
+    """The city served, or for someone abroad their city and country code (screens show the country's name)."""
+    return db.get(m.City, a.city_id).name if a.city_id else f'{a.city_name}, {a.country}'
+
+
+def has_selfie(db, a): return bool(db.scalar(select(m.Document.id).where(m.Document.account_id == a.id, m.Document.kind == 'selfie').limit(1)))
+
+
+def subscription_required(db, company_id):
+    """Providers need a paid subscription for subscription services only while the fee is above zero."""
+    return (db.scalar(select(m.Settings.subscription_fee).where(m.Settings.company_id == company_id)) or 0) > 0
+
+
 def account_out(db, a, staff=False):
     out = {k: getattr(a, k) for k in ('id', 'code', 'holder', 'status', 'provider_status', 'legal_name', 'trade_name', 'gstin', 'contact_name', 'phone', 'email',
-                                      'address', 'pincode', 'city_id', 'service_ids', 'city_ids', 'experience', 'qualification', 'pan_last4', 'submitted_at',
-                                      'review_note', 'reviewed_at', 'requested_service_ids', 'version')}
-    out.update(name=name_of(a), requested_services=names(db, m.Service, a.requested_service_ids or []), city=db.get(m.City, a.city_id).name, services=names(db, m.Service, a.service_ids), work_cities=names(db, m.City, a.city_ids),
-               subscribed_until=subscription_until(db, a.id))
+                                      'address', 'pincode', 'country', 'city_id', 'city_name', 'service_ids', 'city_ids', 'experience', 'qualification', 'pan_last4', 'submitted_at',
+                                      'review_note', 'reviewed_at', 'requested_service_ids', 'notify_email', 'notify_whatsapp', 'version')}
+    out.update(name=name_of(a), requested_services=names(db, m.Service, a.requested_service_ids or []), city=city_label(db, a), services=names(db, m.Service, a.service_ids), work_cities=names(db, m.City, a.city_ids),
+               subscribed_until=subscription_until(db, a.id), subscription_needed=subscription_required(db, a.company_id))
     if staff:
-        city = db.get(m.City, a.city_id); gst = gstin_status(a.gstin) if a.gstin else {'state': ''}
-        out.update(gst_state=gst['state'], gst_state_matches=not a.gstin or gst['state'].lower() == city.state.lower(), gst_confirmed_at=a.gst_confirmed_at,
+        city = db.get(m.City, a.city_id) if a.city_id else None; gst = gstin_status(a.gstin) if a.gstin else {'state': ''}
+        out.update(has_selfie=bool(db.scalar(select(m.Document.id).where(m.Document.account_id == a.id, m.Document.kind == 'selfie').limit(1))),
+                   gst_state=gst['state'], gst_state_matches=not a.gstin or not city or gst['state'].lower() == city.state.lower(), gst_confirmed_at=a.gst_confirmed_at,
                    gst_outcome=a.gst_outcome, gst_check=a.gst_check, gst_auto_ready=gst_check.configured() and bool(a.gstin),
-                   terms_version=a.terms_version, terms_accepted_at=a.terms_accepted_at)
+                   terms_version=a.terms_version, terms_accepted_at=a.terms_accepted_at, registered_from=place_out(a.registered_at_place))
     return out
 
 
@@ -281,6 +322,7 @@ def run_gst_check(db, account_id, request_id, actor=None):
             a.provider_status, a.review_note, a.reviewed_by, a.reviewed_at = 'approved', AUTO_NOTE, None, utcnow()
             a.version += 1
             event(db, a, 'reclaim.account.decision.auto_approve', {'review_note': AUTO_NOTE}, None, request_id)
+            lock_company(db, a.company_id); apply_offer(db, a, None, request_id)
     db.commit()
     return a
 
@@ -288,10 +330,31 @@ def run_gst_check(db, account_id, request_id, actor=None):
 def documents_ready(db, a):
     """What is missing from a provider application, or None."""
     kinds = set(db.scalars(select(m.Document.kind).where(m.Document.account_id == a.id)))
+    if 'selfie' not in kinds: return 'Take your live photo first.'
     if 'pan' not in kinds: return 'Upload a photo or PDF of your PAN card.'
     if a.holder == 'individual' and 'id_proof' not in kinds: return 'Upload a photo or PDF of a photo ID (driving licence, passport or voter ID).'
     categories = set(db.scalars(select(m.Service.category).where(m.Service.id.in_([uuid.UUID(str(i)) for i in a.service_ids or []]))))
     if categories & set(RITUAL) and 'qualification' not in kinds: return "Upload proof of your training as a priest (a certificate, or a letter from the temple or pathshala)."
+    return None
+
+
+def apply_offer(db, a, actor, request_id):
+    """Give a newly approved provider the free months of the first running offer with places left. Once per account.
+    The caller holds the company lock, so two approvals cannot take the last place."""
+    if db.scalar(select(m.Subscription.id).where(m.Subscription.account_id == a.id, m.Subscription.offer_id.is_not(None)).limit(1)): return None
+    today = date.today()
+    offers = db.scalars(select(m.Offer).where(m.Offer.company_id == a.company_id, m.Offer.is_active, m.Offer.starts_on <= today,
+                                              or_(m.Offer.ends_on.is_(None), m.Offer.ends_on >= today)).order_by(m.Offer.starts_on, m.Offer.created_at))
+    for offer in offers:
+        used = db.scalar(select(func.count(func.distinct(m.Subscription.account_id))).where(m.Subscription.offer_id == offer.id))
+        if offer.max_providers is not None and used >= offer.max_providers: continue
+        last = db.scalar(select(func.max(m.Subscription.ends_on)).where(m.Subscription.account_id == a.id, m.Subscription.status == 'active'))
+        start = max(today, last + timedelta(days=1)) if last else today
+        row = m.Subscription(company_id=a.company_id, account_id=a.id, starts_on=start, ends_on=month_after(start, offer.free_months), amount=Decimal('0'),
+                             reference=f'Offer: {offer.name}'[:120], recorded_by=actor.id if actor else None, offer_id=offer.id, status='active')
+        db.add(row); db.flush()
+        event(db, a, 'reclaim.subscription.offer', {'offer': offer.name, 'from': row.starts_on, 'to': row.ends_on}, actor, request_id)
+        return row
     return None
 
 
@@ -319,18 +382,29 @@ def register(data: Registration, request: Request, db: Session = Depends(get_db)
     lock_company(db, company_id)
     throttle(db, company_id, 'reclaim-register:' + (request.client.host if request.client else 'unknown'), 20)
     if not data.accept_terms: fail(422, 'terms_required', 'Accept the RECLAIM terms and safety rules to register.')
+    from .phone import member_by_phone, proven_phone
+    proof = proven_phone(db, data.phone_token)
+    if not proof or proof.company_id != company_id: fail(409, 'phone_unverified', 'Verify your mobile number again: the code was for an earlier visit.')
+    if member_by_phone(db, proof.phone): fail(409, 'phone_registered', 'This mobile number already has a RECLAIM account. Sign in with it.')
+    data.phone = proof.phone
     values = check_profile(db, company_id, data)
-    user = new_user(db, company_id, str(data.email), data.contact_name, data.password)
+    values.pop('notify_whatsapp', None)
+    user = new_user(db, company_id, str(data.email) if data.email else '', data.contact_name, data.password)
     count = db.scalar(select(func.count()).select_from(m.Account).where(m.Account.company_id == company_id))
     now = utcnow()
-    account = m.Account(company_id=company_id, code=f'RCL-{count + 1:05d}', status='active', provider_status='none', email=user.email,
-                        terms_version=TERMS_VERSION, terms_accepted_at=now, submitted_at=now, review_note='', version=1, **values)
+    email = str(data.email).lower() if data.email else ''
+    account = m.Account(company_id=company_id, code=f'RCL-{count + 1:05d}', status='active', provider_status='none', email=email, notify_whatsapp=data.notify_whatsapp,
+                        notify_email=bool(email), terms_version=TERMS_VERSION, terms_accepted_at=now, submitted_at=now, review_note='', version=1,
+                        registered_at_place=place(data.location), **values)
     db.add(account); db.flush()
-    db.add(m.Member(company_id=company_id, account_id=account.id, user_id=user.id, email=user.email, full_name=user.full_name, role='owner', status='active', joined_at=now))
+    db.add(m.Member(company_id=company_id, account_id=account.id, user_id=user.id, email=email, full_name=user.full_name, role='owner', status='active', joined_at=now, phone=proof.phone))
+    proof.used_at = now
     audit(db, user, request.state.request_id, 'reclaim.account.registered', 'reclaim_accounts', account.id, None, account_out(db, account))
+    from app.services import auth
+    session = auth.start_session(db, user, auth.APP); pair = auth.issue_pair(db, user, session)   # signed in straight away, on this phone
     db.commit()
     run_gst_check(db, account.id, request.state.request_id)
-    return {'code': account.code}
+    return {'code': account.code, **pair.model_dump(mode='json')}
 
 
 def invitation(db, token, lock=False):
@@ -402,6 +476,7 @@ def apply(data: Application, request: Request, user: User = Depends(portal), db:
     if account.provider_status not in APPLYING: fail(409, 'application_locked', 'Your application is being checked, or already approved. Contact RECLAIM to change it.')
     if not active(db, m.Service, account.company_id, data.service_ids): fail(422, 'services_required', 'Choose services RECLAIM offers.')
     if not active(db, m.City, account.company_id, data.city_ids): fail(422, 'cities_required', 'Choose cities RECLAIM serves.')
+    if account.country != 'IN': fail(422, 'provider_in_india', 'Providers must live in India, in a city RECLAIM serves. Update your address first.')
     if account.holder == 'individual' and data.pan[3] != 'P': fail(422, 'pan_not_personal', "This PAN belongs to a business or trust. Use your own PAN, or register the business.")
     before = account_out(db, account)
     account.pan_encrypted, account.pan_last4 = cipher().encrypt(data.pan.encode()), data.pan[-4:]
@@ -416,6 +491,16 @@ def apply(data: Application, request: Request, user: User = Depends(portal), db:
     audit(db, user, request.state.request_id, 'reclaim.account.applied', 'reclaim_accounts', account.id, before, account_out(db, account))
     db.commit()
     run_gst_check(db, account.id, request.state.request_id)
+    return my_account(user, db)
+
+
+@router.put('/portal/notifications')
+def notifications(data: Notifications, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
+    """How the account hears about new requests, responses and choices. WhatsApp only with this explicit opt-in."""
+    member, account = usable(db, user, owner=True)
+    before = {'email': account.notify_email, 'whatsapp': account.notify_whatsapp}
+    account.notify_email, account.notify_whatsapp = data.email, data.whatsapp; account.version += 1
+    audit(db, user, request.state.request_id, 'reclaim.account.notifications', 'reclaim_accounts', account.id, before, data.model_dump()); db.commit()
     return my_account(user, db)
 
 
@@ -448,30 +533,43 @@ def change_offer(data: Offer, request: Request, user: User = Depends(portal), db
 
 
 @router.post('/portal/documents')
-async def upload(request: Request, kind: Literal['pan', 'id_proof', 'qualification', 'other'] = Query(), file: UploadFile = File(),
+async def upload(request: Request, kind: Literal['selfie', 'pan', 'id_proof', 'qualification', 'other'] = Query(), file: UploadFile = File(),
                  user: User = Depends(portal), db: Session = Depends(get_db)):
     member, account = usable(db, user, owner=True)
-    adding_later = account.provider_status == 'approved' and kind in ('qualification', 'other')
-    if account.provider_status not in APPLYING and not adding_later:
+    old_selfies = list(db.scalars(select(m.Document).where(m.Document.account_id == account.id, m.Document.kind == 'selfie'))) if kind == 'selfie' else []
+    if kind == 'selfie':
+        if old_selfies and account.provider_status not in APPLYING: fail(409, 'application_locked', 'Your photo cannot change while your application is checked or approved.')
+    elif not (account.provider_status in APPLYING or (account.provider_status == 'approved' and kind in ('qualification', 'other'))):
         fail(409, 'application_locked', 'Documents cannot change while your application is checked or approved.')
-    if db.scalar(select(func.count()).select_from(m.Document).where(m.Document.account_id == account.id)) >= 8: fail(409, 'document_limit', 'Keep at most 8 documents. Remove one first.')
+    if kind != 'selfie' and db.scalar(select(func.count()).select_from(m.Document).where(m.Document.account_id == account.id)) >= 9:
+        fail(409, 'document_limit', 'Keep at most 8 documents. Remove one first.')
     content = await file.read(5 * 1024 * 1024 + 1)
     if len(content) > 5 * 1024 * 1024: fail(413, 'document_size', 'Each document must be at most 5 MB.')
-    if content.startswith(b'%PDF-'): content_type = 'application/pdf'
+    if content.startswith(b'%PDF-') and kind != 'selfie': content_type = 'application/pdf'
     else:
-        try:
-            with Image.open(io.BytesIO(content)) as image:
-                if image.format not in IMAGE_FORMATS or image.width * image.height > 40_000_000: raise ValueError()
-                content_type = IMAGE_FORMATS[image.format]; image.verify()
+        try: content, content_type = checked_image(content)
         except (ValueError, UnidentifiedImageError, OSError, Image.DecompressionBombError):
-            fail(422, 'document_type', 'Upload a PDF or a photo (JPEG, PNG, GIF, WebP or BMP).')
+            fail(422, 'document_type', 'Use a photo from your camera.' if kind == 'selfie' else 'Upload a PDF or a photo (JPEG, PNG, HEIC, GIF, WebP or BMP).')
     c.lock(db, user)
+    for old in old_selfies: db.delete(old)                     # one live photo; a new one replaces it
     row = m.Document(company_id=account.company_id, account_id=account.id, kind=kind, filename=f'{kind}-{uuid.uuid4().hex[:8]}{DOCUMENT_TYPES[content_type]}',
                      content_type=content_type, size=len(content), encrypted=cipher().encrypt(content), uploaded_by=user.id)
     db.add(row); db.flush()
     audit(db, user, request.state.request_id, 'reclaim.document.added', 'reclaim_accounts', account.id, None, document_out(row))
     db.commit()
     return c.encode(document_out(row))
+
+
+def checked_image(content):
+    """(bytes, type) for a real image. iPhone HEIC photos are converted to JPEG, which every browser can show."""
+    with Image.open(io.BytesIO(content)) as image:
+        if image.width * image.height > 40_000_000: raise ValueError('too large')
+        if image.format in ('HEIF', 'HEIC'):
+            out = io.BytesIO(); image.convert('RGB').save(out, 'JPEG', quality=90)
+            return out.getvalue(), 'image/jpeg'
+        if image.format not in IMAGE_FORMATS: raise ValueError('not allowed')
+        content_type = IMAGE_FORMATS[image.format]; image.verify()
+    return content, content_type
 
 
 @router.delete('/portal/documents/{ident}')
@@ -609,6 +707,7 @@ def decide(ident: uuid.UUID, data: Decision, request: Request, user: User = Depe
     before = account_out(db, a, staff=True)
     setattr(a, field, target); a.review_note, a.reviewed_by, a.reviewed_at = data.note, user.id, utcnow()
     a.version += 1; db.flush()
+    if data.action == 'approve': apply_offer(db, a, user, request.state.request_id)
     audit(db, user, request.state.request_id, f'reclaim.account.decision.{data.action}', 'reclaim_accounts', a.id, before, account_out(db, a, staff=True))
     db.commit()
     return account(a.id, user, db)

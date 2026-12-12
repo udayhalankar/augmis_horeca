@@ -2,6 +2,7 @@
 (enforced for every request in app.api.dependencies.current_user)."""
 import re
 import uuid
+from datetime import date
 from typing import Literal
 from decimal import Decimal
 from fastapi import APIRouter, Depends, Request
@@ -148,18 +149,58 @@ def update_city(ident: uuid.UUID, data: CityInput, request: Request, user: User 
     return save_city(db, user, request, data, ident)
 
 
+class OfferInput(Input):
+    name: str = Field(min_length=3, max_length=120)
+    free_months: int = Field(ge=1, le=36)
+    max_providers: int | None = Field(default=None, ge=1, le=1_000_000)
+    starts_on: date
+    ends_on: date | None = None
+    is_active: bool = True
+    version: int | None = None
+
+    @model_validator(mode='after')
+    def dates_in_order(self):
+        if self.ends_on and self.ends_on < self.starts_on: raise ValueError('The offer must end on or after its start')
+        return self
+
+
+def save_offer(db, user, request, data, ident=None):
+    v.ensure_setup(db, user.company_id); c.lock(db, user)
+    row = company_record(db, m.Offer, ident, user.company_id, lock=True) if ident else None
+    if row: check_version(row, data.version)
+    before = v.offers_out(db, user.company_id) if row else None
+    if not row: row = m.Offer(company_id=user.company_id, version=0); db.add(row)
+    for key, value in data.model_dump(exclude={'version'}).items(): setattr(row, key, value)
+    row.version += 1; db.flush()
+    audit(db, user, request.state.request_id, 'reclaim.offer.updated' if ident else 'reclaim.offer.created', 'reclaim_offers', row.id,
+          None, {k: getattr(row, k) for k in ('name', 'free_months', 'max_providers', 'starts_on', 'ends_on', 'is_active')}); db.commit()
+    return c.encode(next(o for o in v.offers_out(db, user.company_id) if o['id'] == row.id))
+
+
+@router.post('/admin/offers')
+def create_offer(data: OfferInput, request: Request, user: User = Depends(manage), db: Session = Depends(get_db)):
+    """Free months for newly approved providers, e.g. "First 1000 providers: 12 months free"."""
+    return save_offer(db, user, request, data)
+
+
+@router.put('/admin/offers/{ident}')
+def update_offer(ident: uuid.UUID, data: OfferInput, request: Request, user: User = Depends(manage), db: Session = Depends(get_db)):
+    return save_offer(db, user, request, data, ident)
+
+
 @router.get('/portal/me')
 def me(user: User = Depends(portal), db: Session = Depends(get_db)):
     """What a signed-in person may know: their account and what it can do, and RECLAIM's services and cities. Never commission."""
-    from .accounts import PROVIDER_TEXT, SUSPENDED_TEXT, membership, name_of
+    from .accounts import PROVIDER_TEXT, SUSPENDED_TEXT, has_selfie, membership, name_of
     member, account = membership(db, user); data = v.setup_out(db, user.company_id)
     owner = member.role == 'owner'
     return c.encode({'full_name': user.full_name, 'email': user.email, 'is_open': data['settings']['is_open'],
             'account': {'code': account.code, 'name': name_of(account), 'holder': account.holder, 'status': account.status, 'provider_status': account.provider_status,
                         'role': member.role, 'status_text': SUSPENDED_TEXT if account.status == 'suspended' else PROVIDER_TEXT.get(account.provider_status, ''),
                         'review_note': account.review_note if account.provider_status in ('returned', 'rejected') or account.status == 'suspended' else ''},
+            'has_photo': has_selfie(db, account), 'country': account.country,
             'can_request': account.status == 'active', 'can_offer': account.status == 'active' and account.provider_status == 'approved',
             'can_apply': owner and account.status == 'active' and account.provider_status in ('none', 'returned', 'rejected'),
             'categories': data['categories'],
-            'services': [{k: s[k] for k in ('id', 'name', 'description', 'rules', 'category', 'model')} for s in data['services'] if s['is_active']],
+            'services': [{k: s[k] for k in ('id', 'code', 'name', 'description', 'rules', 'category', 'model')} for s in data['services'] if s['is_active']],
             'cities': [{k: x[k] for k in ('id', 'name', 'state')} for x in data['cities'] if x['is_active']]})

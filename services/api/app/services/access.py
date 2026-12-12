@@ -316,6 +316,7 @@ RECLAIM_PERMISSIONS = {
     'reclaim.manage': 'Configure RECLAIM services, cities and commission, and decide escalations',
     'reclaim.review': 'Review RECLAIM registrations and cases',
     'reclaim.finance': 'Handle RECLAIM payments, refunds and payouts',
+    'reclaim.arbitrate': 'Decide RECLAIM disputes assigned to them',
 }
 RECLAIM_PORTAL_PERMISSIONS = {
     'reclaim.portal': 'Use the RECLAIM portal and nothing else',
@@ -327,5 +328,6 @@ extend('owner', RECLAIM_PERMISSIONS)
 ROLE_DEFINITIONS['reclaim_reviewer'] = ('RECLAIM Reviewer', BASE | {'reclaim.view', 'reclaim.review'})
 ROLE_DEFINITIONS['reclaim_finance'] = ('RECLAIM Finance', BASE | {'reclaim.view', 'reclaim.finance'})
 ROLE_DEFINITIONS['reclaim_manager'] = ('RECLAIM Manager', BASE | {'reclaim.view', 'reclaim.review', 'reclaim.manage'})
+ROLE_DEFINITIONS['reclaim_arbitrator'] = ('RECLAIM Arbitrator', BASE | {'reclaim.arbitrate'})   # sees only the disputes assigned to them
 ROLE_DEFINITIONS['reclaim_requester'] = ('RECLAIM Requester', {'reclaim.portal', 'reclaim.requester'})
 ROLE_DEFINITIONS['reclaim_provider'] = ('RECLAIM Provider', {'reclaim.portal', 'reclaim.provider'})

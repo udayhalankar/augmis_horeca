@@ -2,8 +2,8 @@
 
 - Posting is free. A case goes live at once unless a rule flags it (risky words, contact details in the public text, many cases in a day,
   a very large budget); flagged cases wait for a reviewer.
-- Providers see only the public part (service, city, locality, details, date, budget). The requester's name, phone and exact address
-  are released to the accepted provider: at acceptance for subscription services, after secured payment for commission services (stage 4).
+- Providers see only the public part (service, city, locality, details, date, budget). Choosing a provider takes the payment, which
+  RECLAIM holds; then the requester's name, phone and exact address are released to that provider (see completion.py for what follows).
 - A case is shown first to approved providers working in its city. While nobody has answered, each further response window
   (provider_response_hours) adds the next nearest city.
 - Subscription services are shown only to providers with an active subscription."""
@@ -25,7 +25,12 @@ from app.masters.service import audit, check_version, company_record
 from app.sales import common as c
 from app.services.access import permission_codes
 from . import models as m
-from .accounts import mobile, name_of, provider, subscription_until, usable
+from .accounts import city_label, has_selfie, name_of, provider, subscription_required, subscription_until, usable
+from . import notify
+from .history import history_out, log
+from .places import Place, place
+from .completion import AT_WORK, job_out, payment_of
+from .contact_guard import contact_in
 from .service import nearest
 
 router = APIRouter(prefix='/api/v1/reclaim', tags=['RECLAIM cases'])
@@ -33,11 +38,11 @@ view, review, portal = (require_permission(p) for p in ('reclaim.view', 'reclaim
 RISKY = re.compile(r'guarantee|vashikaran|black\s*magic|kala\s*ja+du|ja+du\s*-?\s*tona|tantri[kc]|love\s*problem|get\s*(?:your\s*)?(?:ex|love)\s*back|'
                    r'recovery\s*agent|threat|harass|beat\s*up|weapon|\bgun\b|drug|ganja|cash\s*pick|carry\s*cash|gold|jewel|\bloan\b|aadhaa?r|\botp\b|'
                    r'password|\bpin\b|cvv|lottery|lucky\s*number', re.I)
-CONTACT = re.compile(r'(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}|[\w.+-]+@[\w-]+\.[\w.]+|https?://|www\.', re.I)
 DAILY_LIMIT, LARGE_BUDGET = 3, Decimal('200000')
 LIVE = ('open', 'in_review', 'returned', 'accepted')
 STATUS_TEXT = {'open': 'Open: providers can respond', 'in_review': 'Being checked by RECLAIM', 'returned': 'Returned: please change and send again',
-               'rejected': 'Not accepted by RECLAIM', 'accepted': 'Provider chosen', 'closed': 'Done', 'cancelled': 'Cancelled'}
+               'rejected': 'Not accepted by RECLAIM', 'accepted': 'Provider chosen', 'delivered': 'Completed: waiting for approval', 'disputed': 'In dispute',
+               'closed': 'Done', 'cancelled': 'Cancelled'}
 
 
 class CaseInput(Input):
@@ -47,13 +52,9 @@ class CaseInput(Input):
     details: str = Field(min_length=20, max_length=3000)
     locality: str = Field(min_length=2, max_length=120)          # area or temple; providers see it
     address: str = Field(default='', max_length=500)              # exact place; only the chosen provider sees it
-    contact_phone: str = Field(min_length=10, max_length=16)
     preferred_date: date | None = None
-    budget: Decimal | None = Field(default=None, ge=0, le=10_000_000, max_digits=12, decimal_places=2)
-
-    @field_validator('contact_phone')
-    @classmethod
-    def phone_ok(cls, value): return mobile(value)
+    budget: Decimal = Field(gt=0, le=10_000_000, max_digits=12, decimal_places=2)   # what the requester will pay; providers accept it or offer other terms
+    location: Place | None = None      # where the requester is when posting, if they share it; only staff see it
 
     @model_validator(mode='after')
     def date_ahead(self):
@@ -66,10 +67,23 @@ class CaseEdit(CaseInput):
     version: int
 
 
+INCLUDED = {'materials': 'Pooja samagri or materials', 'dakshina': "Priest's dakshina", 'temple_fee': 'Temple fees', 'travel': 'Travel to the place',
+            'photos': 'Photos or video, where allowed', 'prasad': 'Prasad sent to you', 'report': 'A written or photo report'}
+
+
 class ResponseInput(Input):
-    price: Decimal = Field(ge=0, le=10_000_000, max_digits=12, decimal_places=2)
-    message: str = Field(min_length=10, max_length=1500)
+    kind: Literal['accept', 'counter']
+    price: Decimal | None = Field(default=None, gt=0, le=10_000_000, max_digits=12, decimal_places=2)
     available_on: date | None = None
+    included: list[Literal['materials', 'dakshina', 'temple_fee', 'travel', 'photos', 'prasad', 'report']] = Field(default_factory=list, max_length=7)
+    note: str = Field(default='', max_length=200)
+
+    @model_validator(mode='after')
+    def counter_has_terms(self):
+        if self.kind == 'counter' and self.price is None: raise ValueError('Give your price')
+        what = contact_in(self.note)
+        if what: raise ValueError(f'The note seems to contain {what}. Contact details are exchanged when you are chosen; remove them to send.')
+        return self
 
 
 class Accept(Input):
@@ -95,7 +109,8 @@ def flags_for(db, account, data, exclude=None):
     text = f'{data.title}\n{data.details}\n{data.locality}'
     hit = RISKY.search(text)
     if hit: reasons.append(f'Mentions “{hit.group(0)}”, which RECLAIM checks before publishing.')
-    if CONTACT.search(text): reasons.append('Has a phone number, email or link in the public text.')
+    what = contact_in(text)
+    if what: reasons.append(f'The public text seems to contain {what}.')
     if exclude is None:   # counted when a request is posted; correcting it later does not count again
         today = db.scalar(select(func.count()).select_from(m.Case).where(m.Case.account_id == account.id, m.Case.created_at > utcnow() - timedelta(hours=24)))
         if today >= DAILY_LIMIT: reasons.append(f'More than {DAILY_LIMIT} requests in a day from this account.')
@@ -112,6 +127,7 @@ def check_choice(db, company_id, data):
 
 def requester(db, user):
     member, account = usable(db, user)
+    if not has_selfie(db, account): fail(409, 'photo_required', 'Take your live photo first. RECLAIM checks that every account belongs to a real person.')
     if not db.scalar(select(m.Settings.is_open).where(m.Settings.company_id == account.company_id)): fail(409, 'reclaim_closed', 'RECLAIM is not taking new requests at the moment.')
     return member, account
 
@@ -143,14 +159,13 @@ def can_see(db, account, case, service=None):
     """Whether this approved provider may see (and answer) this open case."""
     service = service or db.get(m.Service, case.service_id)
     if case.account_id == account.id or str(case.service_id) not in (account.service_ids or []): return False
-    if service.model == 'subscription' and not subscription_until(db, account.id): return False
+    if service.model == 'subscription' and subscription_required(db, account.company_id) and not subscription_until(db, account.id): return False
     return bool(visible_cities(db, case, live_responses(db, case.id) > 0) & {uuid.UUID(x) for x in account.city_ids or []})
 
 
-def contacts_released(case, service):
-    """Requester and provider details are exchanged once a provider is chosen: at once for subscription services,
-    after secured payment for commission services (stage 4)."""
-    return case.status in ('accepted', 'closed') and service.model == 'subscription'
+def contacts_released(db, case, service):
+    """Requester and provider details are exchanged once the requester has deposited the agreed price with RECLAIM."""
+    return case.status in AT_WORK and payment_of(db, case.id) is not None
 
 
 def public_case(db, case, service=None):
@@ -163,17 +178,19 @@ def public_case(db, case, service=None):
 
 def response_out(db, r, contacts=False):
     p = db.get(m.Account, r.account_id)
-    out = {'id': r.id, 'provider': name_of(p), 'provider_city': db.get(m.City, p.city_id).name, 'price': r.price, 'message': r.message,
+    out = {'id': r.id, 'provider': name_of(p), 'provider_city': city_label(db, p), 'price': r.price, 'kind': r.kind, 'note': r.message,
+           'included': [INCLUDED[x] for x in r.included or [] if x in INCLUDED],
            'available_on': r.available_on, 'status': r.status, 'created_at': r.created_at}
     if contacts: out['contact'] = {'name': p.contact_name, 'phone': p.phone, 'email': p.email}
     return out
 
 
 def requester_view(db, case):
-    service = db.get(m.Service, case.service_id); released = contacts_released(case, service)
+    service = db.get(m.Service, case.service_id); released = contacts_released(db, case, service)
     responses = db.scalars(select(m.Response).where(m.Response.case_id == case.id, m.Response.status != 'withdrawn').order_by(m.Response.price, m.Response.created_at))
     return c.encode({**public_case(db, case, service), 'address': case.address, 'contact_phone': case.contact_phone, 'flags': case.flags,
-                     'review_note': case.review_note, 'version': case.version, 'payment_pending': case.status == 'accepted' and service.model == 'commission',
+                     'review_note': case.review_note, 'version': case.version, 'job': job_out(db, case, 'requester'), 'history': history_out(db, case, 'requester'),
+                     'payment_pending': case.status == 'accepted' and not payment_of(db, case.id),
                      'responses': [response_out(db, r, released and r.id == case.accepted_response_id) for r in responses]})
 
 
@@ -187,9 +204,11 @@ def code_for(db, company_id):
 def my_requests(user: User = Depends(portal), db: Session = Depends(get_db)):
     member, account = usable(db, user)
     rows = list(db.scalars(select(m.Case).where(m.Case.account_id == account.id).order_by(m.Case.created_at.desc()).limit(100)))
-    counts = dict(db.execute(select(m.Response.case_id, func.count()).where(m.Response.case_id.in_([r.id for r in rows]), m.Response.status.in_(('sent', 'accepted')))
-                             .group_by(m.Response.case_id)).all()) if rows else {}
-    return c.encode({'items': [{**public_case(db, r), 'responses': counts.get(r.id, 0)} for r in rows]})
+    count = lambda statuses: dict(db.execute(select(m.Response.case_id, func.count()).where(m.Response.case_id.in_([r.id for r in rows]), m.Response.status.in_(statuses))
+                                           .group_by(m.Response.case_id)).all()) if rows else {}
+    live, waiting = count(('sent', 'accepted')), count(('sent',))
+    # waiting: responses the requester can still choose from (an open request only)
+    return c.encode({'items': [{**public_case(db, r), 'responses': live.get(r.id, 0), 'waiting': waiting.get(r.id, 0) if r.status == 'open' else 0} for r in rows]})
 
 
 @router.post('/portal/requests')
@@ -198,8 +217,13 @@ def post_request(data: CaseInput, request: Request, user: User = Depends(portal)
     c.lock(db, user); check_choice(db, account.company_id, data)
     reasons = flags_for(db, account, data)
     row = m.Case(company_id=account.company_id, code=code_for(db, account.company_id), account_id=account.id, created_by=user.id, flags=reasons,
-                 status='in_review' if reasons else 'open', published_at=None if reasons else utcnow(), review_note='', version=1, **data.model_dump())
+                 status='in_review' if reasons else 'open', published_at=None if reasons else utcnow(), review_note='', version=1,
+                 submitted_at_place=place(data.location), contact_phone=member.phone or account.phone,   # the number given at registration
+                 **data.model_dump(exclude={'location'}))
     db.add(row); db.flush()
+    log(db, row, 'posted', f'Request posted by {user.full_name}.', 'requester', user)
+    log(db, row, 'checking' if reasons else 'published', 'RECLAIM is checking the request before publishing it.' if reasons else 'Published: matching providers can respond.')
+    if row.status == 'open': notify.new_request(db, row)
     audit(db, user, request.state.request_id, 'reclaim.case.posted', 'reclaim_cases', row.id, None, {'status': row.status, 'flags': reasons})
     db.commit()
     return requester_view(db, row)
@@ -207,7 +231,10 @@ def post_request(data: CaseInput, request: Request, user: User = Depends(portal)
 
 @router.get('/portal/requests/{ident}')
 def my_request(ident: uuid.UUID, user: User = Depends(portal), db: Session = Depends(get_db)):
-    return requester_view(db, own_case(db, user, ident)[1])
+    row = own_case(db, user, ident)[1]
+    if row.status == 'closed' and not row.completion_seen_at:   # Home stops showing it once the requester has looked
+        row.completion_seen_at = utcnow(); db.commit()
+    return requester_view(db, row)
 
 
 @router.put('/portal/requests/{ident}')
@@ -218,10 +245,12 @@ def edit_request(ident: uuid.UUID, data: CaseEdit, request: Request, user: User 
         fail(409, 'case_locked', 'This request can no longer be changed. Cancel it and post a new one.')
     check_choice(db, account.company_id, data)
     reasons = flags_for(db, account, data, exclude=row.id)
-    for key, value in data.model_dump(exclude={'version'}).items(): setattr(row, key, value)
+    for key, value in data.model_dump(exclude={'version', 'location'}).items(): setattr(row, key, value)
     row.flags, row.status, row.review_note = reasons, 'in_review' if reasons else 'open', ''
     row.published_at = None if reasons else (row.published_at or utcnow())
     row.version += 1; db.flush()
+    log(db, row, 'changed', f'Request changed by {user.full_name}' + ('; RECLAIM is checking it again.' if reasons else '.'), 'requester', user)
+    if row.status == 'open': notify.new_request(db, row)   # providers already told are not told again
     audit(db, user, request.state.request_id, 'reclaim.case.changed', 'reclaim_cases', row.id, None, {'status': row.status, 'flags': reasons})
     db.commit()
     return requester_view(db, row)
@@ -230,9 +259,15 @@ def edit_request(ident: uuid.UUID, data: CaseEdit, request: Request, user: User 
 @router.post('/portal/requests/{ident}/cancel')
 def cancel_request(ident: uuid.UUID, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
     account, row = own_case(db, user, ident, lock=True)
-    if row.status not in ('open', 'in_review', 'returned'): fail(409, 'case_locked', 'Only a request without a chosen provider can be cancelled.')
+    waiting = row.status == 'accepted' and not payment_of(db, row.id)    # provider chosen, nothing deposited yet
+    if row.status not in ('open', 'in_review', 'returned') and not waiting: fail(409, 'case_locked', 'A request can no longer be cancelled once the payment is deposited.')
+    if waiting:
+        chosen = db.get(m.Response, row.accepted_response_id); chosen.status = 'declined'
+        log(db, row, 'cancelled', f'Request cancelled by {user.full_name} before depositing the payment.', 'requester', user)
+        notify.cancelled(db, row, chosen)
     row.status, row.closed_at = 'cancelled', utcnow(); row.version += 1
     for r in db.scalars(select(m.Response).where(m.Response.case_id == row.id, m.Response.status == 'sent')): r.status = 'declined'
+    if not waiting: log(db, row, 'cancelled', f'Request cancelled by {user.full_name}.', 'requester', user)
     audit(db, user, request.state.request_id, 'reclaim.case.cancelled', 'reclaim_cases', row.id); db.commit()
     return requester_view(db, row)
 
@@ -245,21 +280,15 @@ def accept(ident: uuid.UUID, data: Accept, request: Request, user: User = Depend
     if not chosen: fail(404, 'record_not_found', 'This response is no longer available.')
     p = db.get(m.Account, chosen.account_id)
     if p.status != 'active' or p.provider_status != 'approved': fail(409, 'provider_unavailable', 'This provider can no longer take work. Choose another response.')
-    for r in db.scalars(select(m.Response).where(m.Response.case_id == row.id, m.Response.status == 'sent')): r.status = 'declined'
+    declined = list(db.scalars(select(m.Response).where(m.Response.case_id == row.id, m.Response.status == 'sent', m.Response.id != chosen.id)))
+    for r in declined: r.status = 'declined'
     chosen.status = 'accepted'; row.status, row.accepted_response_id = 'accepted', chosen.id; row.version += 1
-    audit(db, user, request.state.request_id, 'reclaim.case.accepted', 'reclaim_cases', row.id, None, {'response': chosen.id, 'provider': name_of(p), 'price': chosen.price})
+    log(db, row, 'chosen', f'{name_of(p)} chosen at ₹{chosen.price:,.2f} by {user.full_name}. Waiting for the requester to deposit the payment with RECLAIM.', 'requester', user)
+    for r in declined: log(db, row, 'not_chosen', 'Another provider was chosen.', seen_by=('provider',), provider_account_id=r.account_id)
+    notify.chosen(db, row, chosen, declined)
+    audit(db, user, request.state.request_id, 'reclaim.case.accepted', 'reclaim_cases', row.id, None,
+          {'response': chosen.id, 'provider': name_of(p), 'price': chosen.price})
     db.commit()
-    return requester_view(db, row)
-
-
-@router.post('/portal/requests/{ident}/close')
-def close_request(ident: uuid.UUID, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
-    """The requester confirms the service was done."""
-    account, row = own_case(db, user, ident, lock=True)
-    if row.status != 'accepted' or db.get(m.Service, row.service_id).model != 'subscription':
-        fail(409, 'case_locked', 'Only an accepted request for a subscription service is closed this way. Paid services close after payment.')
-    row.status, row.closed_at = 'closed', utcnow(); row.version += 1
-    audit(db, user, request.state.request_id, 'reclaim.case.closed', 'reclaim_cases', row.id); db.commit()
     return requester_view(db, row)
 
 
@@ -274,7 +303,7 @@ def work(user: User = Depends(portal), db: Session = Depends(get_db)):
                             .order_by(m.Case.published_at.desc()).limit(300))
     open_cases = [public_case(db, x, services[x.service_id]) for x in candidates if x.id not in mine and can_see(db, account, x, services[x.service_id])]
     answered = [{**public_case(db, db.get(m.Case, r.case_id)), 'my_response': response_out(db, r)} for r in sorted(mine.values(), key=lambda r: r.created_at, reverse=True)[:100]]
-    needs = any(s.model == 'subscription' for s in services.values())
+    needs = any(s.model == 'subscription' for s in services.values()) and subscription_required(db, account.company_id)
     return c.encode({'open': open_cases, 'answered': answered, 'subscription': {'needed': needs, 'until': subscription_until(db, account.id),
                      'fee': db.get(m.Settings, account.company_id).subscription_fee}})
 
@@ -294,10 +323,13 @@ def work_case(ident: uuid.UUID, user: User = Depends(portal), db: Session = Depe
     service = db.get(m.Service, case.service_id); out = public_case(db, case, service)
     if case.status != 'open' and not (mine and mine.status == 'accepted'): out.update(details='', budget=None)   # someone else's job now
     out['my_response'] = response_out(db, mine) if mine else None
-    if mine and mine.status == 'accepted' and contacts_released(case, service):
+    if mine and mine.status == 'accepted' and contacts_released(db, case, service):
         req = db.get(m.Account, case.account_id)
         out['requester'] = {'name': req.contact_name, 'phone': case.contact_phone, 'address': case.address}
-    out['payment_pending'] = bool(mine and mine.status == 'accepted' and service.model == 'commission')
+    out['payment_pending'] = bool(mine and mine.status == 'accepted' and case.status == 'accepted' and not payment_of(db, case.id))
+    out['job'] = job_out(db, case, 'provider') if mine and mine.status == 'accepted' else None
+    out['included_options'] = INCLUDED
+    out['history'] = history_out(db, case, 'provider', account.id) if mine else []
     return c.encode(out)
 
 
@@ -306,9 +338,19 @@ def respond(ident: uuid.UUID, data: ResponseInput, request: Request, user: User 
     account, case, mine = provider_case(db, user, ident, lock=True)
     if case.status != 'open': fail(409, 'case_closed', 'This request is no longer open.')
     if mine and mine.status in ('sent', 'accepted'): fail(409, 'already_responded', 'You have already responded. Withdraw it first to send a new one.')
-    if data.available_on and data.available_on < date.today(): fail(422, 'date_past', 'Choose today or a later date.')
-    row = m.Response(company_id=case.company_id, case_id=case.id, account_id=account.id, user_id=user.id, status='sent', version=1, **data.model_dump())
+    if data.kind == 'accept':
+        if not case.budget: fail(409, 'no_budget', 'This request has no budget to accept. Offer your terms instead.')
+        price, day, included, note = case.budget, case.preferred_date, [], ''
+    else:
+        price, day, included, note = data.price, data.available_on, sorted(set(data.included)), data.note.strip()
+        if day and day < date.today(): fail(422, 'date_past', 'Choose today or a later date.')
+        if price == case.budget and day == case.preferred_date and not included and not note: fail(422, 'same_terms', 'These are the terms as posted. Accept the request instead.')
+    row = m.Response(company_id=case.company_id, case_id=case.id, account_id=account.id, user_id=user.id, status='sent', version=1,
+                     kind=data.kind, price=price, available_on=day, included=included, message=note)
     db.add(row); db.flush()
+    terms = 'accepted the request as posted' if data.kind == 'accept' else f'offered ₹{price:,.2f}' + (f' for {day:%d %b %Y}' if day else '')
+    log(db, case, 'response', f'{name_of(account)} {terms} ({user.full_name}).', 'provider', user, provider_account_id=account.id)
+    notify.response(db, case, row)
     audit(db, user, request.state.request_id, 'reclaim.response.sent', 'reclaim_cases', case.id, None, {'provider': name_of(account), 'price': row.price})
     db.commit()
     return work_case(case.id, user, db)
@@ -319,6 +361,7 @@ def withdraw(ident: uuid.UUID, request: Request, user: User = Depends(portal), d
     account, case, mine = provider_case(db, user, ident, lock=True)
     if not mine or mine.status != 'sent': fail(409, 'nothing_to_withdraw', 'Only a response that is still waiting can be withdrawn.')
     mine.status = 'withdrawn'; mine.version += 1
+    log(db, case, 'withdrawn', f'{name_of(account)} withdrew their response.', 'provider', user, provider_account_id=account.id)
     audit(db, user, request.state.request_id, 'reclaim.response.withdrawn', 'reclaim_cases', case.id, None, {'provider': name_of(account)}); db.commit()
     return work_case(case.id, user, db)
 
@@ -326,7 +369,7 @@ def withdraw(ident: uuid.UUID, request: Request, user: User = Depends(portal), d
 # ---------- staff ----------
 
 @router.get('/admin/cases')
-def cases(status: str = Query(default='in_review', pattern='^(open|in_review|returned|rejected|accepted|closed|cancelled|all)$'), q: str = Query(default='', max_length=100),
+def cases(status: str = Query(default='in_review', pattern='^(open|in_review|returned|rejected|accepted|delivered|disputed|closed|cancelled|all)$'), q: str = Query(default='', max_length=100),
           page: int = Query(default=1, ge=1), user: User = Depends(view), db: Session = Depends(get_db)):
     mine = m.Case.company_id == user.company_id
     counts = dict(db.execute(select(m.Case.status, func.count()).where(mine).group_by(m.Case.status)).all())
@@ -341,7 +384,9 @@ def cases(status: str = Query(default='in_review', pattern='^(open|in_review|ret
 def case(ident: uuid.UUID, user: User = Depends(view), db: Session = Depends(get_db)):
     row = company_record(db, m.Case, ident, user.company_id)
     req = db.get(m.Account, row.account_id)
-    return c.encode({**requester_view(db, row), 'requester': {'id': req.id, 'code': req.code, 'name': name_of(req)}, 'can_review': 'reclaim.review' in permission_codes(user)})
+    from .places import staff_places
+    return c.encode({**requester_view(db, row), 'requester': {'id': req.id, 'code': req.code, 'name': name_of(req)}, 'job': job_out(db, row, 'staff'),
+                     'history': history_out(db, row, 'staff'), 'places': staff_places(db, row), 'can_review': 'reclaim.review' in permission_codes(user)})
 
 
 @router.post('/admin/cases/{ident}/decision')
@@ -352,6 +397,9 @@ def decide_case(ident: uuid.UUID, data: Review, request: Request, user: User = D
     row.status = {'approve': 'open', 'return': 'returned', 'reject': 'rejected'}[data.action]
     row.review_note, row.reviewed_by = data.note, user.id
     if data.action == 'approve': row.published_at = utcnow()
-    row.version += 1
+    row.version += 1; db.flush()
+    log(db, row, f'review_{data.action}', {'approve': 'RECLAIM checked and published the request.', 'return': f'RECLAIM returned the request: {data.note}',
+                                           'reject': f'RECLAIM did not accept the request: {data.note}'}[data.action], 'staff', user, seen_by=('requester',))
+    if row.status == 'open': notify.new_request(db, row)
     audit(db, user, request.state.request_id, f'reclaim.case.decision.{data.action}', 'reclaim_cases', row.id, None, {'note': data.note}); db.commit()
     return case(row.id, user, db)

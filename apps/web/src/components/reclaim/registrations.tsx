@@ -8,6 +8,7 @@ import {ArrowLeft, Copy, ExternalLink, Eye, FileText, Search, TriangleAlert} fro
 import {api} from "@/lib/api";
 import {ErrorMessage} from "@/components/masters/master-workspace";
 import {DocumentViewer, type Viewable} from "./document-viewer";
+import {countryName} from "./live-photo";
 import "./reclaim.css";
 
 type Tab = "pending" | "returned" | "approved" | "rejected" | "suspended" | "all";
@@ -51,9 +52,9 @@ type GstOutcome = "verified" | "name_mismatch" | "inactive" | "not_found" | "una
 const GST_OUTCOME: Record<GstOutcome, [string, string]> = {verified: ["Verified on the GST register", "is-good"], name_mismatch: ["Name does not match the GST register", "is-bad"],
   inactive: ["GSTIN not active", "is-bad"], not_found: ["GSTIN not on the GST register", "is-bad"], unavailable: ["Automatic check could not run", "is-wait"]};
 type Doc = {id: string; kind: string; filename: string; content_type: string; size: number; created_at: string};
-type Detail = Row & {requested_services: string[]; contact_name: string; phone: string; email: string; address: string; pincode: string; services: string[]; work_cities: string[]; experience: string; qualification: string;
+type Detail = Row & {requested_services: string[]; has_selfie: boolean; country: string; city_name: string; contact_name: string; phone: string; email: string; address: string; pincode: string; services: string[]; work_cities: string[]; experience: string; qualification: string;
   pan_last4: string; review_note: string; reviewed_at: string | null; version: number; gst_state: string; gst_state_matches: boolean; gst_confirmed_at: string | null; terms_version: string;
-  terms_accepted_at: string; can_review: boolean; can_record_payment: boolean; gst_outcome: "" | GstOutcome; gst_auto_ready: boolean; documents: Doc[]; documents_missing: string | null;
+  terms_accepted_at: string; registered_from: {lat: string; lng: string; accuracy: number; at: string; map: string} | null; can_review: boolean; can_record_payment: boolean; gst_outcome: "" | GstOutcome; gst_auto_ready: boolean; documents: Doc[]; documents_missing: string | null;
   gst_check: {problem?: string; legal_name?: string; trade_name?: string; gst_status?: string; registered_on?: string; taxpayer_type?: string; state?: string; checked_at?: string};
   subscribed_until: string | null; subscription_fee: string; subscriptions: {id: string; starts_on: string; ends_on: string; amount: string; reference: string; status: string}[];
   members: {id: string; full_name: string; email: string; role: string; status: string}[]; history: {action: string; at: string; by: string; note: string}[]};
@@ -69,7 +70,7 @@ const HISTORY: Record<string, string> = {"account.registered": "Registered", "ac
   "document.removed": "Document removed", "document.viewed": "Document opened", "subscription.recorded": "Subscription payment recorded", "member.invited": "Team member invited",
   "member.joined": "Team member joined", "account.offer_changed": "Services or cities changed", "account.decision.services_approve": "New services approved",
   "account.decision.services_decline": "New services declined", "member.removed": "Team member removed or invitation cancelled", "member.reset_link": "Password reset link created"};
-const DOC_LABEL: Record<string, string> = {pan: "PAN card", id_proof: "Photo ID", qualification: "Qualification proof", other: "Other"};
+const DOC_LABEL: Record<string, string> = {selfie: "Live photo", pan: "PAN card", id_proof: "Photo ID", qualification: "Qualification proof", other: "Other"};
 
 export function ReclaimRegistration() {
   const {id} = useParams<{id: string}>(); const [d, setD] = useState<Detail | null>(null); const [error, setError] = useState<unknown>(null); const [notice, setNotice] = useState("");
@@ -110,9 +111,12 @@ export function ReclaimRegistration() {
         {!d.gst_state_matches && <p className="rcl-warn"><TriangleAlert aria-hidden="true"/>The GST state is not the state of the city given. This can be a branch; ask if unsure.</p>}
         {d.can_review && d.gst_auto_ready && <div><button type="button" className="button-secondary" disabled={busy} onClick={() => void run(() => api.request<Detail>(`/reclaim/admin/accounts/${id}/gst-check`, "POST", {}), r => { setD(r); setNotice("GST checked."); })}>Check GST again</button></div>}
         {d.gst_outcome !== "verified" && <p><a href="https://services.gst.gov.in/services/searchtp" target="_blank" rel="noopener noreferrer">Search this GSTIN on the GST portal<ExternalLink aria-hidden="true"/></a>.</p>}</section>}
+      {d.has_selfie && <FacePair id={id} docs={d.documents}/>}
       <section className="rcl-card"><h2>Contact</h2><dl className="rcl-facts">
-        {([[d.holder === "business" ? "Contact person" : "Name", d.contact_name], ["Mobile", d.phone], ["Sign-in email", d.email], ["Address", `${d.address}, ${d.pincode}`], ["City", d.city],
-          ["Accepted terms", `${d.terms_version}, ${date(d.terms_accepted_at)}`]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></section>
+        {([[d.holder === "business" ? "Contact person" : "Name", d.contact_name], ["Mobile", d.phone], ["Email", d.email || "None (signs in by mobile)"], ["Address", [d.address, d.pincode].filter(Boolean).join(", ")],
+          ["City", d.city.replace(/, ([A-Z]{2})$/, (_, code) => `, ${countryName(code)}`)],
+          ["Accepted terms", `${d.terms_version}, ${date(d.terms_accepted_at)}`]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}
+        <div><dt>Registered from</dt><dd>{d.registered_from ? <a href={d.registered_from.map} target="_blank" rel="noopener noreferrer">Open map{d.registered_from.accuracy ? ` (±${d.registered_from.accuracy} m)` : ""}</a> : "Not recorded (registered before locations were kept)"}</dd></div></dl></section>
       {d.members.length > 0 && <section className="rcl-card"><h2>People</h2><ul className="rcl-people">{d.members.map(x => <li key={x.id}><strong>{x.full_name}</strong> {x.email}<small>{x.role === "owner" ? "Owner" : "Team member"} · {x.status}</small>
         {d.can_review && x.status === "active" && <button type="button" className="button-text" disabled={busy} onClick={() => void run(() => api.request<{url: string; email: string; expires_minutes: number}>(`/reclaim/admin/accounts/${id}/members/${x.id}/reset-link`, "POST", {}), setReset)}>Create password reset link for {x.full_name}</button>}</li>)}</ul>
         {reset && <div className="rcl-invite rcl-reset-link" role="status"><strong>Reset link for {reset.email}</strong><p>Send it to them yourself. It works once and expires in {reset.expires_minutes} minutes.</p>
@@ -148,4 +152,25 @@ function AddedServices({d, busy, onDecide}: {d: Detail; busy: boolean; onDecide:
           <div className="rcl-row"><button className="button-primary" disabled={busy}>Decline</button><button type="button" className="button-secondary" onClick={() => setDeclining(false)}>Cancel</button></div></form>
       : <div className="rcl-row"><button type="button" className="button-primary" disabled={busy} onClick={() => onDecide("approve", "")}>Approve {d.requested_services.length > 1 ? "these services" : d.requested_services[0]}</button>
           <button type="button" className="button-secondary" onClick={() => setDeclining(true)}>Decline</button></div>)}</section>;
+}
+
+/** The live photo beside the photo ID, for a reviewer to compare. Loaded only on request; each look is recorded. */
+function FacePair({id, docs}: {id: string; docs: Doc[]}) {
+  const [shown, setShown] = useState<{label: string; src: string | null}[] | null>(null);
+  const pick = (kind: string) => docs.find(x => x.kind === kind);
+  useEffect(() => () => { shown?.forEach(x => x.src && URL.revokeObjectURL(x.src)); }, [shown]);
+  async function show() {
+    const pairs: [string, Doc | undefined][] = [["Live photo", pick("selfie")], ["Photo ID", pick("id_proof") || pick("pan")]];
+    setShown(await Promise.all(pairs.map(async ([label, doc]) => {
+      if (!doc || !doc.content_type.startsWith("image/")) return {label, src: null};
+      const r = await fetch(`/api/reclaim/admin/accounts/${id}/documents/${doc.id}`, {cache: "no-store"});
+      return {label, src: r.ok ? URL.createObjectURL(await r.blob()) : null};
+    })));
+  }
+  return <section className="rcl-card"><h2>Is it the same person?</h2>
+    {!shown ? <><p className="muted">Compare the live photo with the photo ID. Automatic face matching can be added once Cashfree Secure ID is active.</p>
+        <div><button type="button" className="button-secondary" onClick={() => void show()}>Show photos</button></div></>
+      : <div className="rcl-faces">{shown.map(x => <figure key={x.label}>{x.src
+          // eslint-disable-next-line @next/next/no-img-element -- an in-memory private photo
+          ? <img src={x.src} alt={x.label}/> : <div className="rcl-live-empty"><span>{x.label === "Photo ID" ? "The photo ID is a PDF or missing; open it from Documents." : "Not available."}</span></div>}<figcaption>{x.label}</figcaption></figure>)}</div>}</section>;
 }

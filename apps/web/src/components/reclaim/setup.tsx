@@ -9,9 +9,10 @@ import "./reclaim.css";
 type Settings = {is_open: boolean; commission_percent: string; review_days: number; reminder_days: number[]; provider_response_hours: number; auto_approve: boolean; subscription_fee: string; version: number};
 type Service = {id: string; code: string; name: string; description: string; rules: string[]; category: string; model: "commission" | "subscription"; is_active: boolean; version: number};
 type City = {id: string; name: string; state: string; aliases: string[]; latitude: string; longitude: string; is_active: boolean; version: number; nearest: {name: string; km: number}[]};
-type Setup = {settings: Settings; services: Service[]; cities: City[]; can_manage: boolean; categories: Record<string, string>; models: Record<string, string>};
+type Offer = {id: string; name: string; free_months: number; max_providers: number | null; starts_on: string; ends_on: string | null; is_active: boolean; version: number; used: number};
+type Setup = {offers: Offer[]; settings: Settings; services: Service[]; cities: City[]; can_manage: boolean; categories: Record<string, string>; models: Record<string, string>};
 type Save = (path: string, method: "PUT" | "POST", body: unknown, done: string) => Promise<boolean>;
-const TABS = [["settings", "Settings"], ["services", "Services"], ["cities", "Cities"]] as const;
+const TABS = [["settings", "Settings"], ["services", "Services"], ["offers", "Offers"], ["cities", "Cities"]] as const;
 
 export function ReclaimSetup() {
   const [data, setData] = useState<Setup | null>(null); const [tab, setTab] = useState<(typeof TABS)[number][0]>("settings");
@@ -33,6 +34,7 @@ export function ReclaimSetup() {
     {data && !data.can_manage && <p className="rcl-note">You can view this setup. A RECLAIM Manager can change it.</p>}
     {data && tab === "settings" && <SettingsForm key={data.settings.version} value={data.settings} {...shared}/>}
     {data && tab === "services" && <Services data={data} {...shared}/>}
+    {data && tab === "offers" && <Offers rows={data.offers} {...shared}/>}
     {data && tab === "cities" && <Cities rows={data.cities} {...shared}/>}
   </div>;
 }
@@ -75,7 +77,7 @@ function ServiceCard({value, data, busy, save, canManage}: Shared & {value: Serv
   if (editing) return <ServiceEditor title={`Edit ${value.name}`} data={data} busy={busy} value={{...value, rules: value.rules.join("\n")}} onCancel={() => setEditing(false)}
     onSave={v => save(`services/${value.id}`, "PUT", {...v, rules: v.rules.split("\n"), version: value.version}, `${v.name} saved.`).then(ok => { if (ok) setEditing(false); })}/>;
   return <article className="rcl-card"><header><h3>{value.name}</h3><span className={`rcl-pill ${value.is_active ? "is-on" : ""}`}>{value.is_active ? "Offered" : "Off"}</span></header>
-    <p>{value.description}</p><p className="muted">{value.model === "subscription" ? "Provider subscription; the two sides settle the fee directly." : "Paid through RECLAIM, with commission."}</p>
+    <p>{value.description}</p><p className="muted">{value.model === "subscription" ? "Provider subscription; paid through RECLAIM without commission." : "Paid through RECLAIM, with commission."}</p>
     <details><summary><ShieldCheck aria-hidden="true"/>Safety rules</summary><ul>{value.rules.map(r => <li key={r}>{r}</li>)}</ul></details>
     {canManage && <div><button type="button" className="button-secondary" onClick={() => setEditing(true)}><Pencil aria-hidden="true"/>Edit {value.name}</button></div>}</article>;
 }
@@ -121,4 +123,38 @@ function Cities({rows, busy, save, canManage}: Shared & {rows: City[]}) {
       <tbody>{rows.map(x => <tr key={x.id}><td><strong><MapPin aria-hidden="true"/>{x.name}</strong>{x.aliases.length > 0 && <small>Also {x.aliases.join(", ")}</small>}</td><td>{x.state}</td><td>{x.nearest.map(n => `${n.name} (${n.km} km)`).join(", ") || "—"}</td>
         <td><span className={`rcl-pill ${x.is_active ? "is-on" : ""}`}>{x.is_active ? "Served" : "Off"}</span></td>
         <td>{canManage && <button type="button" className="button-text" aria-label={`Edit ${x.name}`} onClick={() => setForm({id: x.id, version: x.version, name: x.name, state: x.state, aliases: x.aliases.join(", "), latitude: x.latitude, longitude: x.longitude, is_active: x.is_active})}>Edit</button>}</td></tr>)}</tbody></table></div></section>;
+}
+
+const blankOffer = {name: "", free_months: 12, max_providers: "", starts_on: new Date().toISOString().slice(0, 10), ends_on: "", is_active: true};
+const shortDay = (x: string | null) => x ? new Date(`${x}T00:00:00`).toLocaleDateString("en-IN", {day: "numeric", month: "short", year: "numeric"}) : "";
+
+/** Free subscription months for newly approved providers: "First 1000 providers: 1 year free", or "Join by 31 March: 1 year free". */
+function Offers({rows, busy, save, canManage}: Shared & {rows: Offer[]}) {
+  const [form, setForm] = useState<(typeof blankOffer & {id?: string; version?: number}) | null>(null);
+  async function submit(e: FormEvent) {
+    e.preventDefault(); if (!form) return;
+    const {id, version, ...rest} = form;
+    const body = {...rest, max_providers: rest.max_providers === "" ? null : Number(rest.max_providers), ends_on: rest.ends_on || null, ...(id ? {version} : {})};
+    if (await save(id ? `offers/${id}` : "offers", id ? "PUT" : "POST", body, `${form.name} saved.`)) setForm(null);
+  }
+  if (form) return <form className="rcl-card" aria-label="Offer" onSubmit={e => void submit(e)}><fieldset disabled={busy}>
+    <button type="button" className="button-text rcl-back" onClick={() => setForm(null)}><ArrowLeft aria-hidden="true"/>Back to offers</button>
+    <h2>{form.id ? `Edit ${form.name}` : "Add an offer"}</h2>
+    <div className="rcl-fields"><label className="rcl-wide">Name<input required minLength={3} maxLength={120} placeholder="Launch: first 1000 providers free for a year" value={form.name} onChange={e => setForm({...form, name: e.target.value})}/><small>Providers see this name on their subscription.</small></label>
+      <label>Free months<input type="number" required min={1} max={36} value={form.free_months} onChange={e => setForm({...form, free_months: Number(e.target.value)})}/></label>
+      <label>For the first … providers<input type="number" min={1} placeholder="No limit" value={form.max_providers} onChange={e => setForm({...form, max_providers: e.target.value})}/><small>Leave empty for no limit.</small></label>
+      <label>Starts<input type="date" required value={form.starts_on} onChange={e => setForm({...form, starts_on: e.target.value})}/></label>
+      <label>Ends<input type="date" min={form.starts_on} value={form.ends_on} onChange={e => setForm({...form, ends_on: e.target.value})}/><small>Leave empty to run until you switch it off.</small></label></div>
+    <label className="rcl-check"><input type="checkbox" checked={form.is_active} onChange={e => setForm({...form, is_active: e.target.checked})}/><span><strong>Running</strong></span></label>
+    <div className="form-actions"><button className="button-primary">{busy ? "Saving…" : "Save offer"}</button></div>
+  </fieldset></form>;
+  return <section className="rcl-card"><header><div><h2>Offers</h2><p className="muted">A provider approved while an offer runs gets its free months once, automatically. Paid months start after the free ones.</p></div>
+    {canManage && <button type="button" className="button-primary" onClick={() => setForm({...blankOffer})}><Plus aria-hidden="true"/>Add offer</button>}</header>
+    {rows.length ? <div className="table-scroll"><table className="rcl-table"><thead><tr><th>Offer</th><th>Free</th><th>Places used</th><th>Runs</th><th>Status</th><th aria-label="Actions"/></tr></thead>
+      <tbody>{rows.map(o => <tr key={o.id}><td><strong>{o.name}</strong></td><td>{o.free_months === 12 ? "1 year" : `${o.free_months} months`}</td>
+        <td>{o.used}{o.max_providers ? ` of ${o.max_providers.toLocaleString("en-IN")}` : ""}</td><td>{shortDay(o.starts_on)}{o.ends_on ? ` – ${shortDay(o.ends_on)}` : " onwards"}</td>
+        <td><span className={`rcl-pill ${o.is_active ? "is-on" : ""}`}>{o.is_active ? "Running" : "Off"}</span></td>
+        <td>{canManage && <button type="button" className="button-text" aria-label={`Edit ${o.name}`} onClick={() => setForm({id: o.id, version: o.version, name: o.name, free_months: o.free_months, max_providers: o.max_providers ? String(o.max_providers) : "",
+          starts_on: o.starts_on, ends_on: o.ends_on || "", is_active: o.is_active})}>Edit</button>}</td></tr>)}</tbody></table></div>
+      : <p className="muted">No offers yet. For example: “First 1000 providers: 12 months free”.</p>}</section>;
 }

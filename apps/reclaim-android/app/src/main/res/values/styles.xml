@@ -1,0 +1,9 @@
+<resources>
+    <style name="Reclaim" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#1E1B4B</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:colorAccent">#EA580C</item>
+        <item name="android:windowBackground">#F7F6FB</item>
+    </style>
+    <color name="icon_bg">#EA580C</color>
+</resources>

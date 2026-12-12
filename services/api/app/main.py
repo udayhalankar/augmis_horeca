@@ -122,6 +122,13 @@ async def competitor_watch_loop():
         except Exception: logger.warning('Competitor watch will retry on the next interval.')
 
 
+async def reclaim_notify_loop():
+    from app.reclaim.notify import sweep
+    while True:
+        await asyncio.sleep(20)
+        try:await asyncio.to_thread(sweep)
+        except Exception:logger.warning('RECLAIM notifications will retry.')
+
 @asynccontextmanager
 async def lifespan(application):
     competitor_task=asyncio.create_task(competitor_watch_loop()) if settings.competitor_watch_scheduler_enabled else None
@@ -135,9 +142,13 @@ async def lifespan(application):
     approval_task = asyncio.create_task(approval_loop()) if settings.approval_scheduler_enabled else None
     work_task = asyncio.create_task(work_loop()) if settings.work_scheduler_enabled else None
     work_mail_task = asyncio.create_task(work_mail_loop()) if settings.work_scheduler_enabled else None
+    reclaim_notify_task = asyncio.create_task(reclaim_notify_loop()) if settings.reclaim_notify_scheduler_enabled else None
     try:
         yield
     finally:
+        if reclaim_notify_task:
+            reclaim_notify_task.cancel()
+            with suppress(asyncio.CancelledError):await reclaim_notify_task
         if supplier_task:
             supplier_task.cancel()
             with suppress(asyncio.CancelledError):await supplier_task
@@ -278,6 +289,14 @@ from app.reclaim.accounts import router as reclaim_accounts_router  # noqa: E402
 app.include_router(reclaim_accounts_router)
 from app.reclaim.cases import router as reclaim_cases_router  # noqa: E402
 app.include_router(reclaim_cases_router)
+from app.reclaim.completion import router as reclaim_completion_router  # noqa: E402
+app.include_router(reclaim_completion_router)
+from app.reclaim.updates import router as reclaim_updates_router  # noqa: E402
+app.include_router(reclaim_updates_router)
+from app.reclaim.phone import router as reclaim_phone_router  # noqa: E402
+app.include_router(reclaim_phone_router)
+from app.reclaim.during import router as reclaim_during_router  # noqa: E402
+app.include_router(reclaim_during_router)
 from app.services.password_reset import router as password_reset_router  # noqa: E402
 app.include_router(password_reset_router)
 app.include_router(wms_router)

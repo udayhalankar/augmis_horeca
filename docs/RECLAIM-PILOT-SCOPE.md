@@ -143,3 +143,37 @@ These are outside the software build:
 - Virus scanning of uploaded files.
 - Named people for provider checks, finance and disputes.
 - A security review, because the module opens NexaHORECA to outside users.
+
+## 12. Payment, completion and disputes (agreed 12 December 2026)
+
+These replace "the two sides settle the fee directly" for subscription services: every service now goes through RECLAIM payment.
+
+| Step | What happens |
+|---|---|
+| Choose and pay | Choosing a provider takes the agreed price from the requester. RECLAIM holds it. Contact details are then exchanged. In the pilot the payment is **simulated** (reference `SIM-…`); no money moves |
+| Proof of completion | When the work is done, the provider uploads proof (photos, PDFs, up to 8 files of 10 MB, HEIC converted) and marks the job complete. The requester is emailed |
+| Review window | The requester has `review_days` (7, set in Setup) to download every proof file and accept, or raise a problem. Reminders go out on the `reminder_days` (days 3 and 6) |
+| Acceptance | On acceptance, or automatically when the window ends, the payment is released: in full for subscription services (the provider already pays a monthly fee), less the commission (10%) for commission services |
+| File removal | Proof files are removed when the window ends. Files in a dispute are kept until it is decided, then for another `review_days` |
+| Disputes | The requester (while the job is in progress or awaiting approval) or the provider (while in progress) raises a problem with a reason. The payment stays held. The other side can reply; both can add evidence |
+| Arbitration | Staff (RECLAIM → RECLAIM disputes) assign each dispute to a user with the **RECLAIM Arbitrator** role, who is not a member of either account. The arbitrator signs in at `/login` or `/reclaim-login`, sees only disputes assigned to them, and records how much the provider receives (₹0 to the full amount, before commission) with reasons. The rest is refunded. The decision is final and both sides are emailed |
+
+To make someone an arbitrator: Users → the person → role *RECLAIM Arbitrator* (it grants nothing else). An outside arbitrator gets a user account with only that role.
+
+**Before real money:** holding a customer's money and paying it out later needs a payment aggregator with split or escrow settlement (for example Cashfree Easy Split or Razorpay Route), plus legal advice on the agreements. Payouts are recorded as "released" but no bank transfer is made.
+
+## 13. Mobile sign-in, locations, web meetings and request history
+
+- **Sign-in by mobile number.** People enter their mobile number and a 6-digit code. A number with an account signs in; a new number goes on to registration, which needs that verified number. Codes are hashed, last 10 minutes, allow 5 tries; at most 5 codes per number per hour, 30 seconds apart (settings `RECLAIM_CODES_PER_HOUR`, `RECLAIM_CODE_GAP_SECONDS`). Email and password still work for accounts that have them (test accounts, staff).
+- **SMS is simulated** until a provider (MSG91 or Twilio, with DLT registration in India) is connected through `SMS_PROVIDER`. Outside production the code is shown on screen and written to the server log.
+- **Staying signed in.** RECLAIM people (not staff) stay signed in on their phone for `RECLAIM_APP_SESSION_DAYS` (180), not ended by idleness. Signing out ends it.
+- **Locations.** Registration requires the phone's location (staff only, for fraud checks). Posting a request records it if the person allows (staff only). The provider must tap *Start service*, sharing their location; while the service runs their page sends it every 30 seconds and the requester sees the latest position. Sharing ends when the job is marked complete; staff keep the trail. In the Android app the app reads the location itself.
+- **Web meetings.** After payment either side can set a meeting: paste a link (Google Meet, Zoom, WhatsApp) or let RECLAIM create a Jitsi room. The other side is told and both see *Join meeting* on Home and on the request. A RECLAIM-hosted meeting service needs an https server and is for later.
+- **History.** Every request keeps a history line for each event (posted, published, responses, choice and payment, meeting, service started, proof, completion, disputes and decisions). The requester, the chosen provider, staff and the arbitrator each see what concerns them; providers not chosen see only their own lines. No contact details or exact locations appear in it.
+- **Home.** A completed request leaves Home once the requester has opened it.
+
+## 14. Deposit, registered details and Home updates
+
+- **Deposit after choosing.** Choosing a provider no longer takes the money at once. The requester then deposits the agreed price with RECLAIM, for every service. Until the deposit, no contact details are shared, the provider cannot start, upload proof or set a meeting, and the requester may still cancel (the provider is told). After the deposit the provider is told to start. RECLAIM holds the money until the requester accepts the completed work (or the review period ends), then releases it: in full for subscription services, less commission for commission services. A dispute divides it as the arbitrator decides. The deposit is simulated until a payment partner is connected.
+- **Details come from registration.** A request no longer asks for a mobile number; the provider gets the number the requester registered with. Requests still ask where the service is (city, area or temple, exact address), because that is often not where the requester lives.
+- **Home updates.** An update opened from Home is not shown there again. New news about the same request (for example, another response) is a new update and does show.

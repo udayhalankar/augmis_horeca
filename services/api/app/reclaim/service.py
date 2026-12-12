@@ -1,7 +1,7 @@
 """RECLAIM setup rules shared by the staff screens and the portal."""
 import uuid
 from math import asin, cos, radians, sin, sqrt
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from app.db.models import utcnow
 from app.sales import common as c
@@ -9,7 +9,7 @@ from . import models as m
 
 CATEGORIES = {'business': 'Business services', 'temple': 'Temple services on your behalf', 'ancestral': 'Ancestral rites',
               'shanti': 'Dosh and shanti poojas', 'home': 'Home ceremonies', 'family': 'Family care', 'other': 'Other services'}
-MODELS = {'commission': 'RECLAIM commission; paid through RECLAIM', 'subscription': 'Provider subscription; the two sides settle the fee directly'}
+MODELS = {'commission': 'RECLAIM commission; paid through RECLAIM', 'subscription': 'Provider subscription; paid through RECLAIM without commission'}
 RITUAL_RULES = ['Only priests whose training RECLAIM has checked.', 'Photos or video only where the temple allows it, and only with consent.',
                 'No promised results, astrology claims or fear-based advice.', 'Temple fees and offerings are shown separately from the service fee.']
 # (code, name, description, safety rules, category, pricing model). The two business services are offered from the start;
@@ -118,7 +118,15 @@ def setup_out(db, company_id):
     settings = ensure_setup(db, company_id)
     cities = list(db.scalars(select(m.City).where(m.City.company_id == company_id).order_by(m.City.name)))
     services = db.scalars(select(m.Service).where(m.Service.company_id == company_id).order_by(m.Service.category, m.Service.name))
-    return c.encode({'categories': CATEGORIES, 'models': MODELS, 'settings': settings_out(settings), 'services': [service_out(s) for s in services], 'cities': [city_out(x, cities) for x in cities]})
+    return c.encode({'categories': CATEGORIES, 'models': MODELS, 'settings': settings_out(settings), 'services': [service_out(s) for s in services],
+                     'cities': [city_out(x, cities) for x in cities], 'offers': offers_out(db, company_id)})
+
+
+def offers_out(db, company_id):
+    used = dict(db.execute(select(m.Subscription.offer_id, func.count(func.distinct(m.Subscription.account_id))).where(m.Subscription.company_id == company_id, m.Subscription.offer_id.is_not(None))
+                           .group_by(m.Subscription.offer_id)).all())
+    return [{**{k: getattr(o, k) for k in ('id', 'name', 'free_months', 'max_providers', 'starts_on', 'ends_on', 'is_active', 'version')}, 'used': used.get(o.id, 0)}
+            for o in db.scalars(select(m.Offer).where(m.Offer.company_id == company_id).order_by(m.Offer.starts_on.desc(), m.Offer.created_at.desc()))]
 
 
 def same_city(db, company_id, names, exclude: uuid.UUID | None = None):

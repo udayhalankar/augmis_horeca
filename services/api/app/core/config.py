@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=14, ge=1, le=90)
     session_idle_minutes: int = Field(default=30, ge=5, le=1440)
+    reclaim_app_session_days: int = Field(default=180, ge=1, le=365)   # RECLAIM people stay signed in on their phone, like other consumer apps
+    reclaim_codes_per_hour: int = Field(default=5, ge=1, le=1000)      # one-time codes sent to one mobile number per hour
+    reclaim_code_gap_seconds: int = Field(default=30, ge=0, le=600)     # between two codes to the same number
+    sms_provider: str = ''        # empty: one-time codes are simulated (logged, and shown on screen outside production)
     security_rate_limit: int = Field(default=120, ge=10, le=10000)
     password_min_length: int = Field(default=15, ge=9, le=64)   # PASSWORD_MIN_LENGTH in .env
     cors_origins: list[str] = ['http://localhost:4000', 'http://127.0.0.1:4000']
@@ -47,6 +51,12 @@ class Settings(BaseSettings):
     cashfree_environment: str = 'sandbox'   # sandbox | production
     cashfree_public_key_path: str = ''     # only when a Public Key is enabled in Cashfree (2FA)
     cashfree_public_key_password: str = ''
+    # RECLAIM notifications. WhatsApp uses Meta's WhatsApp Cloud API with templates approved in WhatsApp Manager.
+    reclaim_notify_scheduler_enabled: bool = True
+    whatsapp_access_token: str = ''
+    whatsapp_phone_number_id: str = ''
+    whatsapp_api_version: str = 'v27.0'
+    whatsapp_template_language: str = 'en'
     password_reset_minutes: int = Field(default=30, ge=10, le=1440)
     service_scheduler_enabled: bool = True
     approval_scheduler_enabled: bool = True

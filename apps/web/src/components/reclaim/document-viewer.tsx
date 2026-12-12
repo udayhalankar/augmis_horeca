@@ -4,6 +4,7 @@
 import {useEffect, useState} from "react";
 import {Download} from "lucide-react";
 import {RecordDialog} from "@/components/ui/record-dialog";
+import {saveInApp} from "./android";
 
 export type Viewable = {url: string; title: string; filename: string};
 
@@ -26,7 +27,8 @@ export function DocumentViewer({doc, onClose}: {doc: Viewable; onClose: () => vo
         ? <object data={file.src} type="application/pdf" aria-label={doc.title}><p>This browser cannot show PDFs here. Use Download.</p></object>
         // eslint-disable-next-line @next/next/no-img-element -- an in-memory private file; the image optimiser cannot fetch it
         : <img src={file.src} alt={doc.title}/>)}
-      {file && <div className="rcl-viewer-actions"><a className="button-secondary" href={file.src} download={doc.filename}><Download aria-hidden="true"/>Download</a></div>}
+      {file && <div className="rcl-viewer-actions"><a className="button-secondary" href={file.src} download={doc.filename} onClick={e => { const app = (window as unknown as {ReclaimAndroid?: unknown}).ReclaimAndroid;
+        if (app) { e.preventDefault(); void fetch(file.src).then(r => r.blob()).then(b => saveInApp(b, doc.filename)); } }}><Download aria-hidden="true"/>Download</a></div>}
     </div>
   </RecordDialog>;
 }

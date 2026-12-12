@@ -2,7 +2,7 @@
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, text
+from sqlalchemy import JSON, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.models import Base, utcnow
@@ -22,7 +22,7 @@ class Settings(Base):
     reminder_days: Mapped[list] = mapped_column(JSONB, default=lambda: [3, 6])
     provider_response_hours: Mapped[int] = mapped_column(Integer, default=24)                  # then the case goes to the next nearest provider
     auto_approve: Mapped[bool] = mapped_column(Boolean, default=True)                          # approve business providers when the GST check passes
-    subscription_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal('499'))  # monthly, for providers of subscription services
+    subscription_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal('500'))  # monthly, for providers of subscription services
     version: Mapped[int] = mapped_column(Integer, default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -71,11 +71,13 @@ class Account(Owned, Base):
     pan_encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)             # providers; kept encrypted
     pan_last4: Mapped[str] = mapped_column(String(4), default='')
     contact_name: Mapped[str] = mapped_column(String(150))
-    phone: Mapped[str] = mapped_column(String(10))
+    phone: Mapped[str] = mapped_column(String(16))                                          # with the country code, e.g. +919820012345
     email: Mapped[str] = mapped_column(String(254))
     address: Mapped[str] = mapped_column(Text)
-    pincode: Mapped[str] = mapped_column(String(6))
-    city_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cities.id'))
+    pincode: Mapped[str] = mapped_column(String(12))                                        # PIN in India, postal code elsewhere
+    country: Mapped[str] = mapped_column(String(2), default='IN')
+    city_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_cities.id'), nullable=True)   # a city RECLAIM serves (people in India)
+    city_name: Mapped[str] = mapped_column(String(120), default='')                         # where someone abroad lives
     service_ids: Mapped[list] = mapped_column(JSONB, default=list)                       # providers: what they offer
     requested_service_ids: Mapped[list] = mapped_column(JSONB, default=list)             # approved providers: services in a new group, waiting for a staff check
     city_ids: Mapped[list] = mapped_column(JSONB, default=list)                          # providers: where they work
@@ -91,13 +93,16 @@ class Account(Owned, Base):
     review_note: Mapped[str] = mapped_column(Text, default='')
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notify_email: Mapped[bool] = mapped_column(Boolean, default=True)
+    notify_whatsapp: Mapped[bool] = mapped_column(Boolean, default=False)                # only with the person's opt-in
+    registered_at_place: Mapped[dict] = mapped_column(JSONB, default=dict)               # where the phone was at registration (lat, lng, accuracy, at); staff only, for fraud checks
     version: Mapped[int] = mapped_column(Integer, default=1)
 
 
 class Document(Owned, Base):
     """A provider's proof (PAN card, ID, qualification), stored encrypted. Seen only by its owner and RECLAIM staff."""
     __tablename__ = 'reclaim_documents'
-    __table_args__ = (CheckConstraint("kind IN ('pan','id_proof','qualification','other')", name='ck_reclaim_document_kind'),)
+    __table_args__ = (CheckConstraint("kind IN ('selfie','pan','id_proof','qualification','other')", name='ck_reclaim_document_kind'),)
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
     kind: Mapped[str] = mapped_column(String(20))
     filename: Mapped[str] = mapped_column(String(200))
@@ -113,7 +118,8 @@ class Member(Owned, Base):
     __table_args__ = (CheckConstraint("role IN ('owner','member')", name='ck_reclaim_member_role'),
                       CheckConstraint("status IN ('invited','active','removed','cancelled')", name='ck_reclaim_member_status'),
                       Index('uq_reclaim_member_user', 'user_id', unique=True, postgresql_where=text("status = 'active'")),
-                      Index('uq_reclaim_member_invite', 'invite_token_hash', unique=True, postgresql_where=text('invite_token_hash IS NOT NULL')))
+                      Index('uq_reclaim_member_invite', 'invite_token_hash', unique=True, postgresql_where=text('invite_token_hash IS NOT NULL')),
+                      Index('uq_reclaim_member_phone', 'phone', unique=True, postgresql_where=text("status = 'active' AND phone IS NOT NULL")))
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
     email: Mapped[str] = mapped_column(String(254))
@@ -125,6 +131,9 @@ class Member(Owned, Base):
     invited_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
     joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updates_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # last time Home showed their updates
+    updates_opened: Mapped[list] = mapped_column(JSONB, default=list, server_default="[]")      # keys of updates they opened; Home does not show those again
+    phone: Mapped[str | None] = mapped_column(String(16), nullable=True)      # verified mobile used to sign in, with the country code
 
 
 class Subscription(Owned, Base):
@@ -135,7 +144,8 @@ class Subscription(Owned, Base):
     ends_on: Mapped[date] = mapped_column(Date)
     amount: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     reference: Mapped[str] = mapped_column(String(120))
-    recorded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)   # empty when an offer was applied automatically
+    offer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_offers.id'), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(10), default='active')    # active | cancelled
 
 
@@ -143,7 +153,7 @@ class Case(Owned, Base):
     """A request for a service. Public details are shown to matching providers; the exact address and phone only after acceptance."""
     __tablename__ = 'reclaim_cases'
     __table_args__ = (UniqueConstraint('company_id', 'code', name='uq_reclaim_case_code'),
-                      CheckConstraint("status IN ('open','in_review','returned','rejected','accepted','closed','cancelled')", name='ck_reclaim_case_status'))
+                      CheckConstraint("status IN ('open','in_review','returned','rejected','accepted','delivered','disputed','closed','cancelled')", name='ck_reclaim_case_status'))
     code: Mapped[str] = mapped_column(String(20))
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
@@ -153,7 +163,7 @@ class Case(Owned, Base):
     details: Mapped[str] = mapped_column(Text)
     locality: Mapped[str] = mapped_column(String(120))          # shown to providers
     address: Mapped[str] = mapped_column(Text, default='')      # private until acceptance
-    contact_phone: Mapped[str] = mapped_column(String(10))      # private until acceptance
+    contact_phone: Mapped[str] = mapped_column(String(16))      # private until acceptance; with the country code
     preferred_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     budget: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     status: Mapped[str] = mapped_column(String(20), index=True)
@@ -163,6 +173,16 @@ class Case(Owned, Base):
     review_note: Mapped[str] = mapped_column(Text, default='')
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)     # the provider sent proof of completion
+    review_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)     # then completion is accepted automatically
+    reminded: Mapped[list] = mapped_column(JSONB, default=list)                                        # reminder days already sent
+    completed_how: Mapped[str] = mapped_column(String(20), default='')                                 # accepted | automatic | arbitration
+    completion_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # the requester opened the finished request
+    submitted_at_place: Mapped[dict] = mapped_column(JSONB, default=dict)                              # where the requester was when posting (if shared); staff only
+    meeting_kind: Mapped[str] = mapped_column(String(10), default='')                                  # link | jitsi
+    meeting_url: Mapped[str] = mapped_column(String(500), default='')
+    meeting_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    service_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # the provider started; their location is shared until completion
     version: Mapped[int] = mapped_column(Integer, default=1)
 
 
@@ -170,12 +190,150 @@ class Response(Owned, Base):
     """A provider's offer for a case: their price, message and when they can do it."""
     __tablename__ = 'reclaim_responses'
     __table_args__ = (CheckConstraint("status IN ('sent','withdrawn','accepted','declined')", name='ck_reclaim_response_status'),
+                      CheckConstraint("kind IN ('accept','counter')", name='ck_reclaim_response_kind'),
                       Index('uq_reclaim_response_live', 'case_id', 'account_id', unique=True, postgresql_where=text("status IN ('sent','accepted')")))
     case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cases.id'), index=True)
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    message: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(String(10), default='counter')   # accept: the request as posted; counter: different price or date
+    included: Mapped[list] = mapped_column(JSONB, default=list)          # what the price covers, from INCLUDED
+    message: Mapped[str] = mapped_column(Text, default='')               # an optional short note, checked for contact details
     available_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     status: Mapped[str] = mapped_column(String(10), default='sent')
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class Offer(Owned, Base):
+    """Free months of subscription for newly approved providers, e.g. "1 year free for the first 1000 providers"."""
+    __tablename__ = 'reclaim_offers'
+    __table_args__ = (CheckConstraint('free_months BETWEEN 1 AND 36', name='ck_reclaim_offer_months'), CheckConstraint('max_providers IS NULL OR max_providers > 0', name='ck_reclaim_offer_limit'))
+    name: Mapped[str] = mapped_column(String(120))
+    free_months: Mapped[int] = mapped_column(Integer)
+    max_providers: Mapped[int | None] = mapped_column(Integer, nullable=True)   # empty: no limit
+    starts_on: Mapped[date] = mapped_column(Date)
+    ends_on: Mapped[date | None] = mapped_column(Date, nullable=True)           # empty: until switched off
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class Notification(Owned, Base):
+    """One email or WhatsApp message to send (an outbox): written with the change that causes it, sent and retried in the background."""
+    __tablename__ = 'reclaim_notifications'
+    __table_args__ = (CheckConstraint("channel IN ('email','whatsapp')", name='ck_reclaim_notification_channel'),
+                      CheckConstraint("status IN ('pending','sent','failed','skipped')", name='ck_reclaim_notification_status'))
+    account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_accounts.id'), nullable=True, index=True)   # empty for an arbitrator
+    case_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_cases.id'), nullable=True, index=True)
+    event: Mapped[str] = mapped_column(String(30))       # new_request, response, chosen, not_chosen
+    channel: Mapped[str] = mapped_column(String(10))
+    recipient: Mapped[str] = mapped_column(String(254))  # email address, or phone number with country code
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    params: Mapped[dict] = mapped_column(JSON, default=dict)   # WhatsApp template values
+    status: Mapped[str] = mapped_column(String(10), default='pending', index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str] = mapped_column(String(300), default='')
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Payment(Owned, Base):
+    """The requester's payment for a case, held by RECLAIM until the work is accepted (or an arbitrator decides), then released
+    to the provider less commission, refunded, or split. Simulated until a payment partner is connected."""
+    __tablename__ = 'reclaim_payments'
+    __table_args__ = (CheckConstraint("status IN ('held','released','refunded','split')", name='ck_reclaim_payment_status'),
+                      UniqueConstraint('case_id', name='uq_reclaim_payment_case'))
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cases.id'))
+    response_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_responses.id'))
+    payer_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
+    provider_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    commission_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2))     # 0 for subscription services
+    provider_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)   # paid out, after commission
+    commission: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    refund_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    status: Mapped[str] = mapped_column(String(10), default='held', index=True)
+    method: Mapped[str] = mapped_column(String(20), default='simulated')
+    reference: Mapped[str] = mapped_column(String(120))
+    paid_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    settled_how: Mapped[str] = mapped_column(String(20), default='')    # accepted | automatic | arbitration
+
+
+class CaseFile(Owned, Base):
+    """Proof of completion (from the provider) or evidence in a dispute (from either side), stored encrypted.
+    The file is removed when it expires (review_days after upload), unless the case is in dispute."""
+    __tablename__ = 'reclaim_case_files'
+    __table_args__ = (CheckConstraint("kind IN ('proof','evidence')", name='ck_reclaim_case_file_kind'),)
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cases.id'), index=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'))
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    kind: Mapped[str] = mapped_column(String(10))
+    filename: Mapped[str] = mapped_column(String(200))
+    content_type: Mapped[str] = mapped_column(String(60))
+    size: Mapped[int] = mapped_column(Integer)
+    encrypted: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)   # empty once removed
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # first download by the requester
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Dispute(Owned, Base):
+    """A disagreement about a case. Staff assign it to an arbitrator, who decides how the held payment is divided."""
+    __tablename__ = 'reclaim_disputes'
+    __table_args__ = (CheckConstraint("status IN ('waiting','assigned','decided')", name='ck_reclaim_dispute_status'),
+                      CheckConstraint("side IN ('requester','provider')", name='ck_reclaim_dispute_side'),
+                      Index('uq_reclaim_dispute_live', 'case_id', unique=True, postgresql_where=text("status <> 'decided'")))
+    code: Mapped[str] = mapped_column(String(20))
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cases.id'), index=True)
+    raised_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    side: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str] = mapped_column(Text)
+    reply: Mapped[str] = mapped_column(Text, default='')          # the other side's account of it
+    status: Mapped[str] = mapped_column(String(10), default='waiting', index=True)
+    arbitrator_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True, index=True)
+    assigned_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    provider_amount: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)   # of the payment, before commission
+    decision: Mapped[str] = mapped_column(Text, default='')
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class PhoneCode(Base):
+    """A one-time code sent to a mobile number to sign in or register. Stored hashed; a verified code gives a short-lived
+    registration token when the number has no account yet."""
+    __tablename__ = 'reclaim_phone_codes'
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('companies.id'), index=True)
+    phone: Mapped[str] = mapped_column(String(16), index=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)   # registration token, after verifying
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ip: Mapped[str] = mapped_column(String(64), default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CaseLocation(Owned, Base):
+    """Where the provider was while doing the work (from Start service to completion)."""
+    __tablename__ = 'reclaim_case_locations'
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cases.id'), index=True)
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'))
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    lat: Mapped[Decimal] = mapped_column(Numeric(9, 6))
+    lng: Mapped[Decimal] = mapped_column(Numeric(9, 6))
+    accuracy: Mapped[int] = mapped_column(Integer, default=0)       # metres
+
+
+class CaseEvent(Owned, Base):
+    """One line in a request's history. 'seen_by' says who may read it: requester, provider (the chosen one, or the one it concerns), staff always."""
+    __tablename__ = 'reclaim_case_events'
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cases.id'), index=True)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    actor: Mapped[str] = mapped_column(String(12))                  # requester | provider | staff | arbitrator | system
+    kind: Mapped[str] = mapped_column(String(40))
+    text: Mapped[str] = mapped_column(Text)
+    seen_by: Mapped[list] = mapped_column(JSONB, default=list)
+    provider_account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_accounts.id'), nullable=True)   # for provider-only lines: which provider

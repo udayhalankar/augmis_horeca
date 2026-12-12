@@ -1,5 +1,6 @@
 """RECLAIM accounts: people and businesses register and can ask for services at once; offering services needs an approved application."""
 import io
+import itertools
 from datetime import timedelta
 import pytest
 from PIL import Image
@@ -50,15 +51,36 @@ def form(rc, holder='individual', n=1, **kw):
     return {**body, **kw}
 
 
+DEFAULT_PHONE, NUMBERS, PLACE = '+91 98200 12345', itertools.count(10000), {'lat': 18.938771, 'lng': 72.835335, 'accuracy': 25}
+
+
+def phone_token(client, phone):
+    """Verify a mobile number with the code the simulated SMS returns outside production."""
+    r = client.post(f'{API}/public/phone/start', json={'phone': phone})
+    if r.status_code != 200: return None
+    return client.post(f'{API}/public/phone/verify', json={'phone': phone, 'code': r.json()['test_code']}).json().get('phone_token')
+
+
+def post_register(client, body):
+    """Register as the app does: verify the number first. The first registration in a test gets the default number; later ones their own."""
+    phone = body.get('phone') or DEFAULT_PHONE; token = phone_token(client, phone)
+    if phone == DEFAULT_PHONE and not token:   # the default number is taken in this test: use a fresh one
+        phone = f'+91 98201 {next(NUMBERS)}'; token = phone_token(client, phone)
+    return client.post(f'{API}/public/register', json={'location': PLACE, **body, 'phone': phone, 'phone_token': token or 'x' * 24})
+
+
 def login(client, email, password=PASSWORD):
     r = client.post('/api/v1/auth/login', json={'email': email, 'password': password, 'client_name': 'RECLAIM test'})
     return r, (header(r.json()) if r.status_code == 200 else None)
 
 
-def register(client, rc, **kw):
-    body = form(rc, **kw); r = client.post(f'{API}/public/register', json=body)
+def register(client, rc, photo=True, **kw):
+    """A new account, signed in; with its live photo taken unless photo=False."""
+    body = form(rc, **kw); r = post_register(client, body)
     assert r.status_code == 200, r.text
-    return body, login(client, body['email'])[1]
+    h = login(client, body['email'])[1]
+    if photo: assert upload(client, h, 'selfie').status_code == 200
+    return body, h
 
 
 def upload(client, h, kind, content=None, name='doc.png'):
@@ -94,7 +116,7 @@ def test_registration_is_closed_until_reclaim_opens(client, accounts, db):
 def test_people_and_businesses_register_and_can_ask_at_once(client, rc):
     options = client.get(f'{API}/public/options').json()
     assert len(options['services']) == 2 and len(options['cities']) == 10 and options['categories']['ancestral'] == 'Ancestral rites'
-    bad = lambda **kw: client.post(f'{API}/public/register', json=form(rc, **kw))
+    bad = lambda **kw: post_register(client, form(rc, **kw))
     assert bad(phone='12345').status_code == 422 and bad(pincode='0123').status_code == 422
     assert bad(holder='business', gstin='').status_code == 422                                  # a business needs its GSTIN
     assert bad(holder='business', gstin='27ABCDE0001F1ZA').status_code == 422                   # wrong check digit
@@ -134,8 +156,8 @@ def test_offering_services_needs_pan_documents_and_staff_approval(client, rc, db
     assert client.get(f'{API}/portal/work', headers=h).json()['error']['code'] == 'provider_not_approved'
     ident = sent.json()['id']
     detail = client.get(f'{API}/admin/accounts/{ident}', headers=rc['h']['reviewer']).json()
-    assert len(detail['documents']) == 2 and detail['documents_missing'] is None
-    assert client.get(f"{API}/admin/accounts/{ident}/documents/{detail['documents'][0]['id']}", headers=rc['h']['reviewer']).content == PDF
+    assert [d['kind'] for d in detail['documents']] == ['selfie', 'pan', 'id_proof'] and detail['documents_missing'] is None and detail['has_selfie']
+    assert client.get(f"{API}/admin/accounts/{ident}/documents/{detail['documents'][1]['id']}", headers=rc['h']['reviewer']).content == PDF
     assert client.get(f'{API}/admin/accounts/{ident}/pan', headers=rc['h']['reviewer']).json()['pan'] == 'ABCPK1234L'
     assert client.get(f'{API}/admin/accounts/{ident}/pan', headers=rc['h']['field']).status_code == 403
     assert decide(client, rc, ident, 'return', note='Please upload a clearer photo of your ID').json()['provider_status'] == 'returned'
@@ -190,14 +212,61 @@ def test_approved_providers_change_what_they_offer(client, rc):
     assert upload(client, h, 'pan').json()['error']['code'] == 'application_locked'                 # approved PAN and ID cannot be swapped
 
 
+def test_people_abroad_register_with_their_own_phone_and_address(client, rc):
+    nri = form(rc, n=8, phone='+966 53 181 5726', country='SA', city_id=None, city_name='Riyadh', pincode='12211', address='Villa 4, King Fahd Road, Olaya')
+    r = post_register(client, nri); assert r.status_code == 200, r.text
+    h = login(client, nri['email'])[1]
+    me = client.get(f'{API}/portal/business', headers=h).json()
+    assert me['phone'] == '+966531815726' and me['country'] == 'SA' and me['city'] == 'Riyadh, SA' and me['city_id'] is None
+    bad = lambda **kw: post_register(client, form(rc, n=9, **kw))
+    assert bad(country='SA', city_id=None, city_name='', pincode='').status_code == 422                 # a city is needed
+    assert bad(country='AE', city_id=None, city_name='Dubai', pincode='', holder='business').status_code == 422   # businesses register from India
+    assert bad(phone='12345').status_code == 422
+    assert upload(client, h, 'selfie').status_code == 200
+    assert apply_as_provider(client, rc, h, documents=('pan', 'id_proof')).json()['error']['code'] == 'provider_in_india'
+
+
+def test_a_live_photo_is_needed_and_iphone_photos_are_converted(client, rc):
+    import pillow_heif
+    body, h = register(client, rc, photo=False)
+    assert client.get(f'{API}/portal/me', headers=h).json()['has_photo'] is False
+    assert client.post(f'{API}/portal/requests', headers=h, json={}).status_code == 422                 # shape first
+    from test_reclaim_cases import case_form
+    assert client.post(f'{API}/portal/requests', headers=h, json=case_form(rc)).json()['error']['code'] == 'photo_required'
+    assert upload(client, h, 'selfie', PDF, 'me.pdf').json()['error']['code'] == 'document_type'        # a photo, not a document
+    pillow_heif.register_heif_opener(); out = io.BytesIO(); Image.new('RGB', (40, 30), 'orange').save(out, 'HEIF')
+    heic = upload(client, h, 'selfie', out.getvalue(), 'IMG_0001.HEIC').json()
+    assert heic['content_type'] == 'image/jpeg' and heic['filename'].endswith('.jpg')                    # converted, so every browser can show it
+    again = upload(client, h, 'selfie').json()
+    docs = client.get(f'{API}/portal/business', headers=h).json()['documents']
+    assert [d['id'] for d in docs if d['kind'] == 'selfie'] == [again['id']]                            # a new photo replaces the old one
+    assert client.post(f'{API}/portal/requests', headers=h, json=case_form(rc)).json()['status'] == 'open'
+
+
+def test_offers_give_free_months_to_the_first_providers(client, rc):
+    from datetime import date
+    r = client.post(f'{API}/admin/offers', headers=rc['h']['manager'], json={'name': 'Launch: first 2 providers free for a year', 'free_months': 12, 'max_providers': 2,
+                                                                              'starts_on': str(date.today())})
+    assert r.status_code == 200 and r.json()['used'] == 0
+    assert client.post(f'{API}/admin/offers', headers=rc['h']['reviewer'], json={'name': 'x', 'free_months': 1, 'starts_on': str(date.today())}).status_code == 403
+    firsts = [approved_provider(client, rc, n=n, pan=f'ABCPK123{n}L') for n in (1, 2, 3)]
+    detail = [client.get(f'{API}/admin/accounts/{ident}', headers=rc['h']['reviewer']).json() for _, _, ident in firsts]
+    assert [d['subscriptions'][0]['amount'] if d['subscriptions'] else None for d in detail] == ['0.00', '0.00', None]   # only the first two
+    assert detail[0]['subscriptions'][0]['reference'].startswith('Offer: Launch') and detail[0]['subscribed_until'] > str(date.today().replace(year=date.today().year + 1, day=1))[:7]
+    offers = client.get(f'{API}/admin/setup', headers=rc['h']['manager']).json()['offers']
+    assert offers[0]['used'] == 2
+    paid = client.post(f"{API}/admin/accounts/{firsts[0][2]}/subscriptions", headers=rc['h']['finance'], json={'months': 1, 'reference': 'UPI 1'}).json()
+    assert paid['subscriptions'][0]['starts_on'] > detail[0]['subscribed_until']                        # a payment starts after the free year
+
+
 def test_subscriptions_are_recorded_by_finance(client, rc):
     body, h, ident = approved_provider(client, rc)
     path = f'{API}/admin/accounts/{ident}/subscriptions'
     assert client.post(path, headers=rc['h']['reviewer'], json={'months': 1, 'reference': 'UPI 123'}).status_code == 403
     first = client.post(path, headers=rc['h']['finance'], json={'months': 1, 'reference': 'UPI 4411'}).json()
-    assert first['subscribed_until'] and first['subscriptions'][0]['amount'] == '499.00'
+    assert first['subscribed_until'] and first['subscriptions'][0]['amount'] == '500.00'
     second = client.post(path, headers=rc['h']['manager'], json={'months': 2, 'reference': 'UPI 4412'}).json()
-    assert second['subscriptions'][0]['starts_on'] > first['subscribed_until'] and second['subscriptions'][0]['amount'] == '998.00'   # extends, never overlaps
+    assert second['subscriptions'][0]['starts_on'] > first['subscribed_until'] and second['subscriptions'][0]['amount'] == '1000.00'   # extends, never overlaps
     assert client.get(f'{API}/portal/work', headers=h).json()['subscription']['until'] == first['subscribed_until']   # the period paid for today
     other, ho = register(client, rc, n=2)
     other_id = client.get(f'{API}/portal/business', headers=ho).json()['id']

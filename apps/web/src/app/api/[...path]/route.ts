@@ -51,10 +51,10 @@ async function handle(request: NextRequest, context: Context) {
   const marketplacePath = /^portal\/marketplace\/(?:options|products|requests(?:\/[0-9a-f-]{36}(?:\/(?:pay|cancel|files(?:\/[0-9a-f-]{36})?))?)?)$/.test(path) || path === 'marketplace/requests';
   const insightsPath = path === 'insights/overview' && request.method === 'GET';
   const resetPath = /^auth\/password-reset\/(?:request|complete|[A-Za-z0-9_-]{30,64})$/.test(path);
-  const reclaimPublic = /^reclaim\/public\/(?:options|register|invitations\/[A-Za-z0-9_-]{20,64}(?:\/accept)?)$/.test(path);
-  const reclaimPath = reclaimPublic || /^reclaim\/(?:portal\/(?:me|business|provider|offer|team(?:\/[0-9a-f-]{36})?|documents(?:\/[0-9a-f-]{36})?|requests(?:\/[0-9a-f-]{36}(?:\/(?:cancel|accept|close))?)?|work(?:\/[0-9a-f-]{36}(?:\/(?:responses|withdraw))?)?)|admin\/(?:setup|settings|services(?:\/[0-9a-f-]{36})?|cities(?:\/[0-9a-f-]{36})?|accounts(?:\/[0-9a-f-]{36}(?:\/(?:decision|gst-check|pan|subscriptions|requested-services|documents\/[0-9a-f-]{36}|members\/[0-9a-f-]{36}\/reset-link))?)?|cases(?:\/[0-9a-f-]{36}(?:\/decision)?)?))$/.test(path);
-  const reclaimUpload = path === 'reclaim/portal/documents';
-  const reclaimDownload = request.method === 'GET' && /^reclaim\/(?:portal\/documents\/[0-9a-f-]{36}|admin\/accounts\/[0-9a-f-]{36}\/documents\/[0-9a-f-]{36})$/.test(path);
+  const reclaimPublic = /^reclaim\/public\/(?:options|register|phone\/(?:start|verify|registration)|invitations\/[A-Za-z0-9_-]{20,64}(?:\/accept)?)$/.test(path);
+  const reclaimPath = reclaimPublic || /^reclaim\/(?:portal\/(?:me|business|provider|offer|notifications|updates(?:\/(?:seen|opened))?|team(?:\/[0-9a-f-]{36})?|documents(?:\/[0-9a-f-]{36})?|requests(?:\/[0-9a-f-]{36}(?:\/(?:cancel|accept|pay|complete))?)?|work(?:\/[0-9a-f-]{36}(?:\/(?:responses|withdraw|delivered|start|location))?)?|jobs\/[0-9a-f-]{36}\/(?:meeting|dispute(?:\/reply)?|files(?:\/[0-9a-f-]{36})?))|admin\/(?:setup|settings|offers(?:\/[0-9a-f-]{36})?|services(?:\/[0-9a-f-]{36})?|cities(?:\/[0-9a-f-]{36})?|accounts(?:\/[0-9a-f-]{36}(?:\/(?:decision|gst-check|pan|subscriptions|requested-services|documents\/[0-9a-f-]{36}|members\/[0-9a-f-]{36}\/reset-link))?)?|cases(?:\/[0-9a-f-]{36}(?:\/decision)?)?|disputes(?:\/[0-9a-f-]{36}\/assign)?)|arbitration\/disputes(?:\/[0-9a-f-]{36}(?:\/decision)?)?)$/.test(path);
+  const reclaimUpload = path === 'reclaim/portal/documents' || /^reclaim\/portal\/jobs\/[0-9a-f-]{36}\/files$/.test(path);
+  const reclaimDownload = request.method === 'GET' && /^reclaim\/(?:portal\/documents\/[0-9a-f-]{36}|portal\/jobs\/[0-9a-f-]{36}\/files\/[0-9a-f-]{36}|admin\/accounts\/[0-9a-f-]{36}\/documents\/[0-9a-f-]{36}|admin\/cases\/[0-9a-f-]{36}\/files\/[0-9a-f-]{36}|arbitration\/disputes\/[0-9a-f-]{36}\/files\/[0-9a-f-]{36})$/.test(path);
   const competitorPath = /^competitor-watch\/(?:status|sites(?:\/[0-9a-f-]{36}(?:\/run)?)?|runs(?:\/[0-9a-f-]{36}(?:\/stop)?)?|prices(?:\/import|\/[0-9a-f-]{36}(?:\/(?:history|match))?)?|suggestions(?:\/[0-9a-f-]{36}(?:\/(?:review|picture))?)?)$/.test(path);
   const commercePath = marketplacePath || /^commerce\/admin\/catalog\/(?:meta|categories|products(?:\/[0-9a-f-]{36})?|configurable(?:\/[0-9a-f-]{36})?|sets(?:\/[0-9a-f-]{36})?)$/.test(path) || /^commerce\/admin\/(?:settings|waiting-orders|allocate-waiting|access|media|quotations|enquiries(?:\/[0-9a-f-]{36}\/(?:review|files\/[0-9a-f-]{36}))?)$/.test(path) || /^portal\/(?:me|price|cart(?:\/quote)?|checkout|orders(?:\/[0-9a-f-]{36}(?:\/(?:reorder|cancel))?)?|account|statement|wishlist(?:\/[0-9a-f-]{36})?|reviews\/[0-9a-f-]{36}|enquiries(?:\/[0-9a-f-]{36}\/(?:submit|files(?:\/[0-9a-f-]{36})?))?)$/.test(path) || /^commerce\/admin\/reviews(?:\/[0-9a-f-]{36}\/status)?$/.test(path);
   const onboardingPublic = /^public\/suppliers\/[a-z0-9-]{3,60}(?:\/(?:start|application|submit|documents(?:\/[0-9a-f-]{36})?))?$/.test(path) || /^public\/supplier-invites\/[A-Za-z0-9_-]{20,64}(?:\/opt-out)?$/.test(path);
@@ -80,8 +80,10 @@ async function handle(request: NextRequest, context: Context) {
     // Next's internal URL can use localhost even when a browser connects to
     // 127.0.0.1. Host is the browser-facing authority; production proxies set
     // APP_ORIGIN explicitly so TLS termination is handled correctly.
-    const expectedOrigin = process.env.APP_ORIGIN || `${request.nextUrl.protocol}//${request.headers.get("host")}`;
-    if (request.headers.get("origin") !== expectedOrigin) return error(403, "invalid_origin", "This request origin is not allowed.");
+    // Behind a tunnel or TLS proxy (e.g. testing the RECLAIM phone app) the browser uses https while Next sees http: accept the forwarded scheme for the same host.
+    const host = request.headers.get("host"); const forwarded = request.headers.get("x-forwarded-proto");
+    const expected = process.env.APP_ORIGIN ? [process.env.APP_ORIGIN] : [`${request.nextUrl.protocol}//${host}`, ...(forwarded ? [`${forwarded.split(",")[0].trim()}://${host}`] : [])];
+    if (!expected.includes(request.headers.get("origin") || "")) return error(403, "invalid_origin", "This request origin is not allowed.");
   }
   const token = request.cookies.get(cookieNames.access)?.value;
   const refresh = request.cookies.get(cookieNames.refresh)?.value;
@@ -142,8 +144,11 @@ async function handle(request: NextRequest, context: Context) {
       } });
     }
     const data = await upstream.json();
-    const isSession = ["auth/login", "auth/refresh"].includes(path);
-    const response = NextResponse.json(isSession && upstream.ok ? { user: data.user } : data, {
+    // RECLAIM's mobile sign-in and registration also start a session when they succeed; the tokens go into cookies, never to the page.
+    const reclaimSession = ["reclaim/public/phone/verify", "reclaim/public/register"].includes(path) && upstream.ok && typeof data?.access_token === "string";
+    const isSession = ["auth/login", "auth/refresh"].includes(path) || reclaimSession;
+    const visible = reclaimSession ? Object.fromEntries(Object.entries(data).filter(([key]) => key !== "access_token" && key !== "refresh_token")) : isSession && upstream.ok ? { user: data.user } : data;
+    const response = NextResponse.json(visible, {
       status: upstream.status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
     });
     if (isSession && upstream.ok) setSession(response, data as TokenPair);

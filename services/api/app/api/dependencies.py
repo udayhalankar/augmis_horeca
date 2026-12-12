@@ -12,6 +12,7 @@ from app.services.access import permission_codes
 from app.core.config import get_settings
 from app.core.audit_context import identify
 
+from app.services.auth import idle_expired
 bearer = HTTPBearer(auto_error=False)
 # Outside RECLAIM users are refused everywhere except these addresses, so a new or loosely guarded endpoint is never open to them.
 RECLAIM_PORTAL_PATHS = ('/api/v1/auth/', '/api/v1/reclaim/portal/')
@@ -24,7 +25,7 @@ def current_user(request: Request, credentials: HTTPAuthorizationCredentials | N
     session = db.get(AuthSession, uuid.UUID(claims['sid']))
     user = db.get(User, uuid.UUID(claims['sub']))
     if (not session or not user or session.user_id != user.id or session.revoked_at
-            or session.expires_at <= utcnow() or session.last_seen_at + timedelta(minutes=get_settings().session_idle_minutes) <= utcnow() or not user.is_active or not user.company.is_active
+            or session.expires_at <= utcnow() or idle_expired(session) or not user.is_active or not user.company.is_active
             or str(user.company_id) != claims['company_id']):
         fail(401, 'session_revoked', 'Your session is no longer active. Please sign in again.')
     if 'reclaim.portal' in permission_codes(user) and not request.url.path.startswith(RECLAIM_PORTAL_PATHS):

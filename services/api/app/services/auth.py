@@ -14,6 +14,27 @@ from app.services.access import user_info
 from app.core.audit_context import identify
 
 
+APP = 'RECLAIM app'   # sessions of RECLAIM people (not staff): long-lived and not ended by idleness
+
+
+def idle_expired(session) -> bool:
+    if session.client_name == APP: return False
+    return session.last_seen_at + timedelta(minutes=get_settings().session_idle_minutes) <= utcnow()
+
+
+def start_session(db: Session, user: User, client_name: str) -> AuthSession:
+    from app.services.access import permission_codes
+    settings = get_settings()
+    if client_name in ('RECLAIM', APP) and 'reclaim.portal' in permission_codes(user):
+        client_name, days = APP, settings.reclaim_app_session_days
+    else:
+        client_name = APP + ' (staff)' if client_name == APP else client_name
+        days = settings.refresh_token_days
+    session = AuthSession(user_id=user.id, client_name=client_name, expires_at=utcnow() + timedelta(days=days))
+    db.add(session); db.flush()
+    return session
+
+
 def record_audit(db: Session, user: User | None, action: str, request_id: str):
     if user: identify(db,user)
     db.add(AuditEvent(company_id=user.company_id if user else None,
@@ -47,10 +68,7 @@ def login(db: Session, data: LoginInput, ip: str, request_id: str) -> TokenPair:
         db.commit()
         fail(401, 'invalid_credentials', 'Email or password is incorrect.')
     throttle.failures = 0
-    session = AuthSession(user_id=user.id, client_name=data.client_name,
-                          expires_at=utcnow() + timedelta(days=get_settings().refresh_token_days))
-    db.add(session)
-    db.flush()
+    session = start_session(db, user, data.client_name)
     pair = issue_pair(db, user, session)
     record_audit(db, user, 'auth.login', request_id)
     db.commit()
@@ -68,7 +86,7 @@ def refresh(db: Session, raw: str, request_id: str) -> TokenPair:
         record_audit(db, user, 'auth.refresh_reuse', request_id)
         db.commit()
         fail(401, 'refresh_reused', 'This session was revoked. Please sign in again.')
-    if session.revoked_at or session.expires_at <= utcnow() or session.last_seen_at + timedelta(minutes=get_settings().session_idle_minutes) <= utcnow() or not user.is_active or not user.company.is_active:
+    if session.revoked_at or session.expires_at <= utcnow() or idle_expired(session) or not user.is_active or not user.company.is_active:
         fail(401, 'invalid_refresh', 'Please sign in again.')
     # Automatic token rotation does not extend the idle activity window.
     token.used_at = utcnow()

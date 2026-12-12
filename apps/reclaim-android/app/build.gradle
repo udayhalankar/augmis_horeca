@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.reclaim.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.reclaim.app'
+        minSdk 29          // Android 10 and later
+        targetSdk 36
+        versionCode 1
+        versionName '0.1-pilot'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
