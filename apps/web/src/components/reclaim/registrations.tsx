@@ -9,6 +9,8 @@ import {api} from "@/lib/api";
 import {ErrorMessage} from "@/components/masters/master-workspace";
 import {DocumentViewer, type Viewable} from "./document-viewer";
 import {countryName} from "./live-photo";
+import {ChoicePicker} from "./pickers";
+import {RatingLine, ReviewItem, type Rating, type Review} from "./profile";
 import "./reclaim.css";
 
 type Tab = "pending" | "returned" | "approved" | "rejected" | "suspended" | "all";
@@ -36,7 +38,8 @@ export function ReclaimRegistrations() {
       {label}<span className="rcl-count">{data?.counts[key] ?? 0}</span></button>)}</div>
     <form className="rcl-filters" role="search" onSubmit={e => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
       <label className="rcl-search"><Search aria-hidden="true"/><span className="sr-only">Search accounts</span><input type="search" placeholder="Name, GSTIN, email, mobile or reference" value={q} onChange={e => setQ(e.target.value)}/></label>
-      <label><span className="sr-only">Type</span><select value={holder} onChange={e => { setHolder(e.target.value); setPage(1); }}><option value="">People and businesses</option><option value="individual">People</option><option value="business">Businesses</option></select></label>
+      <ChoicePicker label="Type" hideLabel value={holder} onChange={x => { setHolder(x); setPage(1); }}
+        choices={[{value: "", label: "People and businesses"}, {value: "individual", label: "People"}, {value: "business", label: "Businesses"}]}/>
       <button className="button-secondary">Search</button></form>
     <ErrorMessage error={error}/>
     <section className="rcl-card"><div className="table-scroll"><table className="rcl-table"><thead><tr><th>Name</th><th>Type</th><th>GSTIN</th><th>City</th><th>Sent</th><th>Status</th></tr></thead>
@@ -57,7 +60,9 @@ type Detail = Row & {requested_services: string[]; has_selfie: boolean; country:
   terms_accepted_at: string; registered_from: {lat: string; lng: string; accuracy: number; at: string; map: string} | null; can_review: boolean; can_record_payment: boolean; gst_outcome: "" | GstOutcome; gst_auto_ready: boolean; documents: Doc[]; documents_missing: string | null;
   gst_check: {problem?: string; legal_name?: string; trade_name?: string; gst_status?: string; registered_on?: string; taxpayer_type?: string; state?: string; checked_at?: string};
   subscribed_until: string | null; subscription_fee: string; subscriptions: {id: string; starts_on: string; ends_on: string; amount: string; reference: string; status: string}[];
-  members: {id: string; full_name: string; email: string; role: string; status: string}[]; history: {action: string; at: string; by: string; note: string}[]};
+  members: {id: string; full_name: string; email: string; role: string; status: string}[];
+  about: string; languages: string[]; qualification_checked_at: string | null; rating: Rating; reviews: (Review & {case_id: string; case_code: string})[];
+  suggestions: {id: string; kind: "service" | "place"; name: string; status: string; note: string; created_at: string}[]; history: {action: string; at: string; by: string; note: string}[]};
 type Action = "approve" | "return" | "reject" | "suspend" | "reinstate";
 const ACTIONS: [Action, string, string][] = [["approve", "Approve the application", "They can respond to requests in their services and cities."],
   ["return", "Return the application", "They correct it and send it again. They see your reason."], ["reject", "Reject the application", "They cannot offer services. They can still ask for services."],
@@ -103,6 +108,7 @@ export function ReclaimRegistration() {
         <h3>Documents</h3>{d.documents.length ? <ul className="rcl-docs">{d.documents.map(x => <li key={x.id}><span className="rcl-doc"><FileText aria-hidden="true"/>
           <button type="button" className="button-text" onClick={() => setViewing({url: `/api/reclaim/admin/accounts/${id}/documents/${x.id}`, title: `${DOC_LABEL[x.kind] || x.kind}: ${d.trade_name || d.legal_name}`, filename: x.filename})}>{DOC_LABEL[x.kind] || x.kind}</button><small>{Math.ceil(x.size / 1024)} KB · {date(x.created_at)}</small></span></li>)}</ul> : <p className="muted">No documents.</p>}
         <p className="muted">Opening the PAN or a document is recorded in the history.</p>{viewing && <DocumentViewer doc={viewing} onClose={() => { setViewing(null); void load(); }}/>}</section>}
+      {d.provider_status !== "none" && <StaffProfile d={d} busy={busy} run={run} reload={load} setNotice={setNotice}/>}
       {d.gstin && <section className="rcl-card"><h2>GST check</h2>
         {d.gst_outcome && <div className={`rcl-gst ${GST_OUTCOME[d.gst_outcome][1]}`}><strong>{GST_OUTCOME[d.gst_outcome][0]}</strong>{d.gst_check.problem && <span>{d.gst_check.problem}</span>}</div>}
         <dl className="rcl-facts"><div><dt>GSTIN</dt><dd className="rcl-mono">{d.gstin}</dd></div>
@@ -133,7 +139,8 @@ export function ReclaimRegistration() {
       {d.provider_status === "approved" && <section className="rcl-card"><h2>Subscription</h2>
         <p>{d.subscribed_until ? `Paid until ${shortDate(d.subscribed_until)}.` : "No active subscription: requests for subscription services are hidden from this provider."}</p>
         {d.can_record_payment && <form className="rcl-plain" onSubmit={e => { e.preventDefault(); void run(() => api.request<Detail>(`/reclaim/admin/accounts/${id}/subscriptions`, "POST", {months, reference: reference.trim()}), r => { setD(r); setReference(""); setNotice("Payment recorded."); }); }}>
-          <div className="rcl-fields"><label>Months<select value={months} onChange={e => setMonths(Number(e.target.value))}>{[1, 3, 6, 12].map(n => <option key={n} value={n}>{n} × ₹{Number(d.subscription_fee).toLocaleString("en-IN")}</option>)}</select></label>
+          <div className="rcl-fields"><div className="rcl-field"><ChoicePicker label="Months" value={String(months)} onChange={x => setMonths(Number(x))}
+            choices={[1, 3, 6, 12].map(n => ({value: String(n), label: `${n} month${n > 1 ? "s" : ""}`, text: `${n} × ₹${Number(d.subscription_fee).toLocaleString("en-IN")}`}))}/></div>
             <label>Payment reference<input required minLength={3} maxLength={120} placeholder="UPI or bank reference" value={reference} onChange={e => setReference(e.target.value)}/></label></div>
           <div className="form-actions"><button className="button-secondary" disabled={busy}>Record payment</button></div></form>}
         {d.subscriptions.length > 0 && <ul className="rcl-people">{d.subscriptions.map(s => <li key={s.id}><strong>{shortDate(s.starts_on)} – {shortDate(s.ends_on)}</strong><small>₹{Number(s.amount).toLocaleString("en-IN")} · {s.reference}</small></li>)}</ul>}</section>}
@@ -173,4 +180,36 @@ function FacePair({id, docs}: {id: string; docs: Doc[]}) {
       : <div className="rcl-faces">{shown.map(x => <figure key={x.label}>{x.src
           // eslint-disable-next-line @next/next/no-img-element -- an in-memory private photo
           ? <img src={x.src} alt={x.label}/> : <div className="rcl-live-empty"><span>{x.label === "Photo ID" ? "The photo ID is a PDF or missing; open it from Documents." : "Not available."}</span></div>}<figcaption>{x.label}</figcaption></figure>)}</div>}</section>;
+}
+
+/** Staff view of the public profile: qualification check, ratings (hide unfair reviews with a reason) and the provider's suggestions. */
+function StaffProfile({d, busy, run, reload, setNotice}: {d: Detail; busy: boolean; run: <T>(fn: () => Promise<T>, done?: (r: T) => void) => Promise<void>;
+  reload: () => Promise<void>; setNotice: (x: string) => void}) {
+  const [hiding, setHiding] = useState(""); const [why, setWhy] = useState("");
+  const setHidden = (id: string, hidden: boolean, note = "") => void run(() => api.request(`/reclaim/admin/reviews/${id}`, "POST", {hidden, note}),
+    () => { setHiding(""); setWhy(""); setNotice(hidden ? "Review hidden." : "Review shown again."); void reload(); });
+  const checked = d.provider_status === "approved" && !!d.qualification_checked_at;
+  return <section className="rcl-card"><h2>Profile and ratings</h2>
+    <p className="muted">Requesters see this profile once the provider responds to their request. Phone, address, PAN and documents are never shown.</p>
+    <dl className="rcl-facts">
+      <div><dt>About</dt><dd>{d.about || "—"}</dd></div>
+      <div><dt>Languages</dt><dd>{d.languages.join(", ") || "—"}</dd></div>
+      <div><dt>Training</dt><dd>{d.qualification || "—"} {d.qualification && (checked ? <span className="rcl-badge-ok">Checked {date(d.qualification_checked_at)}</span>
+        : <span className="rcl-badge-wait">Not checked</span>)}</dd></div>
+      <div><dt>Rating</dt><dd><RatingLine rating={d.rating}/></dd></div></dl>
+    {d.qualification && !checked && d.provider_status === "approved" && <button type="button" className="button-secondary" disabled={busy}
+      onClick={() => void run(() => api.request(`/reclaim/admin/accounts/${d.id}/qualification-checked`, "POST", {}), () => { setNotice("Training marked as checked."); void reload(); })}>
+      Mark training checked</button>}
+    <h3>Reviews</h3>{d.reviews.length ? <ul className="rcl-reviews">{d.reviews.map(r => <ReviewItem key={r.id} r={r} by={d.trade_name || d.legal_name}><div className="rcl-review-staff"><small className="muted">Request <Link href={`/reclaim/cases/${r.case_id}`}>{r.case_code}</Link></small>{" "}
+      {r.hidden ? <button type="button" className="button-text" disabled={busy} onClick={() => setHidden(r.id, false)}>Show again</button>
+        : hiding === r.id ? <form className="rcl-inline-form" onSubmit={e => { e.preventDefault(); setHidden(r.id, true, why.trim()); }}>
+          <label>Why hide it?<input value={why} onChange={e => setWhy(e.target.value)} minLength={10} maxLength={300} required/></label>
+          <button className="button-secondary" disabled={busy || why.trim().length < 10}>Hide review</button>
+          <button type="button" className="button-text" onClick={() => setHiding("")}>Cancel</button></form>
+        : <button type="button" className="button-text" disabled={busy} onClick={() => { setHiding(r.id); setWhy(""); }}>Hide…</button>}</div></ReviewItem>)}</ul>
+      : <p className="muted">No reviews yet.</p>}
+    {!!d.suggestions.length && <><h3>Suggested by this provider</h3><ul className="rcl-list">{d.suggestions.map(x => <li key={x.id}>
+      {x.kind === "service" ? "Service" : "Place"}: <strong>{x.name}</strong> — {x.status === "pending" ? "waiting" : x.status}{x.note && x.status === "declined" ? ` (${x.note})` : ""}</li>)}</ul>
+      <p className="muted">Approve or decline suggestions in <Link href="/reclaim">Setup</Link>.</p></>}
+  </section>;
 }

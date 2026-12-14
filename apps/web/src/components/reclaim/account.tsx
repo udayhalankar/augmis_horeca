@@ -12,9 +12,11 @@ import {DENIED, canOpenSettings, getLocation, openAppSettings, type Spot} from "
 import {COUNTRIES, LivePhoto, countryName, uploadLivePhoto} from "./live-photo";
 import {DocumentViewer, type Viewable} from "./document-viewer";
 import {ThemePicker} from "./look";
+import {MapPreview, PlaceFinder, type Found} from "./place-finder";
+import {ChoicePicker, CityPicker, PlacesPicker, groupChoices, placeName, usePlaces, type Place} from "./pickers";
 
-type City = {id: string; name: string; state: string};
-type Options = {password_rule: string; password_min_length: number; categories: Record<string, string>; services: Service[]; cities: City[]};
+type City = Place;
+type Options = {password_rule: string; password_min_length: number; categories: Record<string, string>; services: Service[]};
 type Holder = "individual" | "business";
 type Profile = {holder: Holder; legal_name: string; trade_name: string; gstin: string; contact_name: string; phone: string; address: string; pincode: string; country: string; city_id: string; city_name: string};
 const blank: Profile = {holder: "individual", legal_name: "", trade_name: "", gstin: "", contact_name: "", phone: "", address: "", pincode: "", country: "IN", city_id: "", city_name: ""};
@@ -23,7 +25,10 @@ const RITUAL = ["temple", "ancestral", "shanti", "home"];
 const toggle = (list: string[], id: string) => list.includes(id) ? list.filter(x => x !== id) : [...list, id];
 
 /** Name, contact and address: the same for registering and for changing account details. */
-function ProfileFields({v, set, cities, locked, phone}: {v: Profile; set: (v: Profile) => void; cities: City[]; locked?: boolean; phone?: string}) {
+/** 🇮🇳 from "IN": two regional-indicator letters. */
+const flag = (code: string) => code.length === 2 ? String.fromCodePoint(...[...code.toUpperCase()].map(c => 0x1f1a5 + c.charCodeAt(0))) : "🌐";
+
+function ProfileFields({v, set, cities, locked, phone, scope = "portal"}: {v: Profile; set: (v: Profile) => void; cities: City[]; locked?: boolean; phone?: string; scope?: "portal" | "public"}) {
   const field = (key: keyof Profile) => ({value: v[key], onChange: (e: {target: {value: string}}) => set({...v, [key]: e.target.value})});
   const business = v.holder === "business"; const india = v.country === "IN";
   return <>
@@ -38,9 +43,10 @@ function ProfileFields({v, set, cities, locked, phone}: {v: Profile; set: (v: Pr
       {phone ? <div className="rcl-fixed"><span>Mobile number</span><strong>{phone}</strong><small>Verified. You sign in with it. Shared only with a provider you choose.</small></div>
         : <label>Mobile number<input required type="tel" inputMode="tel" maxLength={24} autoComplete="tel" placeholder={india ? "98200 12345" : "+971 50 123 4567"} {...field("phone")}/>
         <small>{india ? "Indian mobile number." : "With your country code."} Shared only with a provider you choose.</small></label>}
-      {!business && <label>Country where you live<select required autoComplete="country" {...field("country")}>{COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select>
-        {!india && <small>Living abroad? You can ask for services in India from anywhere.</small>}</label>}
-      {india ? <label>City<select required {...field("city_id")}><option value="">Choose a city</option>{cities.map(c => <option key={c.id} value={c.id}>{c.name}, {c.state}</option>)}</select></label>
+      {!business && <div className="rcl-field"><ChoicePicker label="Country where you live" title="Where do you live?" value={v.country} onChange={x => set({...v, country: x})} searchHint="Search, e.g. UAE, USA"
+          choices={COUNTRIES.map(([code, name]) => ({value: code, label: name, icon: <span className="rcl-flag" aria-hidden="true">{flag(code)}</span>}))}/>
+        {!india && <small>Living abroad? You can ask for services in India from anywhere.</small>}</div>}
+      {india ? <div className="rcl-field"><CityPicker cities={cities} value={v.city_id} onChange={x => set({...v, city_id: x})} label="Your city, town or village" title="Where do you live?" areas={scope}/></div>
         : <label>City<input required minLength={2} maxLength={120} autoComplete="address-level2" {...field("city_name")}/></label>}
       <label className="rcl-wide">Address<textarea required rows={2} minLength={10} maxLength={500} autoComplete="street-address" {...field("address")}/></label>
       {india ? <label>PIN code<input required inputMode="numeric" pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" {...field("pincode")}/></label>
@@ -56,11 +62,13 @@ export function ReclaimRegister() {
   const [v, setV] = useState<Profile>(blank); const [email, setEmail] = useState(""); const [terms, setTerms] = useState(false); const [offer, setOffer] = useState(false);
   const [place, setPlace] = useState<Spot | null>(null); const [placeError, setPlaceError] = useState(""); const [locating, setLocating] = useState(false);
   const [photo, setPhoto] = useState<Blob | null>(null); const [whatsapp, setWhatsapp] = useState(false); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false);
+  const publicPlaces = usePlaces("public");
   useEffect(() => { void api.request<Options>("/reclaim/public/options").then(setOptions).catch((e: unknown) => e instanceof ApiError && e.status === 404 ? setClosed(true) : setError(e)); }, []);
   useEffect(() => { if (token) void api.request<{phone: string}>("/reclaim/public/phone/registration", "POST", {phone_token: token}).then(r => setPhone(r.phone)).catch(() => setPhoneFailed(true)); }, [token]);
   const locate = useCallback(() => { setLocating(true); setPlaceError(""); getLocation().then(setPlace).catch((x: Error) => setPlaceError(x.message)).finally(() => setLocating(false)); }, []);
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(null);
+    if (v.country === "IN" && !v.city_id) { setError(new Error("Choose your city.")); return; }
     if (!place) { setError(new Error("Share your location to register.")); return; }
     if (!photo) { setError(new Error("Take your live photo.")); return; }
     setBusy(true);
@@ -76,7 +84,7 @@ export function ReclaimRegister() {
   if (!options || !phone) return <PublicFrame><Problem error={error}/>{!error && <p>Loading…</p>}</PublicFrame>;
   return <PublicFrame><h1>Create a RECLAIM account</h1><p className="muted">One account to ask for services, and to offer your own if you wish.</p>
     <form method="post" className="rcl-form" onSubmit={e => void submit(e)}><fieldset disabled={busy} className="rcl-plain">
-      <ProfileFields v={v} set={setV} cities={options.cities} phone={phone}/>
+      <ProfileFields v={v} set={setV} cities={publicPlaces || []} phone={phone} scope="public"/>
       <fieldset className="rcl-section"><legend>Your location</legend>
         <p className="muted">RECLAIM records where you are when you register, to protect everyone from fake accounts. Only RECLAIM staff see it.</p>
         {place ? <p className="rcl-located" role="status"><MapPin aria-hidden="true"/>Location shared{place.accuracy ? ` (within about ${place.accuracy} m)` : ""}. <button type="button" className="rcl-link" onClick={locate}>Share again</button></p>
@@ -128,7 +136,8 @@ export function ReclaimJoin() {
 
 type Doc = {id: string; kind: "selfie" | "pan" | "id_proof" | "qualification" | "other"; filename: string; content_type: string; size: number; created_at: string};
 type Account = Profile & {notify_email: boolean; notify_whatsapp: boolean; subscription_needed: boolean; requested_service_ids: string[]; requested_services: string[]; id: string; code: string; status: string; provider_status: string; email: string; city: string; services: string[]; work_cities: string[]; service_ids: string[];
-  city_ids: string[]; experience: string; qualification: string; pan_last4: string; subscribed_until: string | null; version: number; documents: Doc[]; can_apply: boolean};
+  city_ids: string[]; experience: string; qualification: string; pan_last4: string; subscribed_until: string | null; version: number; documents: Doc[]; can_apply: boolean;
+  about: string; languages: string[]; qualification_checked_at: string | null};
 const useAccount = () => {
   const [a, setA] = useState<Account | null>(null); const [error, setError] = useState<unknown>(null);
   const load = useCallback(() => api.request<Account>("/reclaim/portal/business").then(x => { setA(x); setError(null); }).catch(setError), []);
@@ -139,18 +148,20 @@ const useAccount = () => {
 export function ReclaimAccount() { return <PortalFrame><AccountPage/></PortalFrame>; }
 
 function AccountPage() {
-  const {me, reload} = usePortal(); const {a, setA, error, setError} = useAccount();
+  const {me, reload} = usePortal(); const places = usePlaces() || []; const {a, setA, error, setError, load} = useAccount();
   const [edit, setEdit] = useState<Profile | null>(null); const [notice, setNotice] = useState(""); const [busy, setBusy] = useState(false);
   if (me.account.role !== "owner") return <><h1>Account</h1><p className="muted">You are a team member of {me.account.name}. The account owner manages its details.</p><section className="rcl-card"><ThemePicker/></section></>;
   if (!a) return <><h1>Account</h1><Problem error={error}/></>;
   async function save(e: FormEvent) {
-    e.preventDefault(); if (!edit || !a) return; setBusy(true); setError(null); setNotice("");
+    e.preventDefault(); if (!edit || !a) return; setError(null); setNotice("");
+    if (edit.country === "IN" && !edit.city_id) { setError(new Error("Choose your city.")); return; }
+    setBusy(true);
     try { setA(await api.request<Account>("/reclaim/portal/business", "PUT", {...edit, city_id: edit.city_id || null, version: a.version})); setEdit(null); setNotice("Saved."); await reload(); }
     catch (x) { setError(x); } finally { setBusy(false); }
   }
   return <><h1>Account</h1><StatusBanner me={me}/>{notice && <p role="status" className="success-notice">{notice}</p>}<Problem error={error}/>
     {edit ? <form method="post" className="rcl-form" onSubmit={e => void save(e)}><fieldset disabled={busy} className="rcl-plain">
-        <ProfileFields v={edit} set={setEdit} cities={me.cities} locked/>
+        <ProfileFields v={edit} set={setEdit} cities={places} locked/>
         {a.provider_status === "approved" && edit.holder === "business" && <p className="rcl-note">Changing the GSTIN or registered name sends your provider approval back for checking.</p>}
         <div className="form-actions"><button className="button-primary">{busy ? "Saving…" : "Save"}</button><button type="button" className="button-secondary" onClick={() => setEdit(null)}>Cancel</button></div></fieldset></form>
       : <section className="rcl-card"><dl className="rcl-facts">
@@ -163,12 +174,15 @@ function AccountPage() {
     <section className="rcl-card"><h2>Offering services</h2>
       {a.provider_status === "approved" ? <OfferingCard a={a} onSaved={x => { setA(x); setNotice(""); }}/>
         : a.provider_status === "pending" ? <p>RECLAIM is checking your application.</p>
-        : <><p className="muted">Priests, helpers and businesses can offer services after RECLAIM checks their PAN and documents.</p><div><Link className="button-primary" href="/reclaim-portal/offer">{a.provider_status === "none" ? "Apply to offer services" : "Update my application"}</Link></div></>}</section><section className="rcl-card"><ThemePicker/></section></>;
+        : <><p className="muted">Priests, helpers and businesses can offer services after RECLAIM checks their PAN and documents.</p><div><Link className="button-primary" href="/reclaim-portal/offer">{a.provider_status === "none" ? "Apply to offer services" : "Update my application"}</Link></div></>}</section>
+    {a.provider_status !== "none" && <ProfileCard a={a} onSaved={() => { void load(); setNotice("Profile saved."); }}/>}
+    {a.provider_status === "approved" && <SuggestBox/>}
+    <section className="rcl-card"><ThemePicker/></section></>;
 }
 
 /** An approved provider's services and cities, and changing them. */
 function OfferingCard({a, onSaved}: {a: Account; onSaved: (a: Account) => void}) {
-  const {me} = usePortal();
+  const {me} = usePortal(); const places = usePlaces() || [];
   const [v, setV] = useState<{service_ids: string[]; city_ids: string[]} | null>(null); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false); const [saved, setSaved] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const groups = Object.entries(me.categories).map(([key, label]) => [label, me.services.filter(x => x.category === key)] as const).filter(([, list]) => list.length);
@@ -188,19 +202,18 @@ function OfferingCard({a, onSaved}: {a: Account; onSaved: (a: Account) => void})
     catch (x) { setError(x); } finally { setBusy(false); }
   }
   if (!v) return <>{saved && <p role="status" className="success-notice">{saved}</p>}
-    <p>You offer: <strong>{a.services.join(", ")}</strong>, in {a.work_cities.join(", ")}.</p>
+    <p>You offer: <strong>{a.services.join(", ")}</strong>, in {placesText(places, a.city_ids)}.</p>
     {a.requested_services.length > 0 && <p className="rcl-note">Waiting for RECLAIM to check: {a.requested_services.join(", ")}.</p>}
     {a.subscribed_until ? <p className="muted">Subscription paid until {day(a.subscribed_until)}.</p>
       : a.subscription_needed ? <p className="muted">No active subscription: requests for subscription services (poojas, rites) are not shown to you.</p> : null}
-    <div className="rcl-row"><button type="button" className="button-primary" onClick={() => { setSaved(""); setV({service_ids: [...a.service_ids, ...a.requested_service_ids], city_ids: a.city_ids}); }}>Change services and cities</button>
+    <div className="rcl-row"><button type="button" className="button-primary" onClick={() => { setSaved(""); setV({service_ids: [...a.service_ids, ...a.requested_service_ids], city_ids: a.city_ids}); }}>Change services and places</button>
       <Link className="button-secondary" href="/reclaim-portal/work">Open work</Link><Link className="button-secondary" href="/reclaim-portal/team">Team</Link></div></>;
   return <form method="post" className="rcl-plain" onSubmit={e => void save(e)}><fieldset disabled={busy} className="rcl-plain">
-    <p className="muted">Requests you have already responded to, or been chosen for, stay with you whatever you change. Removing a service or city, adding a city, or adding a service in a group you already offer takes effect at once. A service in a new group is added after RECLAIM checks it; everything else keeps working meanwhile.</p>
+    <p className="muted">Requests you have already responded to, or been chosen for, stay with you whatever you change. Removing a service or place, adding a place, or adding a service in a group you already offer takes effect at once. A service in a new group is added after RECLAIM checks it; everything else keeps working meanwhile.</p>
     {groups.map(([label, list]) => <div key={label} className="rcl-choices" role="group" aria-label={label}><p className="rcl-legend">{label}</p>{list.map(x =>
       <label key={x.id} className="rcl-choice"><input type="checkbox" checked={v.service_ids.includes(x.id)} onChange={() => setV({...v, service_ids: toggle(v.service_ids, x.id)})}/>
         <span><strong>{x.name}</strong><small>{a.service_ids.includes(x.id) ? "You offer this" : v.service_ids.includes(x.id) && !approvedGroups.has(x.category) ? "Will be added after RECLAIM checks it" : x.description}</small></span></label>)}</div>)}
-    <p className="rcl-legend">Cities where you work</p>
-    <div className="rcl-chips" role="group" aria-label="Cities where you work">{me.cities.map(c => <label key={c.id} className="rcl-chip"><input type="checkbox" checked={v.city_ids.includes(c.id)} onChange={() => setV({...v, city_ids: toggle(v.city_ids, c.id)})}/>{c.name}</label>)}</div>
+    <PlacesPicker label="Places you serve" places={places} value={v.city_ids} onChange={x => setV({...v, city_ids: x})} footer={suggestLink} areas="portal"/>
     {needsProof && <div className="rcl-note"><span>Priest services need proof of your training (a certificate, or a letter from the temple or pathshala).</span>
       <button type="button" className="button-secondary" onClick={() => input.current?.click()}><Upload aria-hidden="true"/>Upload proof</button>
       <input ref={input} type="file" hidden accept="application/pdf,image/*,.heic,.heif" aria-label="Choose proof of training" onChange={e => { const f = e.target.files?.[0]; if (f) void proof(f); }}/></div>}
@@ -214,10 +227,12 @@ export function ReclaimOffer() { return <PortalFrame><OfferPage/></PortalFrame>;
 const DOC_LABEL: Record<Doc["kind"], string> = {selfie: "Live photo", pan: "PAN card", id_proof: "Photo ID", qualification: "Qualification proof", other: "Other document"};
 
 function OfferPage() {
-  const {me, reload} = usePortal(); const {a, error, setError, load} = useAccount();
+  const {me, reload} = usePortal(); const places = usePlaces() || []; const {a, error, setError, load} = useAccount();
   type Offer = {pan: string; service_ids: string[]; city_ids: string[]; experience: string; qualification: string};
   const [edits, setV] = useState<Offer | null>(null);   // the form starts from what the account already holds
-  const v: Offer | null = edits ?? (a ? {pan: "", service_ids: a.service_ids || [], city_ids: a.city_ids || [], experience: a.experience, qualification: a.qualification} : null);
+  // the native place is ticked to start with; the provider can untick it
+  const v: Offer | null = edits ?? (a ? {pan: "", service_ids: a.service_ids || [], city_ids: a.city_ids?.length ? a.city_ids : a.city_id ? [a.city_id] : [], experience: a.experience, qualification: a.qualification} : null);
+  const [pendingService, setPendingService] = useState(false);
   const [viewing, setViewing] = useState<Viewable | null>(null);
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState(""); const fileFor = useRef<Doc["kind"]>("pan"); const input = useRef<HTMLInputElement>(null);
   if (me.account.role !== "owner") return <><h1>Offer services</h1><p className="muted">The account owner applies to offer services.</p></>;
@@ -240,7 +255,7 @@ function OfferPage() {
   }
   async function submit(e: FormEvent) {
     e.preventDefault(); if (!a || !v) return; setError(null); setNotice("");
-    if (!v.service_ids.length || !v.city_ids.length) { setError(new Error("Choose at least one service and one city.")); return; }
+    if ((!v.service_ids.length && !pendingService) || !v.city_ids.length) { setError(new Error("Choose at least one service (or suggest your own) and the places you serve.")); return; }
     setBusy(true);
     try { await api.request("/reclaim/portal/provider", "PUT", {...v, version: a.version}); await Promise.all([load(), reload()]); setNotice("Application sent. RECLAIM will check it and let you know."); }
     catch (x) { setError(x); } finally { setBusy(false); }
@@ -252,8 +267,9 @@ function OfferPage() {
       <fieldset className="rcl-section"><legend>What you offer</legend>
         {groups.map(([label, list]) => <div key={label} className="rcl-choices" role="group" aria-label={label}><p className="rcl-legend">{label}</p>{list.map(s =>
           <label key={s.id} className="rcl-choice"><input type="checkbox" checked={v.service_ids.includes(s.id)} onChange={() => setV({...v, service_ids: toggle(v.service_ids, s.id)})}/><span><strong>{s.name}</strong><small>{s.description}</small></span></label>)}</div>)}
-        <p className="rcl-legend">Cities where you work</p>
-        <div className="rcl-chips" role="group" aria-label="Cities where you work">{me.cities.map(c => <label key={c.id} className="rcl-chip"><input type="checkbox" checked={v.city_ids.includes(c.id)} onChange={() => setV({...v, city_ids: toggle(v.city_ids, c.id)})}/>{c.name}</label>)}</div>
+        <p className="muted">Can&apos;t find your service? <a href="#suggest">Suggest it</a>; RECLAIM adds it to the list once checked.</p>
+        {a.city_id && <div className="rcl-fixed"><span>Native place</span><strong>{placesText(places, [a.city_id])}</strong><small>From your account details.</small></div>}
+        <PlacesPicker label="Places you serve" places={places} value={v.city_ids} onChange={x => setV({...v, city_ids: x})} footer={suggestLink} areas="portal"/>
         <label>Your experience<textarea required rows={3} minLength={20} maxLength={2000} value={v.experience} onChange={e => setV({...v, experience: e.target.value})}/><small>What similar work you have done, and for how long.</small></label>
         {ritual && <label>Your training as a priest<textarea required rows={3} minLength={20} maxLength={2000} value={v.qualification} onChange={e => setV({...v, qualification: e.target.value})}/><small>Where you trained (pathshala, guru), and the temples or families you serve.</small></label>}
       </fieldset>
@@ -273,7 +289,98 @@ function OfferPage() {
       </fieldset>
       <Problem error={error}/>
       <div className="form-actions"><button className="button-primary">{busy ? "Sending…" : "Send application"}</button></div>
-    </fieldset></form></>;
+    </fieldset></form>
+    <SuggestBox onChange={items => setPendingService(items.some(x => x.kind === "service" && x.status === "pending"))}/></>;
+}
+
+/** "Pune, Redi (Vengurla) and 3 more" */
+function placesText(places: Place[], ids: string[]) {
+  const chosen = places.filter(p => ids.includes(p.id)).map(placeName);
+  return chosen.length > 5 ? `${chosen.slice(0, 5).join(", ")} and ${chosen.length - 5} more` : chosen.join(", ") || "no places yet";
+}
+
+const suggestLink = (close: () => void) => <p className="rcl-sheet-extra">Not in the list? <a href="#suggest" onClick={close}>Suggest a place</a>. RECLAIM checks it and adds it for everyone.</p>;
+
+type Suggestion = {id: string; kind: "service" | "place"; name: string; status: "pending" | "approved" | "declined"; note: string; created_at: string};
+const SUGGESTION_STATUS = {pending: "Waiting for RECLAIM", approved: "Added", declined: "Not added"};
+
+/** Suggest a service or a place that is not listed. Staff approve it for everyone; it also goes into your own list. */
+function SuggestBox({onChange}: {onChange?: (items: Suggestion[]) => void}) {
+  const {me, reload} = usePortal(); const places = usePlaces() || [];
+  const [items, setItems] = useState<Suggestion[]>([]); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false); const [done, setDone] = useState("");
+  const [service, setService] = useState({name: "", category: "temple", description: ""});
+  const blank = {name: "", kind: "area", near_id: "", note: "", latitude: null as number | null, longitude: null as number | null, map_ref: ""};
+  const [place, setPlace] = useState(blank); const [found, setFound] = useState<Found | null>(null); const [typed, setTyped] = useState(false);
+  const pickFound = (f: Found) => { setFound(f); setPlace({...place, name: f.name, kind: f.kind, near_id: f.near_id || place.near_id, latitude: f.latitude, longitude: f.longitude, map_ref: f.map_ref}); };
+  const show = useCallback((x: {items: Suggestion[]}) => { setItems(x.items); onChange?.(x.items); }, [onChange]);
+  useEffect(() => { void api.request<{items: Suggestion[]}>("/reclaim/portal/suggestions").then(show).catch(setError); }, [show]);
+  async function send(e: FormEvent, kind: "service" | "place") {
+    e.preventDefault(); setError(null); setDone("");
+    if (kind === "place" && !place.latitude && !typed) { setError(new Error("Find the place on the map first, or choose to type it in.")); return; }
+    if (kind === "place" && !place.near_id) { setError(new Error("Choose the listed town it is in or near.")); return; }
+    setBusy(true);
+    try { show(await api.request<{items: Suggestion[]}>(`/reclaim/portal/suggestions/${kind}`, "POST", kind === "service" ? service : place));
+      setDone(`Sent. RECLAIM will check “${kind === "service" ? service.name : place.name}”.`);
+      if (kind === "service") setService({name: "", category: service.category, description: ""}); else { setPlace({...blank, near_id: place.near_id}); setFound(null); }
+      await reload(); }
+    catch (x) { setError(x); } finally { setBusy(false); }
+  }
+  return <section className="rcl-card" id="suggest"><h2>Missing a service or a place?</h2>
+    <p className="muted">Suggest it. RECLAIM checks it and adds it to the list for every provider, and to yours.</p>
+    {done && <p role="status" className="success-notice">{done}</p>}<Problem error={error}/>
+    <div className="rcl-fields">
+      <form method="post" className="rcl-plain" onSubmit={e => void send(e, "service")}><fieldset disabled={busy} className="rcl-plain"><p className="rcl-legend">A service</p>
+        <label>Name of the service<input required minLength={3} maxLength={120} value={service.name} onChange={e => setService({...service, name: e.target.value})} placeholder="e.g. Sateri devi oti bharane"/></label>
+        <div className="rcl-field"><ChoicePicker label="Group" title="Which group is it in?" value={service.category} onChange={x => setService({...service, category: x})} choices={groupChoices(me.categories)}/></div>
+        <label>What it is<textarea required rows={2} minLength={20} maxLength={1000} value={service.description} onChange={e => setService({...service, description: e.target.value})}/><small>What you do, where, and what the family receives.</small></label>
+        <div><button className="button-secondary">Suggest service</button></div></fieldset></form>
+      <form method="post" className="rcl-plain" onSubmit={e => void send(e, "place")}><fieldset disabled={busy} className="rcl-plain"><p className="rcl-legend">A place</p>
+        {!typed && <PlaceFinder picked={found} onPick={pickFound} onOff={() => setTyped(true)}/>}
+        {found && place.latitude !== null && place.longitude !== null && <MapPreview lat={place.latitude} lng={place.longitude} name={place.name}/>}
+        {(found || typed) && <>
+          <label>Name of the village, area or temple<input required minLength={2} maxLength={120} value={place.name} onChange={e => setPlace({...place, name: e.target.value})} placeholder="e.g. Mochemad"/>
+            {found && <small>As it is on the map. Correct the spelling only if people locally write it differently.</small>}</label>
+          <div className="rcl-field"><ChoicePicker label="What is it?" value={place.kind} onChange={x => setPlace({...place, kind: x})}
+            choices={[{value: "area", label: "Village, area or temple", text: "Part of a town, or near one"}, {value: "town", label: "Town", text: "A town of its own"}]}/></div>
+          <div className="rcl-field"><CityPicker cities={places.filter(c => c.kind !== "area")} value={place.near_id} onChange={x => setPlace({...place, near_id: x})} label="The town it is in or near" title="Which town is it in or near?"/></div>
+          <label>Note for RECLAIM <span className="muted">(optional)</span><input maxLength={300} value={place.note} onChange={e => setPlace({...place, note: e.target.value})} placeholder="e.g. Sateri temple, 5 km south of Vengurla"/></label></>}
+        <p className="rcl-finder-switch">{typed
+          ? <button type="button" className="button-text" onClick={() => { setTyped(false); setPlace({...blank, near_id: place.near_id}); }}>Find it on the map instead</button>
+          : <button type="button" className="button-text" onClick={() => { setTyped(true); setFound(null); setPlace({...place, latitude: null, longitude: null, map_ref: ""}); }}>Can&apos;t find it on the map? Type it in</button>}</p>
+        {(found || typed) && <div><button className="button-secondary">Suggest place</button></div>}</fieldset></form>
+    </div>
+    {items.length > 0 && <><p className="rcl-legend">Your suggestions</p><ul className="rcl-list">{items.map(x => <li key={x.id}><strong>{x.name}</strong> <span className="muted">· {x.kind === "service" ? "Service" : "Place"} · {SUGGESTION_STATUS[x.status]}</span>
+      {x.status === "declined" && x.note && <small> — {x.note}</small>}</li>)}</ul></>}
+  </section>;
+}
+
+/** What requesters see on a provider's profile, and changing it. */
+function ProfileCard({a, onSaved}: {a: Account; onSaved: () => void}) {
+  const {me} = usePortal();
+  const [v, setV] = useState<{about: string; languages: string; experience: string; qualification: string} | null>(null);
+  const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false);
+  const ritual = me.services.some(s => a.service_ids.includes(s.id) && RITUAL.includes(s.category));
+  async function save(e: FormEvent) {
+    e.preventDefault(); if (!v) return; setBusy(true); setError(null);
+    try { await api.request("/reclaim/portal/profile", "PUT", {...v, languages: v.languages.split(",").map(x => x.trim()).filter(Boolean), version: a.version}); setV(null); onSaved(); }
+    catch (x) { setError(x); } finally { setBusy(false); }
+  }
+  return <section className="rcl-card"><h2>Your profile</h2>
+    <p className="muted">Requesters see it once you respond to their request: your name, live photo, native place, the places you serve, services, experience, qualification, ratings and reviews. Never your phone, address, PAN or documents.</p>
+    {!v ? <><dl className="rcl-facts">{([["About you", a.about || "—"], ["Languages", (a.languages || []).join(", ") || "—"], ["Experience", a.experience || "—"],
+        [ritual ? "Training as a priest" : "Qualification", a.qualification || "—"]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
+      {a.qualification && (a.qualification_checked_at ? <p><span className="rcl-badge-ok"><Check aria-hidden="true"/>Qualification checked by RECLAIM</span></p> : <p><span className="rcl-badge-wait">Qualification changed: waiting for RECLAIM to check it</span></p>)}
+      <div className="rcl-row"><button type="button" className="button-secondary" onClick={() => setV({about: a.about, languages: (a.languages || []).join(", "), experience: a.experience, qualification: a.qualification})}>Update profile</button>
+        <Link className="button-secondary" href={`/reclaim-portal/providers/${a.id}`}>See it as requesters do</Link></div></>
+    : <form method="post" className="rcl-plain" onSubmit={e => void save(e)}><fieldset disabled={busy} className="rcl-plain">
+        <label>About you<textarea rows={3} maxLength={1000} value={v.about} onChange={e => setV({...v, about: e.target.value})}/><small>A short introduction for families. No phone numbers or links.</small></label>
+        <label>Languages<input maxLength={200} value={v.languages} onChange={e => setV({...v, languages: e.target.value})} placeholder="Marathi, Konkani, Hindi"/><small>Separate them with commas.</small></label>
+        <label>Experience<textarea required rows={3} minLength={20} maxLength={2000} value={v.experience} onChange={e => setV({...v, experience: e.target.value})}/></label>
+        <label>{ritual ? "Your training as a priest" : "Qualification"}<textarea rows={3} required={ritual} minLength={ritual ? 20 : 0} maxLength={2000} value={v.qualification} onChange={e => setV({...v, qualification: e.target.value})}/>
+          <small>If you change it, RECLAIM checks it again against your proof.</small></label>
+        <Problem error={error}/>
+        <div className="form-actions"><button className="button-primary">{busy ? "Saving…" : "Save profile"}</button><button type="button" className="button-secondary" onClick={() => setV(null)}>Cancel</button></div></fieldset></form>}
+  </section>;
 }
 
 type Member = {id: string; full_name: string; email: string; role: "owner" | "member"; status: "active" | "invited" | "expired" | "removed"; invite_expires_at: string | null};

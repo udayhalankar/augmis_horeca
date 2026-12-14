@@ -10,6 +10,7 @@ import {ErrorMessage} from "@/components/masters/master-workspace";
 import {FileList, PaymentFacts, type Job} from "./job";
 import {History, type Event} from "./history";
 import {rupees} from "./portal";
+import {ChoicePicker} from "./pickers";
 import "./reclaim.css";
 
 type Status = "waiting" | "assigned" | "decided";
@@ -41,9 +42,8 @@ export function ReclaimDisputesAdmin() {
       <tbody>{data?.items.map(r => <tr key={r.id}><td><Link href={`/reclaim/cases/${r.case_id}`}><strong>{r.title}</strong></Link><small>{r.code} · {r.case_code} · {r.service}</small><small>“{r.reason.slice(0, 140)}{r.reason.length > 140 ? "…" : ""}”</small></td>
         <td>{who(r)}</td><td>{rupees(r.amount)}</td><td>{date(r.created_at)}</td><td><Pill r={r}/></td>
         <td>{r.status === "decided" ? <>{r.arbitrator?.name}<small>Provider: {rupees(r.provider_amount)}</small></>
-          : <div className="rcl-assign"><label className="sr-only" htmlFor={`arb-${r.id}`}>Arbitrator for {r.code}</label>
-              <select id={`arb-${r.id}`} value={pick[r.id] ?? r.arbitrator?.id ?? ""} onChange={e => setPick({...pick, [r.id]: e.target.value})}><option value="">Choose…</option>
-                {data.arbitrators.map(a => <option key={a.id} value={a.id}>{a.name} ({a.open} open)</option>)}</select>
+          : <div className="rcl-assign"><ChoicePicker label={`Arbitrator for ${r.code}`} hideLabel title="Choose an arbitrator" value={pick[r.id] ?? r.arbitrator?.id ?? ""} onChange={x => setPick({...pick, [r.id]: x})}
+                choices={data.arbitrators.map(a => ({value: a.id, label: a.name, text: `${a.open} open`}))}/>
               <button type="button" className="button-secondary" disabled={!pick[r.id] || pick[r.id] === r.arbitrator?.id || busy === r.id} onClick={() => void assign(r)}>{r.arbitrator ? "Reassign" : "Assign"}</button></div>}</td></tr>)}
         {data && !data.items.length && <tr><td colSpan={6} className="muted">{tab === "waiting" ? "No dispute is waiting for an arbitrator." : "No disputes here."}</td></tr>}
         {!data && !error && <tr><td colSpan={6} className="muted">Loading…</td></tr>}</tbody></table></div></section></div>;

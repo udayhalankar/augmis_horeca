@@ -14,8 +14,8 @@ CHECKS = ((DIGIT_RUN, 'a phone number'), (WORD_DIGITS, 'a number spelled out'), 
           (APPS, 'a messaging app'), (ASKS, 'a request to contact you directly'))
 
 
-# Dates, times and rupee amounts are not contact details; they are removed before checking.
-ALLOWED = re.compile(r'\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2}[:.]\d{2}\s*(?:am|pm)?\b|(?:₹|\brs\.?|\binr)\s*[\d,]+(?:\.\d+)?', re.I)
+# Dates, times, rupee amounts and degrees that look like web addresses (B.Com, M.Com) are not contact details; they are removed before checking.
+ALLOWED = re.compile(r'\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b|\b\d{1,2}[:.]\d{2}\s*(?:am|pm)?\b|(?:₹|\brs\.?|\binr)\s*[\d,]+(?:\.\d+)?|\b[BM]\.\s?Com\b', re.I)
 
 
 def contact_in(text: str) -> str | None:

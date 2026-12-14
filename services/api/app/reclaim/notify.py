@@ -90,16 +90,27 @@ def chosen(db, case, accepted, declined):
               [f'Thank you for responding to “{case.title}”. The requester chose another provider this time.'], {'link': link('/reclaim-portal/work')})
 
 
+def suggestion(db, account, name, kind, action, note):
+    what = 'service' if kind == 'service' else 'place'
+    if action == 'approve':
+        lines = [f'RECLAIM approved the {what} you suggested, “{name}”. It is now in RECLAIM\'s list and in your own list of {what}s.']
+    else:
+        lines = [f'RECLAIM did not add the {what} you suggested, “{name}”.', f'Reason: {note}']
+    queue(db, account, None, 'suggestion', f'Your suggested {what}: {name}', lines, {'link': link('/reclaim-portal/offer')})
+
+
+def reviewed(db, case, review):
+    stars = '★' * review.stars + '☆' * (5 - review.stars)
+    queue(db, db.get(m.Account, review.provider_account_id), case, 'reviewed', f'New rating for {case.code}: {stars}',
+          [f'The requester rated your work on “{case.title}”: {stars}.', *([f'“{review.comment}”'] if review.comment else []), '',
+           'It is shown on your profile. You can reply once, in RECLAIM.'], {'link': link(f'/reclaim-portal/work/{case.id}#review')})
+
+
 def deposited(db, case, accepted):
     queue(db, db.get(m.Account, accepted.account_id), case, 'deposited', f'Payment deposited for {case.code}: you can start',
           [f'The requester deposited {rupees(accepted.price)} with RECLAIM for “{case.title}”. RECLAIM holds it until they accept the work, then releases it to you.',
            'Their contact details are now in RECLAIM. Tap Start service when you begin; when done, upload proof and mark the job complete.'],
           {'request': case.title[:60], 'price': rupees(accepted.price), 'link': link(f'/reclaim-portal/work/{case.id}')})
-
-
-def cancelled(db, case, accepted):
-    queue(db, db.get(m.Account, accepted.account_id), case, 'cancelled', f'{case.code} was cancelled',
-          [f'The requester cancelled “{case.title}” before depositing the payment. No work is needed.'], {'link': link('/reclaim-portal/work')})
 
 
 def delivered(db, case, accepted, days):

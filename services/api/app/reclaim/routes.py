@@ -5,7 +5,7 @@ import uuid
 from datetime import date
 from typing import Literal
 from decimal import Decimal
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import Field, field_validator, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -61,6 +61,9 @@ class ServiceInput(Input):
 class CityInput(Input):
     name: str = Field(min_length=2, max_length=120)
     state: str = Field(min_length=2, max_length=80)
+    district: str = Field(default='', max_length=80)
+    kind: Literal['city', 'town', 'area'] = 'city'
+    parent_id: uuid.UUID | None = None                 # for an area: the town or city it is in
     aliases: list[str] = Field(default_factory=list, max_length=8)
     latitude: Decimal = Field(ge=6, le=38, decimal_places=5)
     longitude: Decimal = Field(ge=68, le=98, decimal_places=5)
@@ -124,12 +127,22 @@ def save_service(ident: uuid.UUID, data: ServiceInput, request: Request, user: U
     return c.encode(v.service_out(row))
 
 
+def check_parent(db, company_id, data, own_id=None):
+    """An area belongs to a city or town in the same state; cities and towns belong to nobody."""
+    if data.kind != 'area': data.parent_id = None; return
+    if not data.parent_id: return
+    up = db.get(m.City, data.parent_id)
+    if not up or up.company_id != company_id or up.id == own_id or up.kind == 'area' or up.state.lower() != data.state.lower():
+        fail(422, 'parent_invalid', 'Choose the city or town in the same state that this area belongs to.')
+
+
 def save_city(db, user, request, data, ident=None):
     v.ensure_setup(db, user.company_id); c.lock(db, user)
     row = company_record(db, m.City, ident, user.company_id, lock=True) if ident else None
     if row: check_version(row, data.version)
-    clash = v.same_city(db, user.company_id, [data.name, *data.aliases], row.id if row else None)
-    if clash: fail(409, 'city_exists', f'{clash.name} already uses this name or spelling.')
+    check_parent(db, user.company_id, data, row.id if row else None)
+    clash = v.same_city(db, user.company_id, [data.name, *data.aliases], row.id if row else None, data.state, data.district)
+    if clash: fail(409, 'city_exists', f'{clash.name} already uses this name or spelling in {data.district or data.state}.')
     before = v.city_out(row) if row else None
     if not row: row = m.City(company_id=user.company_id, version=0); db.add(row)
     for key, value in data.model_dump(exclude={'version'}).items(): setattr(row, key, value)
@@ -147,6 +160,69 @@ def create_city(data: CityInput, request: Request, user: User = Depends(manage),
 @router.put('/admin/cities/{ident}')
 def update_city(ident: uuid.UUID, data: CityInput, request: Request, user: User = Depends(manage), db: Session = Depends(get_db)):
     return save_city(db, user, request, data, ident)
+
+
+class Proposal(Input):
+    action: Literal['approve', 'decline']
+    note: str = Field(default='', max_length=1000)
+    model: Literal['commission', 'subscription'] = 'commission'     # services: how it is paid, once approved
+    version: int
+
+    @model_validator(mode='after')
+    def reason_given(self):
+        if self.action == 'decline' and len(self.note.strip()) < 10: raise ValueError('Give a reason of at least 10 characters; the provider sees it')
+        return self
+
+
+def decide_proposal(db, user, request, model, ident, data, field):
+    """Approve or decline what a provider suggested. Approved, it joins RECLAIM's list for every provider, and the provider who
+    suggested it gets it in their own list."""
+    c.lock(db, user)
+    row = company_record(db, model, ident, user.company_id, lock=True); check_version(row, data.version)
+    if row.proposal != 'pending': fail(409, 'invalid_status', 'This suggestion has already been decided.')
+    row.proposal, row.proposal_note, row.is_active = ('approved' if data.action == 'approve' else 'declined'), data.note.strip(), data.action == 'approve'
+    if model is m.Service and data.action == 'approve': row.model = data.model
+    row.version += 1
+    a = db.get(m.Account, row.proposed_by) if row.proposed_by else None
+    if a and data.action == 'approve' and a.provider_status in ('pending', 'approved', 'returned', 'none'):
+        setattr(a, field, sorted({*(getattr(a, field) or []), str(row.id)})); a.version += 1
+    db.flush()
+    kind = 'service' if model is m.Service else 'city'
+    out = v.service_out(row) if model is m.Service else v.city_out(row)
+    audit(db, user, request.state.request_id, f'reclaim.{kind}.suggestion_{data.action}', f'reclaim_{"services" if kind == "service" else "cities"}', row.id, None, out)
+    if a:
+        from . import notify
+        notify.suggestion(db, a, row.name, kind, data.action, data.note.strip())
+    db.commit()
+    return c.encode(out)
+
+
+@router.post('/admin/services/{ident}/proposal')
+def decide_service(ident: uuid.UUID, data: Proposal, request: Request, user: User = Depends(manage), db: Session = Depends(get_db)):
+    return decide_proposal(db, user, request, m.Service, ident, data, 'service_ids')
+
+
+@router.post('/admin/cities/{ident}/proposal')
+def decide_city(ident: uuid.UUID, data: Proposal, request: Request, user: User = Depends(manage), db: Session = Depends(get_db)):
+    return decide_proposal(db, user, request, m.City, ident, data, 'city_ids')
+
+
+class PlaceRows(Input):
+    rows: list[CityInput] = Field(min_length=1, max_length=500)
+
+
+@router.post('/admin/cities/import')
+def import_cities(data: PlaceRows, request: Request, user: User = Depends(manage), db: Session = Depends(get_db)):
+    """Add many places at once (pasted from a sheet). Places already listed are skipped, not changed. Areas name their town in 'parent'."""
+    v.ensure_setup(db, user.company_id); c.lock(db, user)
+    added, skipped = [], []
+    for row in data.rows:
+        if v.same_city(db, user.company_id, [row.name], None, row.state, row.district): skipped.append(row.name); continue
+        check_parent(db, user.company_id, row)
+        place = m.City(company_id=user.company_id, version=1, **row.model_dump(exclude={'version'}))
+        db.add(place); db.flush(); added.append(place.name)
+    audit(db, user, request.state.request_id, 'reclaim.city.imported', 'reclaim_cities', user.company_id, None, {'added': added, 'skipped': skipped}); db.commit()
+    return {'added': len(added), 'skipped': skipped}
 
 
 class OfferInput(Input):
@@ -188,19 +264,49 @@ def update_offer(ident: uuid.UUID, data: OfferInput, request: Request, user: Use
     return save_offer(db, user, request, data, ident)
 
 
+@router.get('/portal/places')
+def portal_places(response: Response, user: User = Depends(portal), db: Session = Depends(get_db)):
+    """Every listed place, for the pickers."""
+    v.ensure_setup(db, user.company_id)
+    response.headers['Cache-Control'] = 'private, max-age=300'
+    return c.encode(v.places_out(db, user.company_id))
+
+
+@router.get('/portal/places/search')
+def portal_search_places(q: str = Query(min_length=2, max_length=60), user: User = Depends(portal), db: Session = Depends(get_db)):
+    """Areas by post office (name or PIN) not yet in the place list."""
+    return c.encode({'items': v.search_localities(db, user.company_id, q)})
+
+
+class Adopt(Input):
+    locality_id: int = Field(gt=0)
+
+
+@router.post('/portal/places/adopt')
+def portal_adopt_place(data: Adopt, user: User = Depends(portal), db: Session = Depends(get_db)):
+    """Adds an area from the post office list to the place list (or finds it there), so it can be chosen."""
+    c.lock(db, user); row = v.adopt_locality(db, user.company_id, data.locality_id)
+    if not row: fail(404, 'record_not_found', 'This area is not in the list.')
+    out = v.place_row(db, row); db.commit()
+    return c.encode(out)
+
+
 @router.get('/portal/me')
 def me(user: User = Depends(portal), db: Session = Depends(get_db)):
     """What a signed-in person may know: their account and what it can do, and RECLAIM's services and cities. Never commission."""
     from .accounts import PROVIDER_TEXT, SUSPENDED_TEXT, has_selfie, membership, name_of
-    member, account = membership(db, user); data = v.setup_out(db, user.company_id)
+    member, account = membership(db, user); settings = v.ensure_setup(db, user.company_id)
+    services = db.scalars(select(m.Service).where(m.Service.company_id == user.company_id, m.Service.is_active).order_by(m.Service.category, m.Service.name))
     owner = member.role == 'owner'
-    return c.encode({'full_name': user.full_name, 'email': user.email, 'is_open': data['settings']['is_open'],
+    return c.encode({'full_name': user.full_name, 'email': user.email, 'is_open': settings.is_open,
             'account': {'code': account.code, 'name': name_of(account), 'holder': account.holder, 'status': account.status, 'provider_status': account.provider_status,
                         'role': member.role, 'status_text': SUSPENDED_TEXT if account.status == 'suspended' else PROVIDER_TEXT.get(account.provider_status, ''),
                         'review_note': account.review_note if account.provider_status in ('returned', 'rejected') or account.status == 'suspended' else ''},
             'has_photo': has_selfie(db, account), 'country': account.country,
             'can_request': account.status == 'active', 'can_offer': account.status == 'active' and account.provider_status == 'approved',
             'can_apply': owner and account.status == 'active' and account.provider_status in ('none', 'returned', 'rejected'),
-            'categories': data['categories'],
-            'services': [{k: s[k] for k in ('id', 'code', 'name', 'description', 'rules', 'category', 'model')} for s in data['services'] if s['is_active']],
-            'cities': [{k: x[k] for k in ('id', 'name', 'state')} for x in data['cities'] if x['is_active']]})
+            'categories': v.CATEGORIES,
+            'services': [{k: getattr(s, k) for k in ('id', 'code', 'name', 'description', 'rules', 'category', 'model')} for s in services],
+            'kinds': v.KINDS,   # the place list itself comes from /portal/places (several thousand places)
+            # places someone serves, with the services offered there: requesters choose only from these
+            'served': {place: sorted(ids) for place, ids in v.served_places(db, user.company_id).items()}})

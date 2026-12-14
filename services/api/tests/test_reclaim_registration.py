@@ -6,6 +6,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import select, update
 from app.db.models import User, utcnow
+from app.reclaim.service import CITIES, PLACES
 from app.reclaim import models as m
 from app.supplier_finder.facts import gstin_check_digit
 from test_foundation import header, sign_in
@@ -41,7 +42,7 @@ def rc(client, accounts, db):
     r = client.put(f'{API}/admin/settings', headers=h['manager'], json={**setup['settings'], 'is_open': True}); assert r.status_code == 200, r.text
     services = {s['code']: s for s in setup['services']}
     return {'h': h, 'services': [services['payment-follow-up']['id'], services['errands-inspections']['id']], 'all': services,
-            'cities': {x['name']: x['id'] for x in setup['cities']}}
+            'cities': {x['name']: x['id'] for x in sorted(setup['cities'], key=lambda x: x['state'] == 'Maharashtra')}}   # names repeat across states: Maharashtra's win
 
 
 def form(rc, holder='individual', n=1, **kw):
@@ -90,7 +91,7 @@ def upload(client, h, kind, content=None, name='doc.png'):
 def apply_as_provider(client, rc, h, pan='ABCPK1234L', services=None, cities=('Mumbai', 'Pune'), qualification='', documents=('pan', 'id_proof')):
     for kind in documents: assert upload(client, h, kind).status_code == 200
     me = client.get(f'{API}/portal/business', headers=h).json()
-    return client.put(f'{API}/portal/provider', headers=h, json={'pan': pan, 'service_ids': services or rc['services'][1:], 'city_ids': [rc['cities'][c] for c in cities],
+    return client.put(f'{API}/portal/provider', headers=h, json={'pan': pan, 'service_ids': rc['services'][1:] if services is None else services, 'city_ids': [rc['cities'][c] for c in cities],
                                                                  'experience': 'Ten years of document pickup and site inspections.', 'qualification': qualification, 'version': me['version']})
 
 
@@ -115,7 +116,9 @@ def test_registration_is_closed_until_reclaim_opens(client, accounts, db):
 
 def test_people_and_businesses_register_and_can_ask_at_once(client, rc):
     options = client.get(f'{API}/public/options').json()
-    assert len(options['services']) == 2 and len(options['cities']) == 10 and options['categories']['ancestral'] == 'Ancestral rites'
+    assert len(options['services']) == 2 and options['categories']['ancestral'] == 'Pitru Seva (ancestral rites)'
+    places = client.get(f'{API}/public/places').json()
+    assert len(places['places']) >= len(CITIES) + len(PLACES) and 'Maharashtra' in places['states']
     bad = lambda **kw: post_register(client, form(rc, **kw))
     assert bad(phone='12345').status_code == 422 and bad(pincode='0123').status_code == 422
     assert bad(holder='business', gstin='').status_code == 422                                  # a business needs its GSTIN

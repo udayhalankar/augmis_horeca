@@ -1,7 +1,7 @@
 """RECLAIM after a provider is chosen: payment, proof of completion, acceptance, and disputes.
 
 1. After choosing a provider, the requester deposits the agreed price with RECLAIM, which holds it (simulated until a payment
-   partner is connected). Only then are contact details exchanged and can the provider start. Before depositing, the requester may cancel.
+   partner is connected). Only then are contact details exchanged and can the provider start. Once a provider is chosen the request cannot be cancelled.
 2. When the work is done, the provider uploads proof (photos, PDFs) and marks the job complete.
 3. The requester has review_days (7) to download the proof and accept, or raise a dispute. Without either, completion is
    accepted automatically. Proof files are removed when that window ends, unless the case is in dispute.

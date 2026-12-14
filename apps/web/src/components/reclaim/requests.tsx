@@ -3,20 +3,21 @@
 import {useCallback, useEffect, useState, type FormEvent} from "react";
 import Link from "next/link";
 import {useParams, useRouter, useSearchParams} from "next/navigation";
-import {ArrowLeft, CalendarDays, CheckCircle2, Inbox, MapPin, Phone, Plus} from "lucide-react";
+import {ArrowLeft, CalendarDays, CheckCircle2, Inbox, MapPin, Phone, Plus, Trash2} from "lucide-react";
 import {api} from "@/lib/api";
 import {PortalFrame, Problem, day, rupees, usePortal} from "./portal";
 import {JobPanel, type Job} from "./job";
+import {RatingLine, ReviewForm, ReviewItem, type Rating, type Review} from "./profile";
 import {History, type Event} from "./history";
 import {tryLocation} from "./location";
-import {DatePicker, ServicePicker} from "./pickers";
+import {CityPicker, DatePicker, ServicePicker, usePlaces} from "./pickers";
 
 export type MyRequest = CaseSummary & {responses: number; waiting: number};
 export type CaseSummary = {id: string; code: string; status: string; status_text: string; service: string; service_id: string; category: string; model: "commission" | "subscription";
   city: string; city_id: string; title: string; details: string; locality: string; preferred_date: string | null; budget: string | null; published_at: string | null; created_at: string};
-type Response = {id: string; provider: string; provider_city: string; price: string; kind: "accept" | "counter"; included: string[]; note: string; available_on: string | null; status: string; created_at: string;
+type Response = {id: string; provider: string; provider_id: string; rating: Rating; provider_city: string; price: string; kind: "accept" | "counter"; included: string[]; note: string; available_on: string | null; status: string; created_at: string;
   contact?: {name: string; phone: string; email: string}};
-type Mine = CaseSummary & {address: string; contact_phone: string; flags: string[]; review_note: string; version: number; payment_pending: boolean; job: Job | null; responses: Response[]; history?: Event[]};
+type Mine = CaseSummary & {address: string; contact_phone: string; flags: string[]; review_note: string; version: number; payment_pending: boolean; job: Job | null; responses: Response[]; history?: Event[]; review: Review | null; can_review: boolean; can_cancel: boolean; can_remove: boolean};
 const tone = (s: string) => s === "open" ? "is-on" : ["in_review", "returned", "delivered", "disputed"].includes(s) ? "is-wait" : s === "accepted" || s === "closed" ? "is-good" : "";
 export const StatusPill = ({c}: {c: {status: string; status_text: string}}) => <span className={`rcl-pill ${tone(c.status)}`}>{c.status_text}</span>;
 
@@ -27,15 +28,26 @@ export function CaseCard({c, href, extra}: {c: CaseSummary; href: string; extra?
 
 export function ReclaimRequests() { return <PortalFrame><RequestsPage/></PortalFrame>; }
 
+const REMOVABLE = ["cancelled", "rejected"];
+
 function RequestsPage() {
   const {me} = usePortal(); const [items, setItems] = useState<MyRequest[] | null>(null); const [error, setError] = useState<unknown>(null);
   useEffect(() => { void api.request<{items: MyRequest[]}>("/reclaim/portal/requests").then(r => setItems(r.items)).catch(setError); }, []);
+  const [removing, setRemoving] = useState(""); const [busy, setBusy] = useState(false);
+  async function remove(id: string) {
+    setBusy(true); setError(null);
+    try { await api.request(`/reclaim/portal/requests/${id}/remove`, "POST", {}); setItems(x => (x || []).filter(c => c.id !== id)); setRemoving(""); } catch (x) { setError(x); } finally { setBusy(false); }
+  }
   return <><div className="rcl-title"><h1>My requests</h1>{me.can_request && me.is_open && <Link className="button-primary" href="/reclaim-portal/requests/new"><Plus aria-hidden="true"/>Ask for a service</Link>}</div>
     <Problem error={error}/>{!items && !error && <p>Loading…</p>}
     {items && !items.length && <section className="rcl-card rcl-empty"><p>You have not asked for anything yet.</p>{me.can_request && me.is_open && <Link className="button-primary" href="/reclaim-portal/requests/new">Ask for a service</Link>}</section>}
     <div className="rcl-stack">{items?.map(c => <div key={c.id} className="rcl-case-row"><CaseCard c={c} href={`/reclaim-portal/requests/${c.id}`}
         extra={<p className="rcl-meta">{c.responses === 1 ? "1 response" : `${c.responses} responses`}</p>}/>
-      {c.waiting > 0 && <Link className="rcl-responses-in" href={`/reclaim-portal/requests/${c.id}#responses`}><Inbox aria-hidden="true"/>Responses received ({c.waiting})</Link>}</div>)}</div></>;
+      {c.waiting > 0 && <Link className="rcl-responses-in" href={`/reclaim-portal/requests/${c.id}#responses`}><Inbox aria-hidden="true"/>Responses received ({c.waiting})</Link>}
+      {REMOVABLE.includes(c.status) && (removing === c.id
+        ? <span className="rcl-remove rcl-confirm">Remove from your list?<button type="button" className="button-text danger" disabled={busy} onClick={() => void remove(c.id)}>Yes, remove</button>
+          <button type="button" className="button-text" onClick={() => setRemoving("")}>No</button></span>
+        : <button type="button" className="rcl-remove" aria-label={`Remove ${c.title}`} onClick={() => setRemoving(c.id)}><Trash2 aria-hidden="true"/>Remove</button>)}</div>)}</div></>;
 }
 
 type Form = {service_id: string; city_id: string; title: string; details: string; locality: string; address: string; preferred_date: string; budget: string};
@@ -54,10 +66,14 @@ function RequestForm({edit}: {edit?: boolean}) {
       preferred_date: c.preferred_date || "", budget: c.budget || ""}); setVersion(c.version); }).catch(setError);
   }, [edit, id]);
   const service = me.services.find(s => s.id === v.service_id);
+  // only places where a checked provider offers this service (or any service, before one is chosen); the request's own place always stays
+  const all = usePlaces();
+  const places = (all || []).filter(c => c.id === v.city_id || (me.served[c.id] && (!v.service_id || me.served[c.id].includes(v.service_id))));
   const field = (key: keyof Form) => ({value: v[key], onChange: (e: {target: {value: string}}) => setV({...v, [key]: e.target.value})});
   async function submit(e: FormEvent) {
     e.preventDefault(); setError(null);
     if (!v.service_id) { setError(new Error("Choose a service.")); return; }
+    if (!v.city_id) { setError(new Error("Choose where it is needed.")); return; }
     setBusy(true);
     const body = {...v, preferred_date: v.preferred_date || null, budget: v.budget || null};
     try {
@@ -80,10 +96,11 @@ function RequestForm({edit}: {edit?: boolean}) {
         {service && <details className="rcl-rules"><summary>Safety rules for this service</summary><ul>{service.rules.map(r => <li key={r}>{r}</li>)}</ul></details>}
       </fieldset>
       <fieldset className="rcl-section"><legend>Where and when</legend><div className="rcl-fields">
-        <label>City<select required {...field("city_id")}><option value="">Choose a city</option>{me.cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <div className="rcl-field"><CityPicker cities={places} value={v.city_id} onChange={x => setV({...v, city_id: x})} label="Where" title="Where is it needed?"/>
+          {all && !places.length && <small>No provider serves {service ? `“${service.name}”` : "any place"} yet. RECLAIM lists a place once a checked provider works there.</small>}</div>
         <label>Area or temple<input required minLength={2} maxLength={120} placeholder="e.g. Trimbakeshwar, or Kothrud" {...field("locality")}/><small>Providers see this.</small></label>
         <label className="rcl-wide">Exact address<textarea rows={2} maxLength={500} {...field("address")}/><small>Only the provider you choose sees it.</small></label>
-        <p className="rcl-wide muted">The provider you choose gets the mobile number you registered with, once you deposit the payment.</p>
+        <small className="rcl-wide">The provider you choose gets the mobile number you registered with, once you deposit the payment.</small>
         <div className="rcl-wide rcl-field"><span className="rcl-picker-label">Preferred date</span>
           <DatePicker label="Preferred date" value={v.preferred_date} onChange={x => setV({...v, preferred_date: x})} min={today} max={yearAhead} emptyLabel="Any date"/></div>
         <label>Your budget in ₹<input type="number" inputMode="decimal" required min={1} step="1" {...field("budget")}/><small>What you will pay. Providers can accept it, or offer their own price.</small></label>
@@ -96,12 +113,16 @@ function RequestForm({edit}: {edit?: boolean}) {
 export function ReclaimRequest() { return <PortalFrame><RequestPage/></PortalFrame>; }
 
 function RequestPage() {
-  const {id} = useParams<{id: string}>(); const [c, setC] = useState<Mine | null>(null); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false); const [confirm, setConfirm] = useState("");
+  const {id} = useParams<{id: string}>(); const router = useRouter(); const [c, setC] = useState<Mine | null>(null); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false); const [confirm, setConfirm] = useState("");
   const load = useCallback(() => api.request<Mine>(`/reclaim/portal/requests/${id}`).then(setC).catch(setError), [id]);
   useEffect(() => { void load(); }, [load]);
   async function act(path: string, body: unknown = {}) {
     setBusy(true); setError(null);
     try { setC(await api.request<Mine>(`/reclaim/portal/requests/${id}/${path}`, "POST", body)); setConfirm(""); } catch (x) { setError(x); } finally { setBusy(false); }
+  }
+  async function remove() {
+    setBusy(true); setError(null);
+    try { await api.request(`/reclaim/portal/requests/${id}/remove`, "POST", {}); router.push("/reclaim-portal/requests"); } catch (x) { setError(x); setBusy(false); }
   }
   const back = <Link className="button-text rcl-back" href="/reclaim-portal/requests"><ArrowLeft aria-hidden="true"/>My requests</Link>;
   if (!c) return <>{back}<Problem error={error}/>{!error && <p>Loading…</p>}</>;
@@ -116,22 +137,24 @@ function RequestPage() {
     {chosen && <section className="rcl-card rcl-chosen"><h2><CheckCircle2 aria-hidden="true"/>You chose {chosen.provider}</h2><p>{rupees(chosen.price)}{chosen.available_on && ` · ${day(chosen.available_on)}`}</p>
       {chosen.contact ? <p className="rcl-contact"><Phone aria-hidden="true"/><a href={`tel:${chosen.contact.phone}`}>{chosen.contact.name}: {chosen.contact.phone}</a> · <a href={`mailto:${chosen.contact.email}`}>{chosen.contact.email}</a></p>
         : c.payment_pending ? <><p className="muted">Deposit {rupees(chosen.price)} with RECLAIM so the work can go ahead. RECLAIM holds it and releases it to {chosen.provider} only after you accept the completed work. Contact details are exchanged once it is deposited. (Pilot: no money moves.)</p>
-          <div className="rcl-row"><button type="button" className="button-primary" disabled={busy} onClick={() => void act("pay")}>Deposit {rupees(chosen.price)}</button>
-            {confirm === "cancel" ? <span className="rcl-confirm">Cancel this request?<button type="button" className="button-text danger" disabled={busy} onClick={() => void act("cancel")}>Yes, cancel</button><button type="button" className="button-text" onClick={() => setConfirm("")}>No</button></span>
-              : <button type="button" className="button-secondary" onClick={() => setConfirm("cancel")}>Cancel request</button>}</div></> : null}</section>}
+          <div className="rcl-row"><button type="button" className="button-primary" disabled={busy} onClick={() => void act("pay")}>Deposit {rupees(chosen.price)}</button></div></> : null}</section>}
+    {chosen && (c.review || c.can_review) && <section className="rcl-card" id="review"><h2>{c.review ? "Your rating" : `Rate ${chosen.provider}`}</h2>
+      {c.review ? <ul className="rcl-reviews"><ReviewItem r={c.review} by={chosen.provider}/></ul> : <ReviewForm caseId={c.id} provider={chosen.provider} onDone={x => setC(x as Mine)}/>}</section>}
     {c.job && chosen && <JobPanel job={c.job} side="requester" caseId={c.id} status={c.status} other={chosen.provider} onChange={setC as (x: unknown) => void}/>}
     {c.status === "open" && <section className="rcl-card" id="responses"><h2>Responses{waiting.length > 0 && ` (${waiting.length})`}</h2>
       {!waiting.length ? <p className="muted">No responses yet. Providers in {c.city} can see your request; if nobody answers soon, it is shown in nearby cities too.</p>
-        : <ul className="rcl-responses">{waiting.map(r => <li key={r.id}><div><strong>{r.provider}</strong><small>{r.provider_city}{r.available_on && ` · can do it on ${day(r.available_on)}`}</small>
+        : <ul className="rcl-responses">{waiting.map(r => <li key={r.id}><div><strong><Link href={`/reclaim-portal/providers/${r.provider_id}`}>{r.provider}</Link></strong><RatingLine rating={r.rating}/><small>{r.provider_city}{r.available_on && ` · can do it on ${day(r.available_on)}`}</small>
               <span className={`rcl-pill ${r.kind === "accept" ? "is-good" : "is-wait"}`}>{r.kind === "accept" ? "Accepts your budget and date" : "Offers different terms"}</span>
               {r.included.length > 0 && <small>Includes: {r.included.join(", ")}</small>}{r.note && <p>“{r.note}”</p>}</div>
-            <div className="rcl-offer"><strong>{rupees(r.price)}</strong>{confirm === r.id ? <span className="rcl-confirm">Choose {r.provider} at {rupees(r.price)}? Next you deposit the amount with RECLAIM; it is released to them only after you accept the work.<button type="button" className="button-primary" disabled={busy} onClick={() => void act("accept", {response_id: r.id, version: c.version})}>Yes, choose</button><button type="button" className="button-text" onClick={() => setConfirm("")}>No</button></span>
+            <div className="rcl-offer"><strong>{rupees(r.price)}</strong>{confirm === r.id ? <span className="rcl-confirm">Choose {r.provider} at {rupees(r.price)}? Next you deposit the amount with RECLAIM; it is released to them only after you accept the work. Once chosen, the request cannot be cancelled.<button type="button" className="button-primary" disabled={busy} onClick={() => void act("accept", {response_id: r.id, version: c.version})}>Yes, choose</button><button type="button" className="button-text" onClick={() => setConfirm("")}>No</button></span>
               : <button type="button" className="button-primary" onClick={() => setConfirm(r.id)}>Choose {r.provider}</button>}</div></li>)}</ul>}</section>}
     <section className="rcl-card"><h2>Your request</h2><dl className="rcl-facts">
       {([["Service", c.service], ["Where", `${c.locality}, ${c.city}`], ["Exact address", c.address || "—"], ["Preferred date", c.preferred_date ? day(c.preferred_date) : "Flexible"],
         ["Budget", rupees(c.budget)], ["Details", c.details]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
       <div className="rcl-row">{canChange && <Link className="button-secondary" href={`/reclaim-portal/requests/${c.id}/edit`}>Change</Link>}
-        {["open", "in_review", "returned"].includes(c.status) && (confirm === "cancel" ? <span className="rcl-confirm">Cancel this request?<button type="button" className="button-text danger" disabled={busy} onClick={() => void act("cancel")}>Yes, cancel</button><button type="button" className="button-text" onClick={() => setConfirm("")}>No</button></span>
-          : <button type="button" className="button-text danger" onClick={() => setConfirm("cancel")}>Cancel request</button>)}</div></section>
+        {c.can_cancel && (confirm === "cancel" ? <span className="rcl-confirm">Cancel this request?<button type="button" className="button-text danger" disabled={busy} onClick={() => void act("cancel")}>Yes, cancel</button><button type="button" className="button-text" onClick={() => setConfirm("")}>No</button></span>
+          : <button type="button" className="button-text danger" onClick={() => setConfirm("cancel")}>Cancel request</button>)}
+        {c.can_remove && (confirm === "remove" ? <span className="rcl-confirm">Remove it from your list?<button type="button" className="button-text danger" disabled={busy} onClick={() => void remove()}>Yes, remove</button><button type="button" className="button-text" onClick={() => setConfirm("")}>No</button></span>
+          : <button type="button" className="button-secondary" onClick={() => setConfirm("remove")}><Trash2 aria-hidden="true"/>Remove from my list</button>)}</div></section>
     <History events={c.history}/></>;
 }

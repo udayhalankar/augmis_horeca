@@ -4,9 +4,9 @@
 import {createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode} from "react";
 import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
-import {BadgeCheck, Bell, Briefcase, Navigation, Video, Camera, CheckCircle2, ChevronRight, CircleUserRound, Clock, CreditCard, FileCheck2, Home, Inbox, LogOut, MapPin, Menu, PenLine, Plus, Scale, Sparkles, Wrench, X, XCircle} from "lucide-react";
+import {BadgeCheck, Bell, Briefcase, Navigation, Video, Camera, CheckCircle2, ChevronRight, CircleUserRound, Clock, CreditCard, FileCheck2, Home, Inbox, LogOut, MapPin, Menu, PenLine, Plus, Scale, Sparkles, Star, Wrench, X, XCircle} from "lucide-react";
 import {GROUP, IconTile, ThemePicker, serviceIcon, tone, useTheme} from "./look";
-import {Carousel} from "./pickers";
+import {CardRow, placeName, usePlaces} from "./pickers";
 import {ApiError} from "@nexahoreca/api-client";
 import {api} from "@/lib/api";
 import "./reclaim.css";
@@ -16,7 +16,7 @@ export type Me = {full_name: string; email: string; is_open: boolean;
   account: {code: string; name: string; holder: "individual" | "business"; status: "active" | "suspended"; provider_status: "none" | "pending" | "returned" | "approved" | "rejected";
     role: "owner" | "member"; status_text: string; review_note: string};
   has_photo: boolean; country: string; can_request: boolean; can_offer: boolean; can_apply: boolean; categories: Record<string, string>;
-  services: Service[]; cities: {id: string; name: string; state: string}[]};
+  services: Service[]; served: Record<string, string[]>};
 export const Brand = () => <span className="rcl-brand"><i aria-hidden="true">R</i>RECLAIM</span>;
 const signOut = () => fetch("/api/auth/logout", {method: "POST"});
 /** Where an account belongs after signing in here, or null when it has nothing to do with RECLAIM. */
@@ -151,7 +151,8 @@ export function ReclaimPortal() { return <PortalFrame><PortalHome/></PortalFrame
 type Update = {key: string; kind: string; action: boolean; title: string; text: string; href: string; at: string | null; case_code: string; new: boolean};
 const ICONS: Record<string, [typeof Home, string]> = {new_request: [Sparkles, "saffron"], more_requests: [Wrench, "saffron"], responses: [Inbox, "indigo"], returned: [PenLine, "rose"],
   pay: [CreditCard, "rose"], proof: [FileCheck2, "teal"], dispute: [Scale, "rose"], completed: [CheckCircle2, "green"], chosen: [BadgeCheck, "green"], awaiting: [Clock, "slate"],
-  released: [CheckCircle2, "green"], not_chosen: [XCircle, "slate"], meeting: [Video, "violet"], started: [Navigation, "teal"]};
+  released: [CheckCircle2, "green"], not_chosen: [XCircle, "slate"], meeting: [Video, "violet"], started: [Navigation, "teal"],
+  rate: [Star, "saffron"], reviewed: [Star, "indigo"]};
 const ago = (x: string | null) => { if (!x) return ""; const m = Math.round((Date.now() - new Date(x).getTime()) / 60000);
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : day(x); };
 
@@ -167,8 +168,8 @@ function Updates() {
   if (!data) return null;
   if (!data.items.length) return <p className="rcl-note"><Bell aria-hidden="true"/>No new updates. We will show new requests, responses and completed work here.</p>;
   return <section className="rcl-updates" aria-labelledby="updates-title"><h2 id="updates-title"><Bell aria-hidden="true"/>Updates{data.new > 0 && <span className="rcl-count">{data.new} new</span>}</h2>
-    <ul>{data.items.map(u => { const [Icon, t] = ICONS[u.kind] || [Bell, "slate"];
-      return <li key={u.key}><Link href={u.href} onClick={() => opened(u.key)} className={`rcl-update${u.action ? " is-action" : ""}`}><IconTile icon={Icon} tone={t}/>
+    <ul>{data.items.map((u, i) => { const [Icon, t] = ICONS[u.kind] || [Bell, "slate"];
+      return <li key={u.key || `${u.kind}-${u.href}-${i}`}><Link href={u.href} onClick={() => opened(u.key)} className={`rcl-update${u.action ? " is-action" : ""}`}><IconTile icon={Icon} tone={t}/>
         <span><strong>{u.title}{u.new && <em className="rcl-new">New</em>}</strong><span>{u.text}</span><small>{u.case_code}{u.at && ` · ${ago(u.at)}`}{u.action && " · Needs you"}</small></span>
         <ChevronRight aria-hidden="true"/></Link></li>; })}</ul></section>;
 }
@@ -187,9 +188,18 @@ function PortalHome() {
       <span><strong>Offer your services</strong><span>Priests, helpers and businesses: apply once, then respond to requests.</span></span><ChevronRight aria-hidden="true"/></Link>}
     <h2 className="rcl-section-title">What you can ask for</h2>
     {groups.map(([key, label, list]) => { const g = GROUP[key] || GROUP.other;
-      return <section key={key} className={`rcl-group is-${g.tone}`} aria-labelledby={`group-${key}`}><h3 id={`group-${key}`}><IconTile icon={g.icon} tone={g.tone} size="sm"/>{label}</h3>
-        <Carousel label={label}>{list.map(s => { const body = <><IconTile icon={serviceIcon(s.code, s.category)} tone={tone(s.category)}/><strong>{s.name}</strong><span>{s.description}</span></>;
+      return <CardRow key={key} name={label} className={`rcl-group is-${g.tone}`} title={<h3 id={`group-${key}`}><IconTile icon={g.icon} tone={g.tone} size="sm"/>{label}</h3>}>{list.map(s => { const body = <><IconTile icon={serviceIcon(s.code, s.category)} tone={tone(s.category)}/><strong>{s.name}</strong><span>{s.description}</span></>;
           return canAsk ? <Link key={s.id} className={`rcl-service is-${tone(s.category)}`} href={`/reclaim-portal/requests/new?service=${s.id}`}>{body}</Link>
-            : <article key={s.id} className={`rcl-service is-${tone(s.category)}`}>{body}</article>; })}</Carousel></section>; })}
-    <h2 className="rcl-section-title">Cities we serve</h2><ul className="rcl-cities">{me.cities.map(x => <li key={x.id}><MapPin aria-hidden="true"/>{x.name}<small>{x.state}</small></li>)}</ul></>;
+            : <article key={s.id} className={`rcl-service is-${tone(s.category)}`}>{body}</article>; })}</CardRow>; })}
+    <ServedPlaces/></>;
+}
+
+/** The places where at least one checked provider works (not every listed place: there are thousands). */
+function ServedPlaces() {
+  const {me} = usePortal(); const all = usePlaces(); const [more, setMore] = useState(false);
+  const served = (all || []).filter(p => me.served[p.id]).sort((a, b) => a.name.localeCompare(b.name));
+  if (!served.length) return null;
+  const shown = more ? served : served.slice(0, 24);
+  return <><h2 className="rcl-section-title">Places with providers</h2><ul className="rcl-cities">{shown.map(x => <li key={x.id}><MapPin aria-hidden="true"/>{placeName(x)}<small>{x.district || x.state}</small></li>)}</ul>
+    {served.length > shown.length && <p><button type="button" className="button-text" onClick={() => setMore(true)}>Show all {served.length} places</button></p>}</>;
 }

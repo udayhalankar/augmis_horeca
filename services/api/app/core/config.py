@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     cashfree_public_key_password: str = ''
     # RECLAIM notifications. WhatsApp uses Meta's WhatsApp Cloud API with templates approved in WhatsApp Manager.
     reclaim_notify_scheduler_enabled: bool = True
+    # Place search for suggested villages and temples: OpenStreetMap's Nominatim (fair use: one search a second, searched on request, not as you type).
+    # Point it at a self-hosted Nominatim for heavier use; empty turns the map search off and providers type the place in.
+    reclaim_geocoder_url: str = 'https://nominatim.openstreetmap.org/search'
     whatsapp_access_token: str = ''
     whatsapp_phone_number_id: str = ''
     whatsapp_api_version: str = 'v27.0'

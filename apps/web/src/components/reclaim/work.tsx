@@ -10,6 +10,7 @@ import {CaseCard, StatusPill, type CaseSummary} from "./requests";
 import {JobPanel, type Job} from "./job";
 import {History, type Event} from "./history";
 import {DatePicker} from "./pickers";
+import {ReviewItem, type Review} from "./profile";
 
 type MyResponse = {id: string; price: string; kind: "accept" | "counter"; included: string[]; note: string; available_on: string | null; status: "sent" | "withdrawn" | "accepted" | "declined"; created_at: string};
 type Work = {open: CaseSummary[]; answered: (CaseSummary & {my_response: MyResponse})[]; subscription: {needed: boolean; until: string | null; fee: string}};
@@ -35,7 +36,7 @@ function WorkPage() {
       : <section className="rcl-card rcl-empty"><p>You have not responded to any request yet.</p></section>)}</>;
 }
 
-type WorkCase = CaseSummary & {included_options: Record<string, string>; my_response: MyResponse | null; requester?: {name: string; phone: string; address: string}; payment_pending: boolean; job: Job | null; history?: Event[]};
+type WorkCase = CaseSummary & {included_options: Record<string, string>; my_response: MyResponse | null; requester?: {name: string; phone: string; address: string}; payment_pending: boolean; job: Job | null; history?: Event[]; review: Review | null; can_reply: boolean};
 
 export function ReclaimWorkCase() { return <PortalFrame><WorkCasePage/></PortalFrame>; }
 
@@ -62,6 +63,8 @@ function WorkCasePage() {
       {c.requester ? <><p className="rcl-contact"><Phone aria-hidden="true"/><a href={`tel:${c.requester.phone}`}>{c.requester.name}: {c.requester.phone}</a></p>{c.requester.address && <p><MapPin aria-hidden="true"/> {c.requester.address}</p>}
           <p className="muted">Agree the timing and any details directly with {c.requester.name}. Payment goes through RECLAIM.</p></>
         : c.payment_pending ? <p className="muted">Waiting for the requester to deposit the payment with RECLAIM. Contact details are shared, and you can start, once it is deposited.</p> : null}</section>}
+    {c.review && <section className="rcl-card" id="review"><h2>The requester&apos;s rating</h2><ul className="rcl-reviews"><ReviewItem r={c.review} by="You"/></ul>
+      {c.can_reply && <ReplyForm caseId={c.id} onDone={x => setC(x as WorkCase)}/>}</section>}
     {c.job && r && <JobPanel job={c.job} side="provider" caseId={c.id} status={c.status} other="The requester" onChange={setC as (x: unknown) => void}/>}
     {c.details && <section className="rcl-card"><dl className="rcl-facts">{([["Where", `${c.locality}, ${c.city}`], ["Preferred date", c.preferred_date ? day(c.preferred_date) : "Flexible"],
       ["Budget", rupees(c.budget)], ["Details", c.details]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
@@ -89,4 +92,16 @@ function WorkCasePage() {
       <Problem error={error}/>
       <div className="form-actions"><button className="button-primary">{busy ? "Sending…" : "Send my terms"}</button><button type="button" className="button-secondary" onClick={() => { setError(null); setMode("choose"); }}>Cancel</button></div></fieldset></form>}
     <History events={c.history}/></>;
+}
+
+/** One reply to the requester's rating, shown under it on your profile. */
+function ReplyForm({caseId, onDone}: {caseId: string; onDone: (x: unknown) => void}) {
+  const [text, setText] = useState(""); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false);
+  async function send(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setError(null);
+    try { onDone(await api.request(`/reclaim/portal/work/${caseId}/review/reply`, "POST", {reply: text})); } catch (x) { setError(x); } finally { setBusy(false); }
+  }
+  return <form method="post" className="rcl-plain" onSubmit={e => void send(e)}><fieldset disabled={busy} className="rcl-plain">
+    <label>Your reply <span className="muted">(once; shown on your profile)</span><textarea required rows={2} minLength={5} maxLength={1000} value={text} onChange={e => setText(e.target.value)}/></label>
+    <Problem error={error}/><div><button className="button-secondary">{busy ? "Sending…" : "Reply"}</button></div></fieldset></form>;
 }

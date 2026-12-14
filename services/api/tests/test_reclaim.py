@@ -6,6 +6,7 @@ from app.api.dependencies import current_user
 from app.db.models import AuditEvent, User
 from app.main import app
 from app.seed import seed_roles
+from app.reclaim.service import CITIES, PLACES
 from test_foundation import header, sign_in
 
 ADMIN = '/api/v1/reclaim/admin'
@@ -82,16 +83,24 @@ def test_horeca_staff_cannot_open_reclaim_and_reclaim_staff_cannot_open_horeca(c
     assert client.get('/api/v1/insights/overview', headers=reclaim['manager']).json() == {}
 
 
-def test_setup_starts_closed_with_pilot_defaults_and_nearest_cities(client, reclaim):
+def test_setup_starts_closed_with_pilot_defaults_and_every_indian_city_and_town(client, reclaim):
+    from app.reclaim.service import india_places
     data = client.get(f'{ADMIN}/setup', headers=reclaim['manager']).json()
     assert data['settings']['is_open'] is False and data['settings']['commission_percent'] == '10.00' and data['settings']['provider_response_hours'] == 24
-    assert {s['code'] for s in data['services'] if s['is_active']} == {'errands-inspections', 'payment-follow-up'} and len(data['cities']) == 10
+    assert {s['code'] for s in data['services'] if s['is_active']} == {'errands-inspections', 'payment-follow-up'}
+    built_in = list(india_places())
+    assert len(CITIES) + len(PLACES) < len(data['cities']) <= len(CITIES) + len(PLACES) + len(built_in) and len(built_in) > 7000
     suggested = {s['code']: s for s in data['services'] if not s['is_active']}
     assert {'temple-abhishek', 'shraddh', 'asthi-visarjan', 'elder-visit'} <= set(suggested) and suggested['shraddh']['model'] == 'subscription' and suggested['shraddh']['category'] == 'ancestral'
-    cities = {x['name']: x for x in data['cities']}
-    assert cities['Bengaluru']['aliases'] == ['Bangalore'] and cities['Ahilyanagar']['aliases'] == ['Ahmednagar']
-    assert cities['Satara']['nearest'][0]['name'] == 'Pune' and 80 < cities['Satara']['nearest'][0]['km'] < 110
-    assert len(client.get(f'{ADMIN}/setup', headers=reclaim['manager']).json()['cities']) == 10   # opening again adds nothing
+    named = {}
+    for x in data['cities']: named.setdefault(x['name'], []).append(x)
+    one = lambda name, state='Maharashtra': next(x for x in named[name] if x['state'] == state)
+    assert one('Bengaluru', 'Karnataka')['aliases'] == ['Bangalore'] and one('Ahilyanagar')['aliases'] == ['Ahmednagar']   # our own entries keep their names
+    assert one('Bengaluru', 'Karnataka')['geonames_id'] and len(named['Bengaluru']) == 1                                    # matched, not added twice
+    assert one('Vengurla')['kind'] == 'town' and one('Vengurla')['district'] == 'Sindhudurg' and one('Redi')['parent'] == 'Vengurla' and 'Redi Ganpati' in one('Redi')['aliases']
+    assert one('Panaji', 'Goa')['district'] == 'North Goa' and 'Panjim' in one('Panaji', 'Goa')['aliases'] and one('Leh', 'Ladakh')['kind'] == 'town'
+    assert {x['state'] for x in data['cities']} >= {'Goa', 'Telangana', 'Ladakh', 'Tamil Nadu', 'Kerala', 'Assam', 'Andaman and Nicobar'}
+    assert len(client.get(f'{ADMIN}/setup', headers=reclaim['manager']).json()['cities']) == len(data['cities'])   # opening again adds nothing
 
 
 def test_settings_services_and_cities_are_controlled_and_audited(client, reclaim, db, accounts):
@@ -109,12 +118,16 @@ def test_settings_services_and_cities_are_controlled_and_audited(client, reclaim
     assert edit(first, rules=[' ']).status_code == 422
     assert edit(first, is_active=False).json()['is_active'] is False
     assert edit(second, is_active=False).json()['error']['code'] == 'reclaim_not_ready'   # an open RECLAIM always offers something
-    city = {'name': 'Solapur', 'state': 'Maharashtra', 'latitude': '17.65990', 'longitude': '75.90640'}
+    assert client.post(f'{ADMIN}/cities', headers=reclaim['manager'], json={'name': 'Solapur', 'state': 'Maharashtra', 'latitude': '17.65990', 'longitude': '75.90640'}).json()['error']['code'] == 'city_exists'
+    city = {'name': 'Sateli Bhedshi', 'state': 'Maharashtra', 'latitude': '15.74000', 'longitude': '73.98000'}
     assert client.post(f'{ADMIN}/cities', headers=reclaim['manager'], json=city).status_code == 200
     assert client.post(f'{ADMIN}/cities', headers=reclaim['manager'], json={**city, 'name': 'bangalore', 'state': 'Karnataka'}).json()['error']['code'] == 'city_exists'
     me = client.get('/api/v1/reclaim/portal/me', headers=reclaim['requester']).json()
-    assert me['account']['provider_status'] == 'none' and me['can_request'] and not me['can_offer'] and me['is_open'] and len(me['services']) == 1 and len(me['cities']) == 11
-    assert 'commission_percent' not in str(me) and '10.00' not in str(me) and set(me['cities'][0]) == {'id', 'name', 'state'}
+    assert me['account']['provider_status'] == 'none' and me['can_request'] and not me['can_offer'] and me['is_open'] and len(me['services']) == 1 and 'cities' not in me
+    assert 'commission_percent' not in str(me) and '10.00' not in str(me)
+    places = client.get('/api/v1/reclaim/portal/places', headers=reclaim['requester']).json()   # compact: [id, name, kind, district, state index, parent, aliases]
+    added = [p for p in places['places'] if p[1] == 'Sateli Bhedshi' and places['states'][p[4]] == 'Maharashtra']
+    assert len(added) == 1 and len(places['places']) > 7000 and 'GeoNames' in places['source']
 
 
 def test_companies_do_not_share_reclaim_setup(client, reclaim, accounts, db):

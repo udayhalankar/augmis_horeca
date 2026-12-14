@@ -62,8 +62,10 @@ def test_providers_see_only_matching_cases_without_private_details(client, rc, d
     seen = client.get(f"{API}/portal/work/{pune['id']}", headers=hp).json()
     assert seen['locality'] == 'Shivajinagar' and 'address' not in seen and 'contact_phone' not in seen and 'Kulkarni' not in str(seen)
     for hidden in (mumbai, other_service): assert client.get(f"{API}/portal/work/{hidden['id']}", headers=hp).status_code == 404
-    # nobody answers the Mumbai case within the response window: it widens to the nearest city, Pune
+    # nobody answers the Mumbai case: each response window it reaches 20 km further (Thane, Navi Mumbai first), and Pune (about 120 km) after six
     db.execute(update(m.Case).where(m.Case.id == mumbai['id']).values(published_at=utcnow() - timedelta(hours=25))); db.commit()
+    assert mumbai['id'] not in [x['id'] for x in client.get(f'{API}/portal/work', headers=hp).json()['open']]
+    db.execute(update(m.Case).where(m.Case.id == mumbai['id']).values(published_at=utcnow() - timedelta(hours=24 * 7 + 1))); db.commit()
     assert mumbai['id'] in [x['id'] for x in client.get(f'{API}/portal/work', headers=hp).json()['open']]
     own = post(client, hp, rc)                                                      # a provider can also ask; never sees their own case
     assert own['id'] not in [x['id'] for x in client.get(f'{API}/portal/work', headers=hp).json()['open']]
@@ -136,15 +138,25 @@ def test_choosing_a_provider_takes_the_payment_then_shares_contacts(client, rc):
     assert client.post(f"{API}/portal/requests/{other['id']}/cancel", headers=hr).json()['status'] == 'cancelled'
 
 
-def test_a_requester_can_cancel_after_choosing_until_the_deposit(client, rc):
+def test_a_chosen_request_cannot_be_cancelled_and_a_cancelled_one_can_be_removed(client, rc):
     body, hp, pid = approved_provider(client, rc, cities=('Pune',))
     requester, hr = register(client, rc, n=9)
     case = post(client, hr, rc); respond(client, hp, case['id'], '800')
     mine = client.get(f"{API}/portal/requests/{case['id']}", headers=hr).json()
-    client.post(f"{API}/portal/requests/{case['id']}/accept", headers=hr, json={'response_id': mine['responses'][0]['id'], 'version': mine['version']})
-    done = client.post(f"{API}/portal/requests/{case['id']}/cancel", headers=hr).json()
-    assert done['status'] == 'cancelled'
-    assert client.get(f"{API}/portal/work/{case['id']}", headers=hp).json()['my_response']['status'] == 'declined'
+    assert mine['can_cancel'] and not mine['can_remove']
+    assert client.post(f"{API}/portal/requests/{case['id']}/remove", headers=hr).json()['error']['code'] == 'case_not_removable'
+    chosen = client.post(f"{API}/portal/requests/{case['id']}/accept", headers=hr, json={'response_id': mine['responses'][0]['id'], 'version': mine['version']}).json()
+    assert not chosen['can_cancel']   # chosen, even before the deposit
+    assert client.post(f"{API}/portal/requests/{case['id']}/cancel", headers=hr).json()['error']['code'] == 'case_locked'
+    other = post(client, hr, rc)
+    done = client.post(f"{API}/portal/requests/{other['id']}/cancel", headers=hr).json()
+    assert done['status'] == 'cancelled' and done['can_remove'] and not done['can_cancel']
+    listed = lambda: [x['id'] for x in client.get(f"{API}/portal/requests", headers=hr).json()['items']]
+    assert other['id'] in listed()
+    assert client.post(f"{API}/portal/requests/{other['id']}/remove", headers=hr).json() == {'ok': True}
+    assert other['id'] not in listed() and case['id'] in listed()
+    staff = client.get(f"{API}/admin/cases/{other['id']}", headers=rc['h']['reviewer']).json()   # RECLAIM keeps the record
+    assert staff['status'] == 'cancelled' and any(e['kind'] == 'removed' for e in staff['history'])
 
 
 def test_removing_a_service_or_city_leaves_existing_work_alone(client, rc):

@@ -21,6 +21,11 @@ async function enterCode(page:Page,phone:string){
  const code=(await page.locator('.rcl-note strong').textContent())||'';expect(code).toMatch(/^\d{6}$/);
  await page.getByLabel('6-digit code').fill(code);await page.getByRole('button',{name:'Continue'}).click();
 }
+async function chooseCity(page:Page,name:string,label='Your city, town or village',title='Where do you live?'){   // the place sheet, like the service one
+ await page.getByRole('button',{name:new RegExp(`^${label}`)}).click();const sheet=page.getByRole('dialog',{name:title});
+ await sheet.getByPlaceholder(/Search/).fill(name);await sheet.getByRole('button',{name:new RegExp(`^${name}`)}).first().click();await expect(sheet).toHaveCount(0);
+ await expect(page.getByRole('button',{name:new RegExp(`^${label} ${name}`)})).toBeVisible();
+}
 async function reclaimLogin(page:Page,who:Who){await enterCode(page,who.phone);await expect(page).toHaveURL(/\/reclaim-portal$/,{timeout:30000});}
 async function emailLogin(page:Page,email:string,password:string){
  const ready=page.waitForResponse(r=>r.url().endsWith('/api/auth/me'));await page.goto('/reclaim-login');await ready;
@@ -29,16 +34,28 @@ async function emailLogin(page:Page,email:string,password:string){
 }
 async function staffApi(browser:Browser){const page=await browser.newPage();await login(page);return page;}
 async function setOpen(browser:Browser,open:boolean){
- const page=await staffApi(browser);const setup=await(await page.request.get('/api/reclaim/admin/setup')).json();
+ const page=await staffApi(browser);const got=await page.request.get('/api/reclaim/admin/setup');expect(got.status(),(await got.text()).slice(0,300)).toBe(200);const setup=await got.json();
  const r=await page.request.put('/api/reclaim/admin/settings',{headers:{Origin:origin},data:{...setup.settings,is_open:open}});expect(r.status(),await r.text()).toBe(200);await page.close();
+}
+async function choose(page:Page,label:string|RegExp,option:string){   // a choice sheet (in place of a dropdown)
+ await page.getByRole('button',{name:typeof label==='string'?new RegExp(`^${label}`):label}).first().click();const sheet=page.getByRole('dialog');
+ await sheet.getByRole('button',{name:new RegExp(`^${option}`)}).first().click();await expect(sheet).toHaveCount(0);
+}
+async function pickPlace(page:Page,name:string){
+ await page.getByRole('button',{name:/Places you serve/}).click();const sheet=page.getByRole('dialog',{name:'Places you serve'});
+ await sheet.getByRole('searchbox').fill(name);await sheet.getByRole('button',{name:new RegExp(`^${name}\\b`)}).first().click();
+ await sheet.getByRole('button',{name:/^Done/}).click();await expect(sheet).toHaveCount(0);
 }
 async function register(page:Page,who:Who,city='Nashik, Maharashtra',offer=false,abroad=false){
  await enterCode(page,who.phone);await expect(page).toHaveURL(/\/reclaim-register$/);   // a new number goes on to registration
  await expect(page.getByText(`+${who.phone.replace(/\D/g,'')}`,{exact:true})).toBeVisible();await expect(page.getByRole('radio',{name:'As a person'})).toBeChecked();
  await page.getByLabel('Full name').fill(who.name);
- if(abroad){await page.getByLabel('Country where you live').selectOption('AE');
+ if(abroad){await choose(page,'Country where you live','United Arab Emirates');
   await page.getByRole('textbox',{name:/^City/}).fill('Dubai');await page.getByLabel('Address').fill('Apartment 1204, Marina Heights, Dubai Marina');}
- else{await page.getByRole('combobox',{name:/^City/}).selectOption({label:city});await page.getByLabel('Address').fill('Flat 3, Gangapur Road, Nashik');await page.getByLabel('PIN code').fill('422013');}
+ else{const where=page.getByRole('button',{name:/^Your city, town or village/});await where.click();const sheet=page.getByRole('dialog',{name:'Where do you live?'});   // a post office area, found by its PIN
+  await sheet.getByPlaceholder(/Search/).fill('400086');await sheet.getByRole('button',{name:/^Ghatkopar West/}).first().click();await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('button',{name:/^Your city, town or village Ghatkopar West/})).toBeVisible();
+  await chooseCity(page,city.split(',')[0]);await page.getByLabel('Address').fill('Flat 3, Gangapur Road, Nashik');await page.getByLabel('PIN code').fill('422013');}
  await page.getByRole('button',{name:'Open camera'}).click();await page.getByRole('button',{name:'Take photo'}).click();await expect(page.getByRole('img',{name:'Your live photo'})).toBeVisible();
  await page.getByRole('button',{name:'Share my location'}).click();await expect(page.getByText(/Location shared/)).toBeVisible();
  await page.getByLabel('Email for updates').fill(who.email);
@@ -63,17 +80,25 @@ test('staff open RECLAIM, switch on Shraddh and add a service of their own',asyn
  await login(page);await page.goto('/reclaim');await expect(page.getByRole('heading',{name:'Setup',exact:true})).toBeVisible();
  await page.getByLabel(/Provider subscription/).fill('500');await page.getByRole('checkbox',{name:/RECLAIM is open/}).check();
  await page.getByRole('button',{name:'Save settings'}).click();await expect(page.getByRole('status')).toContainText('Settings saved');
- await page.getByRole('tab',{name:'Services'}).click();await expect(page.getByRole('heading',{name:/^Ancestral rites/})).toBeVisible();
- const shraddh=page.locator('article').filter({has:page.getByRole('heading',{name:'Shraddh',exact:true})});
+ await page.getByRole('tab',{name:'Services'}).click();await expect(page.getByRole('heading',{name:/^Pitru Seva/})).toBeVisible();
+ const ancestral=page.locator('.rcl-row-group').filter({has:page.getByRole('heading',{name:/^Pitru Seva/})});   // one sliding row; More opens a window with every card
+ await expect(ancestral.getByRole('button',{name:'Next Pitru Seva (ancestral rites)'})).toBeVisible();
+ await ancestral.getByRole('button',{name:/^More/}).click();const every=page.getByRole('dialog',{name:'Pitru Seva (ancestral rites)'});
+ const shraddh=every.locator('article').filter({has:page.getByRole('heading',{name:'Shraddh',exact:true})});
  if(await shraddh.getByText('Off',{exact:true}).count()){await shraddh.getByRole('button',{name:'Edit Shraddh'}).click();await page.getByRole('checkbox',{name:'Offer this service'}).check();
   await page.getByRole('button',{name:'Save service'}).click();await expect(page.getByRole('status')).toContainText('Shraddh saved');}
+ else await every.getByRole('button',{name:'Close'}).click();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
  await page.screenshot({path:'artifacts/reclaim-services.png'});
  await page.getByRole('button',{name:'Add service'}).click();await page.getByLabel('Name').fill(`Tulsi vivah ${stamp}`);
- await page.getByLabel('Group').selectOption({label:'Home ceremonies'});await page.getByLabel(/How it is paid/).selectOption('subscription');
+ await choose(page,'Group','Griha Seva');await choose(page,'How it is paid','Provider subscription');
  await page.getByLabel('Description').fill('Tulsi vivah ceremony at your home, performed by a priest.');await page.getByLabel('Safety rules').fill('Only priests whose training RECLAIM has checked.');
  await page.getByRole('checkbox',{name:'Offer this service'}).uncheck();   // added switched off, so test runs do not pile up offered services
  await page.getByRole('button',{name:'Save service'}).click();await expect(page.getByRole('status')).toContainText('added');
- await expect(page.getByRole('heading',{name:`Tulsi vivah ${stamp}`})).toBeVisible();
+ const home=page.locator('.rcl-row-group').filter({has:page.getByRole('heading',{name:/^Griha Seva/})});
+ if(await home.getByRole('button',{name:/^More/}).count()){await home.getByRole('button',{name:/^More/}).click();
+  await expect(page.getByRole('dialog',{name:'Griha Seva (home ceremonies)'}).getByRole('heading',{name:`Tulsi vivah ${stamp}`})).toBeVisible();await page.keyboard.press('Escape');}
+ else await expect(home.getByRole('heading',{name:`Tulsi vivah ${stamp}`})).toBeVisible();
  await page.getByRole('tab',{name:'Offers'}).click();
  if(!await page.getByRole('cell',{name:'Launch: first 1000 providers free for a year'}).count()){
   await page.getByRole('button',{name:'Add offer'}).click();await page.getByLabel('Name').fill('Launch: first 1000 providers free for a year');
@@ -86,8 +111,8 @@ test('a family registers and can ask straight away; a priest applies to offer se
  await register(page,family,'',false,true);await expect(page.getByRole('link',{name:/Ask for a service/})).toBeVisible();   // an NRI in Dubaiawait page.screenshot({path:'artifacts/reclaim-home.png'});
  const priestPage=await browser.newPage();await priestPage.setViewportSize({width:1280,height:1000});await register(priestPage,priest,'Nashik, Maharashtra',true);   // chose to offer services while signing up
  await expect(priestPage.getByRole('heading',{name:'Offer your services'})).toBeVisible();
- await priestPage.getByRole('group',{name:'Ancestral rites'}).getByText('Shraddh',{exact:true}).click();
- await priestPage.getByRole('group',{name:'Cities where you work'}).getByText('Nashik').click();
+ await priestPage.getByRole('group',{name:'Pitru Seva (ancestral rites)'}).getByText('Shraddh',{exact:true}).click();
+ await expect(priestPage.getByRole('button',{name:/Places you serve/})).toContainText('Nashik');   // the native place comes ticked
  await priestPage.getByLabel('Your experience').fill('Twelve years performing Shraddh and Tarpan at Trimbakeshwar for visiting families.');
  await priestPage.getByLabel('Your training as a priest').fill('Trained at the Trimbakeshwar Veda Pathshala under Shastri Kulkarni.');
  await priestPage.getByRole('textbox',{name:/^PAN/}).fill('abcpj1234k');
@@ -115,15 +140,15 @@ test('staff check the priest’s PAN and documents, approve, and record the subs
 
 test('the approved priest adds a city at once, and a service in a new group after staff approve it',async({page,browser})=>{test.setTimeout(150000);await page.setViewportSize({width:1280,height:1000});
  await reclaimLogin(page,priest);await page.getByRole('link',{name:'Account'}).first().click();await expect(page.getByText(/You offer:/)).toContainText('Shraddh');
- await page.getByRole('button',{name:'Change services and cities'}).click();
- await page.getByRole('group',{name:'Cities where you work'}).getByText('Pune',{exact:true}).click();
- await page.getByRole('group',{name:'Business services'}).getByText('Business errands and inspections').click();
+ await page.getByRole('button',{name:'Change services and places'}).click();
+ await pickPlace(page,'Pune');
+ await page.getByRole('group',{name:'Vyapar Sahayata (business errands)'}).getByText('Business errands and inspections').click();
  await expect(page.getByText('Will be added after RECLAIM checks it')).toBeVisible();await page.screenshot({path:'artifacts/reclaim-change-services.png',fullPage:true});
  await page.getByRole('button',{name:'Save',exact:true}).click();await expect(page.getByRole('status')).toContainText('Business errands and inspections will be added once RECLAIM checks it');
  await expect(page.getByText(/in Nashik, Pune/)).toBeVisible();await expect(page.getByText(/Waiting for RECLAIM to check/)).toBeVisible();
  const staff=await staffApi(browser);await staff.setViewportSize({width:1500,height:1000});await staff.goto('/reclaim/accounts');
  await staff.getByPlaceholder(/Name, GSTIN/).fill(priest.name);await staff.getByRole('button',{name:'Search',exact:true}).click();await staff.getByRole('link',{name:priest.name}).click();
- await expect(staff.getByRole('heading',{name:'Wants to add services'})).toBeVisible();await staff.getByRole('button',{name:'Approve Business errands and inspections'}).click();
+ await expect(staff.getByRole('heading',{name:'Profile and ratings'})).toBeVisible();await expect(staff.getByRole('heading',{name:'Wants to add services'})).toBeVisible();await staff.getByRole('button',{name:'Approve Business errands and inspections'}).click();
  await expect(staff.getByRole('status')).toContainText('Services added');await staff.close();
  await page.reload();await expect(page.getByText(/You offer:/)).toContainText('Business errands and inspections');await expect(page.getByText(/Waiting for RECLAIM/)).toHaveCount(0);
 });
@@ -133,7 +158,7 @@ test('the family asks for Shraddh; the priest responds; the family chooses and p
  await page.getByRole('button',{name:/^Service/}).click();const sheet=page.getByRole('dialog',{name:'Choose a service'});await sheet.getByPlaceholder(/Search/).fill('shraddh');await sheet.getByRole('button',{name:/^Shraddh/}).first().click();await expect(sheet).toHaveCount(0);await expect(page.getByRole('button',{name:/^Service Shraddh/})).toBeVisible();await expect(page.getByText(/You pay through RECLAIM when you choose a provider/)).toBeVisible();
  await page.getByLabel('Short title').fill(`Shraddh for my father ${stamp.slice(-4)}`);
  await page.getByLabel('Details').fill('Shraddh for my late father on his death anniversary, with tarpan. Two family members will attend.');
- await page.getByRole('combobox',{name:'City'}).selectOption({label:'Nashik'});await page.getByLabel('Area or temple').fill('Trimbakeshwar');
+ await chooseCity(page,'Nashik','Where','Where is it needed?');await page.getByLabel('Area or temple').fill('Trimbakeshwar');
  await page.getByLabel('Exact address').fill('Staying at Hotel Sai, Trimbak Road');
  await page.getByRole('spinbutton',{name:/Your budget/}).fill('5100');
  await page.screenshot({path:'artifacts/reclaim-new-request.png',fullPage:true});
@@ -177,14 +202,16 @@ test('the family asks for Shraddh; the priest responds; the family chooses and p
  await expect(page.getByRole('button',{name:'Accept completion'})).toBeEnabled();await page.screenshot({path:'artifacts/reclaim-proof-received.png',fullPage:true});
  await page.getByRole('button',{name:'Accept completion'}).click();await page.getByRole('button',{name:'Yes, accept'}).click();
  await expect(page.getByText('The work was accepted.')).toBeVisible();await expect(page.getByRole('heading',{name:/Released to the provider/})).toBeVisible();
- await p.reload();await expect(p.getByText(/Released to you/)).toBeVisible();await p.close();
+ await page.getByRole('radio',{name:'5 stars'}).click();await page.getByLabel(/^Comment/).fill('Calm and careful; explained every step of the Shraddh.');
+ await page.getByRole('button',{name:'Send rating'}).click();await expect(page.getByRole('heading',{name:'Your rating'})).toBeVisible();await page.screenshot({path:'artifacts/reclaim-rated.png',fullPage:true});
+ await p.reload();await expect(p.getByText(/Released to you/)).toBeVisible();await expect(p.getByRole('heading',{name:"The requester's rating"})).toBeVisible();await expect(p.getByText(/Calm and careful/)).toBeVisible();await p.close();
  const staff=await staffApi(browser);await staff.setViewportSize({width:1500,height:1000});await staff.goto('/reclaim/disputes');
  await expect(staff.getByRole('heading',{name:'Disputes'})).toBeVisible();await expect(staff.getByText(/No dispute is waiting|RECLAIM Arbitrator role/).first()).toBeVisible();await staff.close();
 });
 
 test('a flagged request waits for staff, who publish it',async({page,browser})=>{test.setTimeout(150000);
- await reclaimLogin(page,family);const services=(await(await page.request.get('/api/reclaim/portal/me')).json()).services;const cities=(await(await page.request.get('/api/reclaim/portal/me')).json()).cities;
- const r=await page.request.post('/api/reclaim/portal/requests',{headers:{Origin:origin},data:{service_id:services.find((s:{name:string})=>s.name==='Shraddh').id,city_id:cities.find((c:{name:string})=>c.name==='Nashik').id,
+ await reclaimLogin(page,family);const services=(await(await page.request.get('/api/reclaim/portal/me')).json()).services;const list=await(await page.request.get('/api/reclaim/portal/places')).json();
+ const r=await page.request.post('/api/reclaim/portal/requests',{headers:{Origin:origin},data:{service_id:services.find((s:{name:string})=>s.name==='Shraddh').id,city_id:list.places.find((p:[string,string,string,string,number])=>p[1]==='Nashik'&&list.states[p[4]]==='Maharashtra')[0],
   title:`Shraddh with guaranteed results ${stamp.slice(-4)}`,details:'Please perform the shraddh with guaranteed results for the family next week.',locality:'Panchavati',address:'',budget:'3100'}});
  const flagged=await r.json();expect(flagged.status).toBe('in_review');
  const staff=await staffApi(browser);await staff.setViewportSize({width:1500,height:1000});await staff.goto('/reclaim/cases');await expect(staff.getByRole('heading',{name:'Requests'})).toBeVisible();
@@ -192,6 +219,12 @@ test('a flagged request waits for staff, who publish it',async({page,browser})=>
  await staff.getByRole('radio',{name:/Publish/}).check();await staff.getByRole('button',{name:'Save decision'}).click();await expect(staff.getByRole('status')).toContainText('Decision saved');
  await staff.screenshot({path:'artifacts/reclaim-case-review.png'});await staff.close();
  await page.goto(`/reclaim-portal/requests/${flagged.id}`);await expect(page.getByText('Open: providers can respond')).toBeVisible();
+ await page.getByRole('button',{name:'Cancel request'}).click();await page.getByRole('button',{name:'Yes, cancel'}).click();   // nobody chosen yet, so it can be cancelled
+ await expect(page.getByRole('button',{name:'Cancel request'})).toHaveCount(0);await expect(page.getByRole('button',{name:'Remove from my list'})).toBeVisible();
+ await page.goto('/reclaim-portal/requests');const card=page.locator('.rcl-case-row').filter({hasText:flagged.title});await expect(card).toContainText('Cancelled');
+ await card.getByRole('button',{name:`Remove ${flagged.title}`}).click();await page.screenshot({path:'artifacts/reclaim-remove.png'});await card.getByRole('button',{name:'Yes, remove'}).click();
+ await expect(page.locator('.rcl-case-row').filter({hasText:flagged.title})).toHaveCount(0);
+ await page.reload();await expect(page.getByRole('heading',{name:'My requests'})).toBeVisible();await expect(page.getByText(flagged.title)).toHaveCount(0);   // gone for good
 });
 
 test('RECLAIM accounts stay out of NexaHORECA, and NexaHORECA users out of RECLAIM',async({page})=>{test.setTimeout(150000);

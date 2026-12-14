@@ -14,6 +14,7 @@ from app.masters.schemas import Input
 from app.sales import common as c
 from . import models as m
 from .accounts import usable
+from .service import PlaceNames
 
 router = APIRouter(prefix='/api/v1/reclaim', tags=['RECLAIM updates'])
 portal = require_permission('reclaim.portal')
@@ -45,9 +46,10 @@ def item(kind, action, title, text, href, at, case=None):
 def updates_for(db, account):
     from .cases import can_see
     from .completion import open_dispute, payment_of
+    from .profiles import can_review, review_of
     out, since = [], utcnow() - timedelta(days=NEWS_DAYS)
     services = {s.id: s for s in db.scalars(select(m.Service).where(m.Service.company_id == account.company_id))}
-    cities = {x.id: x.name for x in db.scalars(select(m.City).where(m.City.company_id == account.company_id))}
+    cities = PlaceNames(db)
 
     # ---- as requester ----
     mine = list(db.scalars(select(m.Case).where(m.Case.account_id == account.id, m.Case.status.not_in(('cancelled',))).order_by(m.Case.created_at.desc()).limit(200)))
@@ -72,6 +74,9 @@ def updates_for(db, account):
                             f'{req}#proof', case.delivered_at, case))
         elif case.status == 'disputed':
             out.append(dispute_item(db, open_dispute(db, case.id), 'requester', case, req))
+        elif case.status == 'closed' and can_review(db, case) and case.closed_at > since:   # until they rate, or open it from Home
+            out.append(item('rate', True, 'Rate your provider', f'“{case.title}” is completed. Tell other families how it went: stars and a comment.',
+                            f'{req}#review', case.closed_at, case))
         elif case.status == 'closed' and not case.completion_seen_at:   # until the requester opens it
             p = payment_of(db, case.id)
             text = {'arbitration': 'The arbitrator decided the dispute' + (f': {rupees(p.refund_amount)} refunded to you.' if p and p.refund_amount else '.'),
@@ -118,6 +123,11 @@ def updates_for(db, account):
                     paid = f' {rupees(p.provider_amount)} released to you.' if p and p.provider_amount else ''
                     title = 'Dispute decided' if case.completed_how == 'arbitration' else 'Work accepted'
                     out.append(item('released', False, title, f'“{case.title}”.{paid}', work, case.closed_at, case))
+                rated = review_of(db, case.id) if case.status == 'closed' else None
+                if rated and rated.created_at > since:
+                    stars = '★' * rated.stars + '☆' * (5 - rated.stars)
+                    out.append(item('reviewed', not rated.reply, f'New rating {stars}', f'“{case.title}”.' + (' Reply once if you like.' if not rated.reply else ''),
+                                    f'{work}#review', rated.created_at, case))
             elif r.status == 'declined' and case.status in ('accepted', 'delivered', 'disputed', 'closed'):
                 at = chosen_at(db, case) or (p.created_at if p else None)
                 if at and at > since:

@@ -23,6 +23,7 @@ class Settings(Base):
     provider_response_hours: Mapped[int] = mapped_column(Integer, default=24)                  # then the case goes to the next nearest provider
     auto_approve: Mapped[bool] = mapped_column(Boolean, default=True)                          # approve business providers when the GST check passes
     subscription_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal('500'))  # monthly, for providers of subscription services
+    places_version: Mapped[int] = mapped_column(Integer, default=0)                            # which built-in place list this company has (service.PLACES_VERSION)
     version: Mapped[int] = mapped_column(Integer, default=1)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -38,19 +39,49 @@ class Service(Owned, Base):
     model: Mapped[str] = mapped_column(String(20), default='commission')   # commission: paid through RECLAIM; subscription: providers subscribe, parties settle directly
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+    proposed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_accounts.id'), nullable=True)   # a provider suggested it
+    proposal: Mapped[str] = mapped_column(String(10), default='')          # '' (staff made it) | pending | approved | declined
+    proposal_note: Mapped[str] = mapped_column(Text, default='')           # staff's reason when declining
 
 
 class City(Owned, Base):
+    """A place RECLAIM lists: a city, a town, or an area within one (a village, a locality or a temple such as Redi Ganpati).
+    Providers choose a native place and the places they serve; requesters see only places someone serves."""
     __tablename__ = 'reclaim_cities'
-    __table_args__ = (Index('uq_reclaim_city_name', 'company_id', text('lower(name)'), text('lower(state)'), unique=True),
+    __table_args__ = (Index('uq_reclaim_place_name', 'company_id', text('lower(name)'), text('lower(district)'), text('lower(state)'), unique=True),
+                      CheckConstraint("kind IN ('city','town','area')", name='ck_reclaim_place_kind'),
                       CheckConstraint('latitude BETWEEN 6 AND 38 AND longitude BETWEEN 68 AND 98', name='ck_reclaim_city_india'))
     name: Mapped[str] = mapped_column(String(120))
     state: Mapped[str] = mapped_column(String(80))
+    district: Mapped[str] = mapped_column(String(80), default='')
+    kind: Mapped[str] = mapped_column(String(10), default='city')
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_cities.id'), nullable=True)   # an area's town or city
+    proposed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_accounts.id'), nullable=True)
+    proposal: Mapped[str] = mapped_column(String(10), default='')          # '' | pending | approved | declined
+    proposal_note: Mapped[str] = mapped_column(Text, default='')
     aliases: Mapped[list] = mapped_column(JSONB, default=list)   # other spellings people search for
+    geonames_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pincode: Mapped[str] = mapped_column(String(6), default='')        # an area added from the post office list   # the GeoNames place it came from (built-in list of Indian cities and towns)
+    map_ref: Mapped[str] = mapped_column(String(40), default='')   # the OpenStreetMap object a suggested place was found as, e.g. N123456
     latitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))     # city centre, used to find the next nearest provider
     longitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class Locality(Base):
+    """An area of India by post office (India Post directory via GeoNames), shared by every company. Searched by name or PIN;
+    one becomes a company's place (a City of kind area) only when someone picks it."""
+    __tablename__ = 'reclaim_localities'
+    __table_args__ = (Index('ix_reclaim_locality_name', text('lower(name) text_pattern_ops')), Index('ix_reclaim_locality_pin', 'pincode'))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    pincode: Mapped[str] = mapped_column(String(6))
+    district: Mapped[str] = mapped_column(String(80))
+    state: Mapped[str] = mapped_column(String(80))
+    latitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))
+    longitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))
+    accuracy: Mapped[int] = mapped_column(Integer)        # 1: only the district's centre is known ... 4: the place itself
 
 
 class Account(Owned, Base):
@@ -83,6 +114,9 @@ class Account(Owned, Base):
     city_ids: Mapped[list] = mapped_column(JSONB, default=list)                          # providers: where they work
     experience: Mapped[str] = mapped_column(Text, default='')
     qualification: Mapped[str] = mapped_column(Text, default='')                         # e.g. a priest's training and the temples they serve
+    qualification_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # staff checked it against the proof
+    about: Mapped[str] = mapped_column(Text, default='')                                 # providers: a short introduction on their profile
+    languages: Mapped[list] = mapped_column(JSONB, default=list)                         # providers: languages they work in
     terms_version: Mapped[str] = mapped_column(String(40))
     terms_accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)   # registration, or the last provider application
@@ -173,6 +207,7 @@ class Case(Owned, Base):
     review_note: Mapped[str] = mapped_column(Text, default='')
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)      # the requester removed a cancelled request from their list
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)     # the provider sent proof of completion
     review_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)     # then completion is accepted automatically
     reminded: Mapped[list] = mapped_column(JSONB, default=list)                                        # reminder days already sent
@@ -337,3 +372,20 @@ class CaseEvent(Owned, Base):
     text: Mapped[str] = mapped_column(Text)
     seen_by: Mapped[list] = mapped_column(JSONB, default=list)
     provider_account_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('reclaim_accounts.id'), nullable=True)   # for provider-only lines: which provider
+
+
+class Review(Owned, Base):
+    """The requester's rating of the provider after the work is completed: 1 to 5 stars and a comment, with one reply from the provider.
+    Shown on the provider's profile unless staff hid it."""
+    __tablename__ = 'reclaim_reviews'
+    __table_args__ = (UniqueConstraint('case_id', name='uq_reclaim_review_case'), CheckConstraint('stars BETWEEN 1 AND 5', name='ck_reclaim_review_stars'))
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_cases.id'))
+    provider_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
+    requester_account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'))
+    written_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    stars: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str] = mapped_column(Text, default='')
+    reply: Mapped[str] = mapped_column(Text, default='')
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)
+    hidden_note: Mapped[str] = mapped_column(Text, default='')            # why staff hid it (seen by staff and the two sides)

@@ -104,6 +104,8 @@ def test_home_drops_a_completed_request_once_the_requester_opens_it(client, rc, 
     for f in proof: client.get(f"{API}/portal/jobs/{cid}/files/{f['id']}", headers=hr)
     client.post(f'{API}/portal/requests/{cid}/complete', headers=hr)
     home = lambda: [x['kind'] for x in client.get(f'{API}/portal/updates', headers=hr).json()['items']]
-    assert 'completed' in home()                       # the request page returned by "complete" does not count as opening it later
+    assert 'rate' in home() and 'completed' not in home()     # first: rate the provider
+    assert client.post(f'{API}/portal/requests/{cid}/review', headers=hr, json={'stars': 5, 'comment': 'On time and careful with the papers.'}).status_code == 200
+    assert 'rate' not in home() and 'completed' in home()     # the request page returned by "review" does not count as opening it later
     client.get(f'{API}/portal/requests/{cid}', headers=hr)
     assert 'completed' not in home()

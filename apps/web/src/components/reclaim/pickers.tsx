@@ -1,21 +1,53 @@
 "use client";
 /* RECLAIM's own pickers, made for phones: a row of cards with left/right arrows, a month calendar, time slots, and a service chooser. */
-import {useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from "react";
-import {CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, X} from "lucide-react";
+import {Children, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode} from "react";
+import {ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Map as MapIcon, MapPin, Search, X} from "lucide-react";
+import {api} from "@/lib/api";
 import {GROUP, IconTile, serviceIcon, tone} from "./look";
 import type {Service} from "./portal";
 
-/** Cards side by side; arrows move one screenful. Swiping works too. */
-export function Carousel({label, children}: {label: string; children: ReactNode}) {
-  const track = useRef<HTMLDivElement>(null); const [edge, setEdge] = useState({start: true, end: true});
-  const update = useCallback(() => { const t = track.current; if (t) setEdge({start: t.scrollLeft <= 4, end: t.scrollLeft + t.clientWidth >= t.scrollWidth - 4}); }, []);
-  useEffect(() => { const t = track.current; if (!t) return; const watch = new ResizeObserver(update); watch.observe(t); return () => watch.disconnect(); }, [update]);
-  const move = (dir: number) => { const t = track.current; if (t) t.scrollBy({left: dir * t.clientWidth * 0.95, behavior: "smooth"}); };
-  const fits = edge.start && edge.end;
-  return <div className={`rcl-carousel${fits ? " is-fit" : ""}`}>
-    <button type="button" className="rcl-arrow" aria-label={`Previous ${label}`} disabled={edge.start} onClick={() => move(-1)}><ChevronLeft aria-hidden="true"/></button>
-    <div ref={track} className="rcl-track" onScroll={update}>{children}</div>
-    <button type="button" className="rcl-arrow" aria-label={`More ${label}`} disabled={edge.end} onClick={() => move(1)}><ChevronRight aria-hidden="true"/></button></div>;
+/** 3 columns, or 2 on a phone. */
+function useColumns() {
+  const [cols, setCols] = useState(3);
+  useEffect(() => { const q = window.matchMedia("(max-width: 760px)"); const set = () => setCols(q.matches ? 2 : 3); set();
+    q.addEventListener("change", set); return () => q.removeEventListener("change", set); }, []);
+  return cols;
+}
+
+/** One group of cards in a single row, equal widths and heights: left/right arrows on the row's edges move it along a page at a time
+ *  (so every row keeps the same edges as the Ask card), and More opens a window with every card of the group. */
+export function CardRow({title, name, children, className = ""}: {title: ReactNode; name: string; children: ReactNode; className?: string}) {
+  const cols = useColumns(); const items = Children.toArray(children);
+  const track = useRef<HTMLDivElement>(null); const [ends, setEnds] = useState({left: false, right: false}); const [all, setAll] = useState(false);
+  useEffect(() => {
+    const t = track.current; if (!t) return;
+    const check = () => setEnds({left: t.scrollLeft > 4, right: t.scrollLeft + t.clientWidth < t.scrollWidth - 4});
+    check(); t.addEventListener("scroll", check, {passive: true}); const ro = new ResizeObserver(check); ro.observe(t);
+    return () => { t.removeEventListener("scroll", check); ro.disconnect(); };
+  }, [items.length, cols]);
+  const move = (dir: 1 | -1) => { const t = track.current; if (t) t.scrollBy({left: dir * t.clientWidth, behavior: "smooth"}); };
+  return <section className={`rcl-row-group ${className}`}>
+    <header className="rcl-row-head">{title}{items.length > cols && <button type="button" className="rcl-more" aria-haspopup="dialog" onClick={() => setAll(true)}>
+      More ({items.length})<ChevronRight aria-hidden="true"/></button>}</header>
+    <div className="rcl-row-frame">
+      <div ref={track} className="rcl-cards is-row" style={{"--cols": cols} as CSSProperties} role="group" aria-label={name}>{items}</div>
+      {ends.left && <button type="button" className="rcl-row-arrow is-left" aria-label={`Previous ${name}`} onClick={() => move(-1)}><ChevronLeft aria-hidden="true"/></button>}
+      {ends.right && <button type="button" className="rcl-row-arrow is-right" aria-label={`Next ${name}`} onClick={() => move(1)}><ChevronRight aria-hidden="true"/></button>}</div>
+    {all && <AllCards name={name} cols={cols} onClose={() => setAll(false)}>{items}</AllCards>}</section>;
+}
+
+/** Every card of a group in a window. Choosing anything inside it (a link or a button) closes the window. */
+function AllCards({name, cols, onClose, children}: {name: string; cols: number; onClose: () => void; children: ReactNode}) {
+  const closer = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null; document.body.style.overflow = "hidden"; closer.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", key); return () => { window.removeEventListener("keydown", key); document.body.style.overflow = ""; back?.focus(); };
+  }, [onClose]);
+  return <div className="rcl-sheet-backdrop" onClick={onClose}>
+    <div className="rcl-sheet is-wide" role="dialog" aria-modal="true" aria-label={name} onClick={e => { e.stopPropagation(); if ((e.target as HTMLElement).closest(".rcl-cards a, .rcl-cards button")) onClose(); }}>
+      <div className="rcl-sheet-head"><h2>{name}</h2><button ref={closer} type="button" aria-label="Close" onClick={onClose}><X aria-hidden="true"/></button></div>
+      <div className="rcl-sheet-body"><div className="rcl-cards" style={{"--cols": cols} as CSSProperties}>{children}</div></div></div></div>;
 }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -52,31 +84,200 @@ export function TimeSlots({label, value, onChange, from = 6, to = 22}: {label: s
   return <div className="rcl-slots" role="group" aria-label={label}>{slots.map(s => <button key={s} type="button" aria-pressed={s === value} className={`rcl-chip${s === value ? " is-dark" : ""}`} onClick={() => onChange(s)}>{show(s)}</button>)}</div>;
 }
 
-/** The service, chosen from a sheet that lists every group with its icons, with a search box. */
-export function ServicePicker({services, categories, value, onChange}: {services: Service[]; categories: Record<string, string>; value: string; onChange: (id: string) => void}) {
-  const [open, setOpen] = useState(false); const [q, setQ] = useState(""); const opener = useRef<HTMLButtonElement>(null); const search = useRef<HTMLInputElement>(null);
-  const chosen = services.find(s => s.id === value);
+type Option = {id: string; title: string; text?: string; icon: ReactNode; find: string; names?: string[]; order?: number; sub?: string};
+const LIMIT = 60;   // search results shown at once
+type Group = {key: string; label: string; icon: ReactNode; options: Option[]};
+/** Extra results fetched from the server as the person types (post office areas); choosing one turns it into a listed id first. */
+type Remote = {title: string; search: (q: string) => Promise<Option[]>; choose: (id: string) => Promise<string>};
+
+/** A button that opens a sheet listing grouped options with a search box: used for services and places.
+ *  One choice closes the sheet; with multi, each tap ticks or unticks and Done closes it.
+ *  browse (long lists such as every place in India): the sheet opens on the groups (states); tap one to see its places; search looks everywhere. */
+function SheetPicker({label, title, placeholder, groups, selected, onPick, shown, nothing, multi, footer, hideLabel, browse, disabled, remote}: {label: string; title: string; placeholder?: string; groups: Group[];
+    selected: string[]; onPick: (id: string) => void; shown: ReactNode; nothing: string; multi?: boolean; footer?: (close: () => void) => ReactNode; hideLabel?: boolean; browse?: boolean; disabled?: boolean;
+    remote?: Remote}) {
+  const [open, setOpen] = useState(false); const [q, setQ] = useState(""); const [inGroup, setInGroup] = useState(""); const body = useRef<HTMLDivElement>(null); const opener = useRef<HTMLButtonElement>(null); const search = useRef<HTMLInputElement>(null); const sheet = useRef<HTMLDivElement>(null);
+  const id = useId();
   useEffect(() => {
-    if (!open) return; if (window.matchMedia("(pointer: fine)").matches) search.current?.focus(); document.body.style.overflow = "hidden";   // phones: no keyboard popping up over the list
+    if (!open) return; document.body.style.overflow = "hidden";
+    if (!search.current) sheet.current?.querySelector<HTMLButtonElement>(".rcl-sheet-body button")?.focus();   // a short list: focus the first choice
+    else if (window.matchMedia("(pointer: fine)").matches) search.current.focus();   // phones: no keyboard popping up over the list
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     const back = opener.current;   // focus returns to the button when the sheet closes
     window.addEventListener("keydown", key); return () => { window.removeEventListener("keydown", key); document.body.style.overflow = ""; back?.focus(); };
   }, [open]);
   const needle = q.trim().toLowerCase();
-  const groups = Object.entries(categories).map(([key, label]) => [key, label, services.filter(s => s.category === key && (!needle || `${s.name} ${s.description} ${label}`.toLowerCase().includes(needle)))] as const)
-    .filter(([, , list]) => list.length);
-  const pick = (id: string) => { onChange(id); setOpen(false); setQ(""); };
-  return <div className="rcl-picker"><span className="rcl-picker-label" id="service-label">Service</span>
-    <button ref={opener} type="button" className={`rcl-picker-button${chosen ? " is-chosen" : ""}`} aria-labelledby="service-label service-value" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      {chosen ? <IconTile icon={serviceIcon(chosen.code, chosen.category)} tone={tone(chosen.category)} size="sm"/> : null}
-      <span id="service-value">{chosen ? <><strong>{chosen.name}</strong><small>{categories[chosen.category]}</small></> : "Choose a service"}</span><ChevronDown aria-hidden="true"/></button>
-    {open && <div className="rcl-sheet-backdrop" onClick={() => setOpen(false)}>
-      <div className="rcl-sheet" role="dialog" aria-modal="true" aria-label="Choose a service" onClick={e => e.stopPropagation()}>
-        <div className="rcl-sheet-head"><h2>Choose a service</h2><button type="button" aria-label="Close" onClick={() => setOpen(false)}><X aria-hidden="true"/></button></div>
-        <label className="rcl-sheet-search"><Search aria-hidden="true"/><span className="sr-only">Search services</span><input ref={search} type="search" placeholder="Search, e.g. shraddh, pooja, visit" value={q} onChange={e => setQ(e.target.value)}/></label>
-        <div className="rcl-sheet-body">{groups.length ? groups.map(([key, label, list]) => { const g = GROUP[key] || GROUP.other;
-          return <section key={key}><h3><IconTile icon={g.icon} tone={g.tone} size="sm"/>{label}</h3>
-            <ul>{list.map(s => <li key={s.id}><button type="button" aria-pressed={s.id === value} className={s.id === value ? "is-on" : ""} onClick={() => pick(s.id)}>
-              <IconTile icon={serviceIcon(s.code, s.category)} tone={tone(s.category)}/><span><strong>{s.name}</strong><small>{s.description}</small></span>{s.id === value && <Check aria-hidden="true"/>}</button></li>)}</ul></section>; })
-          : <p className="muted">No service matches “{q}”.</p>}</div></div></div>}</div>;
+  const [found, setFound] = useState<{q: string; items: Option[]} | null>(null); const [busy, setBusy] = useState(""); const [problem, setProblem] = useState("");
+  const asking = !!remote && needle.length >= 2;
+  useEffect(() => {
+    if (!remote || needle.length < 2) return;
+    let live = true; const t = window.setTimeout(() => remote.search(needle).then(items => { if (live) setFound({q: needle, items}); }).catch(() => { if (live) setFound({q: needle, items: []}); }), 300);
+    return () => { live = false; window.clearTimeout(t); };
+  }, [remote, needle]);
+  const far = asking && found?.q === needle ? found.items : [];
+  const close = () => { setOpen(false); setQ(""); setInGroup(""); };
+  const pick = (x: string) => { onPick(x); if (!multi) close(); };
+  const pickFar = async (x: string) => {
+    if (!remote || busy) return; setBusy(x); setProblem("");
+    try { const listed = await remote.choose(x); setFound(null); pick(listed); }
+    catch { setProblem("That area could not be added just now. Please try again."); }
+    finally { setBusy(""); }
+  };
+  const farOption = (o: Option) => <li key={o.id}><button type="button" disabled={!!busy} aria-busy={busy === o.id} onClick={() => void pickFar(o.id)}>
+    {o.icon}<span><strong>{o.title}</strong>{o.text && <small>{busy === o.id ? "Adding…" : o.text}</small>}</span></button></li>;
+  const enter = (key: string) => { setInGroup(key); body.current?.scrollTo(0, 0); };
+  const option = (o: Option) => { const on = selected.includes(o.id);
+    return <li key={o.id}><button type="button" aria-pressed={on} className={on ? "is-on" : ""} onClick={() => pick(o.id)}>
+      {o.icon}<span><strong>{o.title}</strong>{o.text && <small>{o.text}</small>}</span>{on && <Check aria-hidden="true"/>}</button></li>; };
+  const groupButton = (g: Group) => { const chosen = g.options.filter(o => selected.includes(o.id)).length;
+    return <li key={g.key}><button type="button" className="rcl-sheet-group" onClick={() => { setQ(""); enter(g.key); }}>{g.icon}
+      <span><strong>{g.label}</strong><small>{g.options.length} place{g.options.length === 1 ? "" : "s"}{chosen ? ` · ${chosen} chosen` : ""}</small></span><ChevronRight aria-hidden="true"/></button></li>; };
+  let content: ReactNode;
+  if (needle && browse) {   // everywhere: names starting with the words first, then other spellings, then anything mentioning them
+    const rank = (o: Option) => { const n = o.names || [o.title.toLowerCase()];
+      return n[0].startsWith(needle) ? 0 : n.some(x => x.startsWith(needle)) ? 1 : n.some(x => x.includes(needle)) ? 2 : 3; };
+    const hits = groups.flatMap(g => g.options.filter(o => o.find.toLowerCase().includes(needle))).map(o => ({o, r: rank(o)}))
+      .sort((a, b) => a.r - b.r || (a.o.order ?? 0) - (b.o.order ?? 0) || a.o.title.localeCompare(b.o.title));
+    const states = groups.filter(g => g.label.toLowerCase().startsWith(needle));
+    const waiting = asking && found?.q !== needle;
+    content = hits.length || states.length || far.length ? <>
+      {states.length > 0 && <section><ul>{states.map(groupButton)}</ul></section>}
+      {hits.length > 0 && <section><ul>{hits.slice(0, LIMIT).map(h => option(h.o))}</ul></section>}
+      {hits.length > LIMIT && <p className="muted rcl-sheet-more">Showing {LIMIT} of {hits.length}. Type more of the name to narrow it down.</p>}
+      {far.length > 0 && remote && <section><h3>{remote.title}</h3><ul>{far.map(farOption)}</ul></section>}
+      {problem && <p className="form-error" role="alert">{problem}</p>}</>
+      : <p className="muted">{waiting ? "Searching…" : nothing.replace("{q}", q)}</p>;
+  } else if (browse && !inGroup) {
+    const chosen = groups.flatMap(g => g.options).filter(o => selected.includes(o.id));
+    content = <>{multi && chosen.length > 0 && <section><h3>Chosen ({chosen.length})</h3><ul>{chosen.map(option)}</ul></section>}
+      <section><h3>Choose a state</h3><ul>{groups.map(groupButton)}</ul></section></>;
+  } else if (browse) {
+    const g = groups.find(x => x.key === inGroup);
+    const subs = [...new Set((g?.options || []).map(o => o.sub || ""))];
+    content = <><button type="button" className="rcl-sheet-back" onClick={() => enter("")}><ArrowLeft aria-hidden="true"/>All states</button>
+      {g && <section><h3>{g.icon}{g.label}</h3>{subs.map(sub => <div key={sub} className="rcl-sheet-sub">{sub && <h4>{sub}</h4>}
+        <ul>{g.options.filter(o => (o.sub || "") === sub).map(option)}</ul></div>)}</section>}</>;
+  } else {
+    const shownGroups = groups.map(g => ({...g, options: g.options.filter(o => !needle || o.find.toLowerCase().includes(needle))})).filter(g => g.options.length);
+    content = shownGroups.length ? shownGroups.map(g => <section key={g.key}>{g.label && <h3>{g.icon}{g.label}</h3>}<ul>{g.options.map(option)}</ul></section>)
+      : <p className="muted">{nothing.replace("{q}", q)}</p>;
+  }
+  return <div className="rcl-picker"><span className={hideLabel ? "sr-only" : "rcl-picker-label"} id={`${id}-label`}>{label}</span>
+    <button ref={opener} type="button" className={`rcl-picker-button${selected.length ? " is-chosen" : ""}`} aria-labelledby={`${id}-label ${id}-value`} aria-haspopup="dialog" disabled={disabled} onClick={() => setOpen(true)}>
+      <span id={`${id}-value`} className="rcl-picker-value">{shown}</span><ChevronDown aria-hidden="true"/></button>
+    {open && <div className="rcl-sheet-backdrop" onClick={close}>
+      <div ref={sheet} className="rcl-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={e => e.stopPropagation()}>
+        <div className="rcl-sheet-head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={close}><X aria-hidden="true"/></button></div>
+        {placeholder !== undefined && <label className="rcl-sheet-search"><Search aria-hidden="true"/><span className="sr-only">Search</span><input ref={search} type="search" placeholder={placeholder} value={q} onChange={e => setQ(e.target.value)}/></label>}
+        <div ref={body} className="rcl-sheet-body">{content}
+          {footer?.(close)}</div>
+        {multi && <div className="rcl-sheet-foot"><button type="button" className="button-primary" onClick={close}>Done{selected.length ? ` (${selected.length} chosen)` : ""}</button></div>}</div></div>}</div>;
 }
+
+/** The service, chosen from a sheet that lists every group with its icons, with a search box. */
+export function ServicePicker({services, categories, value, onChange}: {services: Service[]; categories: Record<string, string>; value: string; onChange: (id: string) => void}) {
+  const chosen = services.find(s => s.id === value);
+  const groups = Object.entries(categories).map(([key, label]) => { const g = GROUP[key] || GROUP.other;
+    return {key, label, icon: <IconTile icon={g.icon} tone={g.tone} size="sm"/>, options: services.filter(s => s.category === key).map(s => ({id: s.id, title: s.name, text: s.description,
+      icon: <IconTile icon={serviceIcon(s.code, s.category)} tone={tone(s.category)}/>, find: `${s.name} ${s.description} ${label}`}))}; });
+  return <SheetPicker label="Service" title="Choose a service" placeholder="Search, e.g. shraddh, pooja, visit" groups={groups} selected={value ? [value] : []} onPick={onChange}
+    nothing="No service matches “{q}”."
+    shown={chosen ? <><IconTile icon={serviceIcon(chosen.code, chosen.category)} tone={tone(chosen.category)} size="sm"/><span><strong>{chosen.name}</strong><small>{categories[chosen.category]}</small></span></> : "Choose a service"}/>;
+}
+
+export type Place = {id: string; name: string; state: string; district?: string; kind?: string; parent?: string; aliases?: string[]};
+const KIND_TEXT: Record<string, string> = {city: "City", town: "Town", area: "Area, village or temple"};
+
+/** "Redi (Vengurla)" for an area, the name alone otherwise. */
+export const placeName = (p: Place) => p.parent ? `${p.name} (${p.parent})` : p.name;
+
+/** Places grouped by state, each state's places by district: cities and towns first, then areas and temples. Search knows other spellings (Bombay, Redi Ganpati). */
+function placeGroups(places: Place[]): Group[] {
+  const order = (p: Place) => (p.kind === "city" ? 0 : p.kind === "area" ? 2 : 1);
+  const byState = new Map<string, Place[]>();
+  for (const p of places) { const k = p.state || "Other"; byState.set(k, [...(byState.get(k) || []), p]); }
+  return [...byState.keys()].sort().map(key => ({key, label: key, icon: <IconTile icon={MapIcon} tone="teal" size="sm"/>,
+    options: (byState.get(key) || []).sort((a, b) => (a.district || "~").localeCompare(b.district || "~") || order(a) - order(b) || a.name.localeCompare(b.name)).map(p => ({id: p.id, title: p.name,
+      text: [p.kind === "area" ? (p.parent ? `In ${p.parent}` : KIND_TEXT.area) : KIND_TEXT[p.kind || "city"], [p.district, p.state].filter(Boolean).join(", "),
+        (p.aliases || []).length ? `also ${(p.aliases || []).slice(0, 3).join(", ")}` : ""].filter(Boolean).join(" · "),
+      icon: <IconTile icon={MapPin} tone="teal"/>, find: `${p.name} ${p.parent || ""} ${p.district || ""} ${p.state} ${(p.aliases || []).join(" ")}`,
+      names: [p.name.toLowerCase(), ...(p.aliases || []).map(a => a.toLowerCase())], order: order(p), sub: p.district || "Other places"}))}));
+}
+
+type PlaceRow = [string, string, string, string, number, string, string[]];
+type Scope = "portal" | "public";
+const placeLists: Record<string, Promise<Place[]>> = {};
+const placeWatchers = new Set<(scope: Scope, places: Place[]) => void>();
+
+/** Every listed place (several thousand), fetched once per visit. scope: portal (signed in) or public (sign-up). */
+export function loadPlaces(scope: Scope = "portal"): Promise<Place[]> {
+  return placeLists[scope] ??= api.request<{states: string[]; places: PlaceRow[]}>(`/reclaim/${scope}/places`)
+    .then(r => r.places.map(([id, name, kind, district, state, parent, aliases]) => ({id, name, kind, district, state: r.states[state], parent, aliases})))
+    .catch(x => { delete placeLists[scope]; throw x; });
+}
+
+/** A place just added to the list (an area chosen from the post office list): every open picker sees it. */
+async function addPlace(scope: Scope, place: Place) {
+  const now = await loadPlaces(scope).catch(() => [] as Place[]);
+  const next = [...now.filter(p => p.id !== place.id), place];
+  placeLists[scope] = Promise.resolve(next); placeWatchers.forEach(f => f(scope, next));
+}
+
+export function usePlaces(scope: Scope = "portal"): Place[] | null {
+  const [places, setPlaces] = useState<Place[] | null>(null);
+  useEffect(() => { let live = true; loadPlaces(scope).then(x => { if (live) setPlaces(x); }).catch(() => undefined);
+    const watch = (s: Scope, x: Place[]) => { if (s === scope) setPlaces(x); }; placeWatchers.add(watch);
+    return () => { live = false; placeWatchers.delete(watch); }; }, [scope]);
+  return places;
+}
+
+type Area = {id: number; name: string; pincode: string; district: string; state: string};
+const remotes: Partial<Record<Scope, Remote>> = {};
+/** Post office areas (India Post, via GeoNames): Andheri East, Ghatkopar West… found by name or PIN and listed once someone picks them. */
+function areaSearch(scope: Scope): Remote {
+  return remotes[scope] ??= {title: "Post office areas",
+    search: q => api.request<{items: Area[]}>(`/reclaim/${scope}/places/search?q=${encodeURIComponent(q)}`).then(r => r.items.map(a => ({id: String(a.id), title: a.name,
+      text: [`PIN ${a.pincode}`, [a.district, a.state].filter(Boolean).join(", ")].join(" · "), icon: <IconTile icon={MapPin} tone="saffron"/>, find: a.name}))),
+    choose: async id => { const p = await api.request<Place>(`/reclaim/${scope}/places/adopt`, "POST", {locality_id: Number(id)});
+      await addPlace(scope, p); return p.id; }};
+}
+
+/** One place: a city, town, or an area or temple within one. */
+export function CityPicker({cities, value, onChange, label = "City", title = "Choose a place", empty = "Choose a place", areas}: {cities: Place[]; value: string; onChange: (id: string) => void;
+    label?: string; title?: string; empty?: string; areas?: Scope}) {
+  const chosen = cities.find(c => c.id === value);
+  const groups = useMemo(() => placeGroups(cities), [cities]);
+  return <SheetPicker label={label} title={title} placeholder={areas ? "Search a place, area or PIN, e.g. Andheri, 400086" : "Search, e.g. Pune, Vengurla, Redi"} groups={groups} remote={areas ? areaSearch(areas) : undefined} selected={value ? [value] : []} onPick={onChange}
+    nothing="Nothing matches “{q}”." browse={cities.length > 40} disabled={!cities.length && !value} footer={cities.length > 40 ? () => <p className="rcl-sheet-source">Places and post office areas include data from GeoNames (CC BY 4.0) and India Post.</p> : undefined}
+    shown={chosen ? <><IconTile icon={MapPin} tone="teal" size="sm"/><span><strong>{placeName(chosen)}</strong><small>{[chosen.district, chosen.state].filter(Boolean).join(", ")}</small></span></> : cities.length ? empty : "Loading places…"}/>;
+}
+
+/** Several places, e.g. the places a provider serves. */
+export function PlacesPicker({places, value, onChange, label, footer, areas}: {places: Place[]; value: string[]; onChange: (ids: string[]) => void; label: string;
+    footer?: (close: () => void) => ReactNode; areas?: Scope}) {
+  const chosen = places.filter(p => value.includes(p.id));
+  const toggle = (x: string) => onChange(value.includes(x) ? value.filter(y => y !== x) : [...value, x]);
+  const groups = useMemo(() => placeGroups(places), [places]);
+  return <SheetPicker label={label} title="Places you serve" placeholder={areas ? "Search a place, area or PIN, e.g. Vengurla, Andheri" : "Search, e.g. Vengurla, Redi, Malvan"} groups={groups} remote={areas ? areaSearch(areas) : undefined} selected={value} onPick={toggle} multi browse={places.length > 40} disabled={!places.length}
+    footer={close => <>{footer?.(close)}{places.length > 40 && <p className="rcl-sheet-source">Places and post office areas include data from GeoNames (CC BY 4.0) and India Post.</p>}</>}
+    nothing="Nothing matches “{q}”."
+    shown={chosen.length ? <><IconTile icon={MapPin} tone="teal" size="sm"/><span><strong>{chosen.length} place{chosen.length > 1 ? "s" : ""}</strong>
+      <small>{chosen.slice(0, 4).map(placeName).join(", ")}{chosen.length > 4 ? ` and ${chosen.length - 4} more` : ""}</small></span></> : "Choose places"}/>;
+}
+
+export type Choice = {value: string; label: string; text?: string; icon?: ReactNode};
+
+/** Any short list (country, group, kind…) in the same sheet as services and places, instead of a plain dropdown.
+ *  A search box appears when the list is long. */
+export function ChoicePicker({label, title, value, onChange, choices, empty = "Choose…", hideLabel, searchHint}: {label: string; title?: string; value: string;
+    onChange: (v: string) => void; choices: Choice[]; empty?: string; hideLabel?: boolean; searchHint?: string}) {
+  const chosen = choices.find(c => c.value === value);
+  const groups: Group[] = [{key: "all", label: "", icon: null, options: choices.map(c => ({id: c.value, title: c.label, text: c.text, icon: c.icon ?? null, find: `${c.label} ${c.text || ""}`}))}];
+  return <SheetPicker label={label} hideLabel={hideLabel} title={title || label} placeholder={choices.length > 8 ? (searchHint || "Search") : undefined} groups={groups} selected={value ? [value] : []}
+    onPick={onChange} nothing="Nothing matches “{q}”."
+    shown={chosen ? <>{chosen.icon}<span><strong>{chosen.label}</strong>{chosen.text && <small>{chosen.text}</small>}</span></> : empty}/>;
+}
+
+/** A service group with its icon, for ChoicePicker. */
+export const groupChoices = (categories: Record<string, string>): Choice[] => Object.entries(categories).map(([k, l]) => { const g = GROUP[k] || GROUP.other;
+  return {value: k, label: l, icon: <IconTile icon={g.icon} tone={g.tone} size="sm"/>}; });

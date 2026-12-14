@@ -2,13 +2,14 @@
 
 - Posting is free. A case goes live at once unless a rule flags it (risky words, contact details in the public text, many cases in a day,
   a very large budget); flagged cases wait for a reviewer.
-- Providers see only the public part (service, city, locality, details, date, budget). Choosing a provider takes the payment, which
-  RECLAIM holds; then the requester's name, phone and exact address are released to that provider (see completion.py for what follows).
-- A case is shown first to approved providers working in its city. While nobody has answered, each further response window
-  (provider_response_hours) adds the next nearest city.
+- Providers see only the public part (service, city, locality, details, date, budget). After choosing a provider the requester deposits
+  the price with RECLAIM; then the requester's name, phone and exact address are released to that provider (see completion.py).
+- A case is shown first to approved providers serving its place. While nobody has answered, each further response window
+  (provider_response_hours) widens it by RING_KM, and at least to the next nearest place.
 - Subscription services are shown only to providers with an active subscription."""
 import re
 import uuid
+from math import cos, radians
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
@@ -31,7 +32,6 @@ from .history import history_out, log
 from .places import Place, place
 from .completion import AT_WORK, job_out, payment_of
 from .contact_guard import contact_in
-from .service import nearest
 
 router = APIRouter(prefix='/api/v1/reclaim', tags=['RECLAIM cases'])
 view, review, portal = (require_permission(p) for p in ('reclaim.view', 'reclaim.review', 'reclaim.portal'))
@@ -40,6 +40,7 @@ RISKY = re.compile(r'guarantee|vashikaran|black\s*magic|kala\s*ja+du|ja+du\s*-?\
                    r'password|\bpin\b|cvv|lottery|lucky\s*number', re.I)
 DAILY_LIMIT, LARGE_BUDGET = 3, Decimal('200000')
 LIVE = ('open', 'in_review', 'returned', 'accepted')
+RING_KM = 20   # how much further an unanswered request reaches with each response window
 STATUS_TEXT = {'open': 'Open: providers can respond', 'in_review': 'Being checked by RECLAIM', 'returned': 'Returned: please change and send again',
                'rejected': 'Not accepted by RECLAIM', 'accepted': 'Provider chosen', 'delivered': 'Completed: waiting for approval', 'disputed': 'In dispute',
                'closed': 'Done', 'cancelled': 'Cancelled'}
@@ -140,15 +141,35 @@ def own_case(db, user, ident, lock=False):
     return account, row
 
 
-def visible_cities(db, case, answered):
-    """The case's city, then one more nearest city per response window that passes with no answer."""
-    if answered or not case.published_at: return {case.city_id}
+def km_from(lat, lng):
+    """SQL: straight-line km from a point to each place."""
+    la, ln = func.radians(m.City.latitude), func.radians(m.City.longitude); la0, ln0 = radians(float(lat)), radians(float(lng))
+    return 12742 * func.asin(func.sqrt(func.power(func.sin((la - la0) / 2), 2) + cos(la0) * func.cos(la) * func.power(func.sin((ln - ln0) / 2), 2)))
+
+
+def reach_km(db, case, answered):
+    """How far from the case's place it is shown: only the place itself (None) until a response window passes with no answer;
+    then RING_KM more per window, and at least as far as the next nearest place per window, so a remote place still widens."""
+    if answered or not case.published_at: return None
     settings = db.get(m.Settings, case.company_id)
     windows = int((utcnow() - case.published_at).total_seconds() // (3600 * max(settings.provider_response_hours, 1)))
-    if windows <= 0: return {case.city_id}
-    cities = list(db.scalars(select(m.City).where(m.City.company_id == case.company_id)))
-    home = next(x for x in cities if x.id == case.city_id)
-    return {case.city_id, *(x.id for x, _ in nearest(home, cities)[:windows])}
+    if windows <= 0: return None
+    memo = db.info.setdefault('reclaim_reach', {})   # many providers are checked against one case in a row
+    if (case.id, windows) not in memo:
+        home = db.get(m.City, case.city_id); d = km_from(home.latitude, home.longitude)
+        kth = db.scalar(select(d).where(m.City.company_id == case.company_id, m.City.is_active, m.City.id != home.id).order_by(d).offset(windows - 1).limit(1))
+        memo[(case.id, windows)] = max(RING_KM * windows, float(kth or 0))
+    return memo[(case.id, windows)]
+
+
+def reaches(db, case, answered, city_ids):
+    """Whether a provider serving these places may see the case now."""
+    ids = {uuid.UUID(x) if isinstance(x, str) else x for x in city_ids or []}
+    if case.city_id in ids: return True
+    radius = reach_km(db, case, answered)
+    if radius is None or not ids: return False
+    home = db.get(m.City, case.city_id); d = km_from(home.latitude, home.longitude)
+    return bool(db.scalar(select(func.count()).select_from(m.City).where(m.City.id.in_(ids), m.City.is_active, d <= radius + 0.5)))
 
 
 def live_responses(db, case_id):
@@ -160,7 +181,7 @@ def can_see(db, account, case, service=None):
     service = service or db.get(m.Service, case.service_id)
     if case.account_id == account.id or str(case.service_id) not in (account.service_ids or []): return False
     if service.model == 'subscription' and subscription_required(db, account.company_id) and not subscription_until(db, account.id): return False
-    return bool(visible_cities(db, case, live_responses(db, case.id) > 0) & {uuid.UUID(x) for x in account.city_ids or []})
+    return reaches(db, case, live_responses(db, case.id) > 0, account.city_ids)
 
 
 def contacts_released(db, case, service):
@@ -171,14 +192,22 @@ def contacts_released(db, case, service):
 def public_case(db, case, service=None):
     service = service or db.get(m.Service, case.service_id)
     return {'id': case.id, 'code': case.code, 'status': case.status, 'status_text': STATUS_TEXT[case.status], 'service': service.name, 'service_id': service.id,
-            'category': service.category, 'model': service.model, 'city': db.get(m.City, case.city_id).name, 'city_id': case.city_id, 'title': case.title,
+            'category': service.category, 'model': service.model, 'city': place_name(db, case.city_id), 'city_id': case.city_id, 'title': case.title,
             'details': case.details, 'locality': case.locality, 'preferred_date': case.preferred_date, 'budget': case.budget,
             'published_at': case.published_at, 'created_at': case.created_at}
 
 
+def place_name(db, place_id):
+    """Redi (Vengurla) for an area, the name alone for a city or town."""
+    x = db.get(m.City, place_id)
+    up = db.get(m.City, x.parent_id) if x.parent_id else None
+    return f'{x.name} ({up.name})' if up else x.name
+
+
 def response_out(db, r, contacts=False):
     p = db.get(m.Account, r.account_id)
-    out = {'id': r.id, 'provider': name_of(p), 'provider_city': city_label(db, p), 'price': r.price, 'kind': r.kind, 'note': r.message,
+    from .profiles import rating_of
+    out = {'id': r.id, 'provider': name_of(p), 'provider_id': p.id, 'rating': rating_of(db, p.id), 'provider_city': city_label(db, p), 'price': r.price, 'kind': r.kind, 'note': r.message,
            'included': [INCLUDED[x] for x in r.included or [] if x in INCLUDED],
            'available_on': r.available_on, 'status': r.status, 'created_at': r.created_at}
     if contacts: out['contact'] = {'name': p.contact_name, 'phone': p.phone, 'email': p.email}
@@ -191,7 +220,19 @@ def requester_view(db, case):
     return c.encode({**public_case(db, case, service), 'address': case.address, 'contact_phone': case.contact_phone, 'flags': case.flags,
                      'review_note': case.review_note, 'version': case.version, 'job': job_out(db, case, 'requester'), 'history': history_out(db, case, 'requester'),
                      'payment_pending': case.status == 'accepted' and not payment_of(db, case.id),
+                     'review': review_for(db, case, 'requester'), 'can_review': can_review(db, case), 'can_cancel': case.status in CANCELLABLE, 'can_remove': case.status in REMOVABLE and not case.removed_at,
                      'responses': [response_out(db, r, released and r.id == case.accepted_response_id) for r in responses]})
+
+
+def review_for(db, case, side):
+    from .profiles import review_of, review_out
+    r = review_of(db, case.id)
+    return review_out(r, side) if r else None
+
+
+def can_review(db, case):
+    from .profiles import can_review as allowed
+    return allowed(db, case)
 
 
 def code_for(db, company_id):
@@ -203,7 +244,7 @@ def code_for(db, company_id):
 @router.get('/portal/requests')
 def my_requests(user: User = Depends(portal), db: Session = Depends(get_db)):
     member, account = usable(db, user)
-    rows = list(db.scalars(select(m.Case).where(m.Case.account_id == account.id).order_by(m.Case.created_at.desc()).limit(100)))
+    rows = list(db.scalars(select(m.Case).where(m.Case.account_id == account.id, m.Case.removed_at.is_(None)).order_by(m.Case.created_at.desc()).limit(100)))
     count = lambda statuses: dict(db.execute(select(m.Response.case_id, func.count()).where(m.Response.case_id.in_([r.id for r in rows]), m.Response.status.in_(statuses))
                                            .group_by(m.Response.case_id)).all()) if rows else {}
     live, waiting = count(('sent', 'accepted')), count(('sent',))
@@ -256,20 +297,31 @@ def edit_request(ident: uuid.UUID, data: CaseEdit, request: Request, user: User 
     return requester_view(db, row)
 
 
+CANCELLABLE = ('open', 'in_review', 'returned')     # once a provider is chosen the request is a commitment and cannot be cancelled
+REMOVABLE = ('cancelled', 'rejected')
+
+
 @router.post('/portal/requests/{ident}/cancel')
 def cancel_request(ident: uuid.UUID, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
     account, row = own_case(db, user, ident, lock=True)
-    waiting = row.status == 'accepted' and not payment_of(db, row.id)    # provider chosen, nothing deposited yet
-    if row.status not in ('open', 'in_review', 'returned') and not waiting: fail(409, 'case_locked', 'A request can no longer be cancelled once the payment is deposited.')
-    if waiting:
-        chosen = db.get(m.Response, row.accepted_response_id); chosen.status = 'declined'
-        log(db, row, 'cancelled', f'Request cancelled by {user.full_name} before depositing the payment.', 'requester', user)
-        notify.cancelled(db, row, chosen)
+    if row.status not in CANCELLABLE: fail(409, 'case_locked', 'A request cannot be cancelled once you have chosen a provider. If something is wrong, raise it with RECLAIM.')
     row.status, row.closed_at = 'cancelled', utcnow(); row.version += 1
     for r in db.scalars(select(m.Response).where(m.Response.case_id == row.id, m.Response.status == 'sent')): r.status = 'declined'
-    if not waiting: log(db, row, 'cancelled', f'Request cancelled by {user.full_name}.', 'requester', user)
+    log(db, row, 'cancelled', f'Request cancelled by {user.full_name}.', 'requester', user)
     audit(db, user, request.state.request_id, 'reclaim.case.cancelled', 'reclaim_cases', row.id); db.commit()
     return requester_view(db, row)
+
+
+@router.post('/portal/requests/{ident}/remove')
+def remove_request(ident: uuid.UUID, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
+    """Takes a cancelled or rejected request off the requester's list. The record and its history stay for RECLAIM."""
+    account, row = own_case(db, user, ident, lock=True)
+    if row.status not in REMOVABLE: fail(409, 'case_not_removable', 'Only a cancelled request can be removed from your list.')
+    if not row.removed_at:
+        row.removed_at = utcnow(); row.version += 1
+        log(db, row, 'removed', f'Removed from the list by {user.full_name}.', 'requester', user, seen_by=('requester',))
+        audit(db, user, request.state.request_id, 'reclaim.case.removed', 'reclaim_cases', row.id); db.commit()
+    return {'ok': True}
 
 
 @router.post('/portal/requests/{ident}/accept')
@@ -330,6 +382,9 @@ def work_case(ident: uuid.UUID, user: User = Depends(portal), db: Session = Depe
     out['job'] = job_out(db, case, 'provider') if mine and mine.status == 'accepted' else None
     out['included_options'] = INCLUDED
     out['history'] = history_out(db, case, 'provider', account.id) if mine else []
+    mine_chosen = bool(mine and mine.status == 'accepted')
+    out['review'] = review_for(db, case, 'provider') if mine_chosen else None
+    out['can_reply'] = bool(mine_chosen and out['review'] and not out['review']['reply'])
     return c.encode(out)
 
 

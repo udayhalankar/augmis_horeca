@@ -30,7 +30,7 @@ from app.services import gst_check
 from app.services.access import permission_codes
 from app.supplier_finder.facts import gstin_status
 from . import models as m
-from .service import CATEGORIES
+from .service import CATEGORIES, PlaceNames, adopt_locality, ensure_setup, place_row, places_out, search_localities
 from .places import Place, place, place_out
 
 router = APIRouter(prefix='/api/v1/reclaim', tags=['RECLAIM accounts'])
@@ -119,8 +119,8 @@ class ProfileEdit(Profile):
 
 class Application(Input):
     pan: str = Field(min_length=10, max_length=10)
-    service_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
-    city_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+    service_ids: list[uuid.UUID] = Field(default_factory=list, max_length=30)     # may be empty if they suggested their own service
+    city_ids: list[uuid.UUID] = Field(min_length=1, max_length=80)                 # places they serve: cities, towns, areas, temples
     experience: str = Field(min_length=20, max_length=2000)
     qualification: str = Field(default='', max_length=2000)
     version: int
@@ -134,8 +134,8 @@ class Application(Input):
 
 
 class Offer(Input):
-    service_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
-    city_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+    service_ids: list[uuid.UUID] = Field(min_length=1, max_length=30)
+    city_ids: list[uuid.UUID] = Field(min_length=1, max_length=80)
     version: int
 
 
@@ -246,7 +246,7 @@ def subscription_required(db, company_id):
 def account_out(db, a, staff=False):
     out = {k: getattr(a, k) for k in ('id', 'code', 'holder', 'status', 'provider_status', 'legal_name', 'trade_name', 'gstin', 'contact_name', 'phone', 'email',
                                       'address', 'pincode', 'country', 'city_id', 'city_name', 'service_ids', 'city_ids', 'experience', 'qualification', 'pan_last4', 'submitted_at',
-                                      'review_note', 'reviewed_at', 'requested_service_ids', 'notify_email', 'notify_whatsapp', 'version')}
+                                      'review_note', 'reviewed_at', 'requested_service_ids', 'notify_email', 'notify_whatsapp', 'about', 'languages', 'qualification_checked_at', 'version')}
     out.update(name=name_of(a), requested_services=names(db, m.Service, a.requested_service_ids or []), city=city_label(db, a), services=names(db, m.Service, a.service_ids), work_cities=names(db, m.City, a.city_ids),
                subscribed_until=subscription_until(db, a.id), subscription_needed=subscription_required(db, a.company_id))
     if staff:
@@ -370,10 +370,37 @@ def month_after(day, months):
 def options(db: Session = Depends(get_db)):
     s = open_settings(db)
     services = db.scalars(select(m.Service).where(m.Service.company_id == s.company_id, m.Service.is_active).order_by(m.Service.category, m.Service.name))
-    cities = db.scalars(select(m.City).where(m.City.company_id == s.company_id, m.City.is_active).order_by(m.City.name))
     return {'terms_version': TERMS_VERSION, 'password_rule': password_rule(), 'password_min_length': get_settings().password_min_length, 'categories': CATEGORIES,
-            'services': [{'id': x.id, 'name': x.name, 'description': x.description, 'rules': x.rules, 'category': x.category} for x in services],
-            'cities': [{'id': x.id, 'name': x.name, 'state': x.state, 'aliases': x.aliases} for x in cities]}
+            'services': [{'id': x.id, 'name': x.name, 'description': x.description, 'rules': x.rules, 'category': x.category} for x in services]}
+
+
+@router.get('/public/places')
+def public_places(response: Response, db: Session = Depends(get_db)):
+    """The place list for sign-up (every listed Indian city, town and area). Public information."""
+    s = open_settings(db); ensure_setup(db, s.company_id)
+    response.headers['Cache-Control'] = 'public, max-age=600'
+    return c.encode(places_out(db, s.company_id))
+
+
+@router.get('/public/places/search')
+def public_search_places(q: str = Query(min_length=2, max_length=60), db: Session = Depends(get_db)):
+    s = open_settings(db)
+    return c.encode({'items': search_localities(db, s.company_id, q)})
+
+
+class Adopt(Input):
+    locality_id: int = Field(gt=0)
+
+
+@router.post('/public/places/adopt')
+def public_adopt_place(data: Adopt, request: Request, db: Session = Depends(get_db)):
+    """Someone signing up chose an area from the post office list: it joins the place list (at most 60 an hour from one address)."""
+    s = open_settings(db); lock_company(db, s.company_id)
+    throttle(db, s.company_id, 'reclaim-place:' + (request.client.host if request.client else 'unknown'), 60)
+    row = adopt_locality(db, s.company_id, data.locality_id)
+    if not row: fail(404, 'record_not_found', 'This area is not in the list.')
+    out = place_row(db, row); db.commit()
+    return c.encode(out)
 
 
 @router.post('/public/register')
@@ -474,8 +501,11 @@ def apply(data: Application, request: Request, user: User = Depends(portal), db:
     c.lock(db, user); db.refresh(account, with_for_update=True)
     check_version(account, data.version)
     if account.provider_status not in APPLYING: fail(409, 'application_locked', 'Your application is being checked, or already approved. Contact RECLAIM to change it.')
-    if not active(db, m.Service, account.company_id, data.service_ids): fail(422, 'services_required', 'Choose services RECLAIM offers.')
-    if not active(db, m.City, account.company_id, data.city_ids): fail(422, 'cities_required', 'Choose cities RECLAIM serves.')
+    suggested = db.scalar(select(m.Service.id).where(m.Service.proposed_by == account.id, m.Service.proposal == 'pending').limit(1))
+    if not data.service_ids and not suggested: fail(422, 'services_required', 'Choose the services you offer, or suggest your own.')
+    if data.service_ids and not active(db, m.Service, account.company_id, data.service_ids): fail(422, 'services_required', 'Choose services RECLAIM offers.')
+    if not active(db, m.City, account.company_id, data.city_ids): fail(422, 'cities_required', 'Choose the places you serve from the list, or suggest a missing one.')
+    if account.country == 'IN' and not account.city_id: fail(422, 'native_place_required', 'Set your native place in your account details first.')
     if account.country != 'IN': fail(422, 'provider_in_india', 'Providers must live in India, in a city RECLAIM serves. Update your address first.')
     if account.holder == 'individual' and data.pan[3] != 'P': fail(422, 'pan_not_personal', "This PAN belongs to a business or trust. Use your own PAN, or register the business.")
     before = account_out(db, account)
@@ -512,7 +542,7 @@ def change_offer(data: Offer, request: Request, user: User = Depends(portal), db
     c.lock(db, user); db.refresh(account, with_for_update=True); check_version(account, data.version)
     services = active(db, m.Service, account.company_id, data.service_ids)
     if not services: fail(422, 'services_required', 'Choose services RECLAIM offers.')
-    if not active(db, m.City, account.company_id, data.city_ids): fail(422, 'cities_required', 'Choose cities RECLAIM serves.')
+    if not active(db, m.City, account.company_id, data.city_ids): fail(422, 'cities_required', 'Choose the places you serve from the list, or suggest a missing one.')
     current = set(account.service_ids or [])
     approved_groups = set(db.scalars(select(m.Service.category).where(m.Service.id.in_([uuid.UUID(x) for x in current])))) if current else set()
     keep, later = [], []
@@ -646,10 +676,25 @@ def accounts(status: str = Query(default='pending', pattern='^(pending|returned|
     if holder: base = base.where(m.Account.holder == holder)
     if q: base = base.where(or_(*(col.icontains(q, autoescape=True) for col in (m.Account.legal_name, m.Account.trade_name, m.Account.gstin, m.Account.code, m.Account.email, m.Account.phone))))
     rows = db.scalars(base.order_by(m.Account.submitted_at, m.Account.id).offset((page - 1) * 25).limit(25))
-    cities = {x.id: x.name for x in db.scalars(select(m.City).where(m.City.company_id == user.company_id))}
+    cities = PlaceNames(db)
     return c.encode({'items': [{**{k: getattr(a, k) for k in ('id', 'code', 'holder', 'status', 'provider_status', 'legal_name', 'trade_name', 'gstin', 'submitted_at')},
                                 'city': cities.get(a.city_id, '')} for a in rows],
                      'total': db.scalar(select(func.count()).select_from(base.subquery())), 'page': page, 'page_size': 25, 'counts': counts})
+
+
+def provider_reviews(db, account_id):
+    from .profiles import provider_reviews as reviews
+    return reviews(db, account_id)
+
+
+def suggestions_out(db, a):
+    from .profiles import suggestions_out as out
+    return out(db, a)
+
+
+def rating_of(db, account_id):
+    from .profiles import rating_of as rating
+    return rating(db, account_id)
 
 
 @router.get('/admin/accounts/{ident}')
@@ -667,7 +712,8 @@ def account(ident: uuid.UUID, user: User = Depends(view), db: Session = Depends(
                      'subscriptions': [{k: getattr(s, k) for k in ('id', 'starts_on', 'ends_on', 'amount', 'reference', 'status', 'created_at')} for s in subs],
                      'subscription_fee': db.get(m.Settings, a.company_id).subscription_fee, 'can_review': 'reclaim.review' in grants,
                      'can_record_payment': 'reclaim.finance' in grants or 'reclaim.manage' in grants,
-                     'documents_missing': documents_ready(db, a) if a.provider_status == 'pending' else None})
+                     'documents_missing': documents_ready(db, a) if a.provider_status == 'pending' else None,
+                     'reviews': provider_reviews(db, a.id), 'suggestions': suggestions_out(db, a), 'rating': rating_of(db, a.id)})
 
 
 @router.get('/admin/accounts/{ident}/pan')
@@ -707,7 +753,7 @@ def decide(ident: uuid.UUID, data: Decision, request: Request, user: User = Depe
     before = account_out(db, a, staff=True)
     setattr(a, field, target); a.review_note, a.reviewed_by, a.reviewed_at = data.note, user.id, utcnow()
     a.version += 1; db.flush()
-    if data.action == 'approve': apply_offer(db, a, user, request.state.request_id)
+    if data.action == 'approve': apply_offer(db, a, user, request.state.request_id); a.qualification_checked_at = utcnow()   # checked against the proof
     audit(db, user, request.state.request_id, f'reclaim.account.decision.{data.action}', 'reclaim_accounts', a.id, before, account_out(db, a, staff=True))
     db.commit()
     return account(a.id, user, db)

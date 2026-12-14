@@ -297,6 +297,8 @@ from app.reclaim.phone import router as reclaim_phone_router  # noqa: E402
 app.include_router(reclaim_phone_router)
 from app.reclaim.during import router as reclaim_during_router  # noqa: E402
 app.include_router(reclaim_during_router)
+from app.reclaim.profiles import router as reclaim_profiles_router  # noqa: E402
+app.include_router(reclaim_profiles_router)
 from app.services.password_reset import router as password_reset_router  # noqa: E402
 app.include_router(password_reset_router)
 app.include_router(wms_router)
