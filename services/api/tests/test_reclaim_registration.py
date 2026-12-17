@@ -116,7 +116,7 @@ def test_registration_is_closed_until_reclaim_opens(client, accounts, db):
 
 def test_people_and_businesses_register_and_can_ask_at_once(client, rc):
     options = client.get(f'{API}/public/options').json()
-    assert len(options['services']) == 2 and options['categories']['ancestral'] == 'Pitru Seva (ancestral rites)'
+    assert len(options['services']) == 2 and options['categories']['ancestral'] == 'Pitru Seva (Ancestral Rites)'
     places = client.get(f'{API}/public/places').json()
     assert len(places['places']) >= len(CITIES) + len(PLACES) and 'Maharashtra' in places['states']
     bad = lambda **kw: post_register(client, form(rc, **kw))

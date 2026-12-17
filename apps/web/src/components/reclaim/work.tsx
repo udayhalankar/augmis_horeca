@@ -6,7 +6,7 @@ import {useParams} from "next/navigation";
 import {ArrowLeft, CheckCircle2, MapPin, Phone} from "lucide-react";
 import {api} from "@/lib/api";
 import {PortalFrame, Problem, StatusBanner, day, rupees, usePortal} from "./portal";
-import {CaseCard, StatusPill, type CaseSummary} from "./requests";
+import {CaseCard, StatusPill, careFacts, when, type CaseSummary} from "./requests";
 import {JobPanel, type Job} from "./job";
 import {History, type Event} from "./history";
 import {DatePicker} from "./pickers";
@@ -21,11 +21,11 @@ export function ReclaimWork() { return <PortalFrame><WorkPage/></PortalFrame>; }
 function WorkPage() {
   const {me} = usePortal(); const [w, setW] = useState<Work | null>(null); const [error, setError] = useState<unknown>(null); const [tab, setTab] = useState<"open" | "answered">("open");
   useEffect(() => { if (me.can_offer) void api.request<Work>("/reclaim/portal/work").then(setW).catch(setError); }, [me.can_offer]);
-  if (!me.can_offer) return <><h1>Work</h1><StatusBanner me={me}/><p className="muted">You can respond to requests once RECLAIM approves your application to offer services.</p>
+  if (!me.can_offer) return <><h1>Work</h1><StatusBanner me={me}/><p className="muted">You can respond to requests once SevaSutra approves your application to offer services.</p>
     {me.can_apply && <Link className="button-primary" href="/reclaim-portal/offer">Apply to offer services</Link>}</>;
   return <><h1>Work</h1><Problem error={error}/>
     {w?.subscription.needed && (w.subscription.until ? <p className="rcl-note is-good">Subscription paid until {day(w.subscription.until)}.</p>
-      : <div className="rcl-status is-returned" role="status"><div><strong>Requests for poojas and rites are hidden until you subscribe.</strong><p>The subscription is {rupees(w.subscription.fee)} a month. Contact RECLAIM to pay; online payment arrives in the next release.</p></div></div>)}
+      : <div className="rcl-status is-returned" role="status"><div><strong>Requests for poojas and rites are hidden until you subscribe.</strong><p>The subscription is {rupees(w.subscription.fee)} a month. Contact SevaSutra to pay; online payment arrives in the next release.</p></div></div>)}
     <div className="rcl-tabs" role="tablist" aria-label="Work">{([["open", `Requests for me (${w?.open.length ?? 0})`], ["answered", `My responses (${w?.answered.length ?? 0})`]] as const).map(([key, label]) =>
       <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div>
     {!w && !error && <p>Loading…</p>}
@@ -61,20 +61,20 @@ function WorkCasePage() {
   return <>{back}<div className="rcl-title"><div><p className="rcl-eyebrow">{c.code} · {c.service}</p><h1>{c.title}</h1></div><StatusPill c={c}/></div>{mode !== "terms" && <Problem error={error}/>}
     {r?.status === "accepted" && <section className="rcl-card rcl-chosen"><h2><CheckCircle2 aria-hidden="true"/>You were chosen</h2><p>Your price {rupees(r.price)}{r.available_on && ` · ${day(r.available_on)}`}</p>
       {c.requester ? <><p className="rcl-contact"><Phone aria-hidden="true"/><a href={`tel:${c.requester.phone}`}>{c.requester.name}: {c.requester.phone}</a></p>{c.requester.address && <p><MapPin aria-hidden="true"/> {c.requester.address}</p>}
-          <p className="muted">Agree the timing and any details directly with {c.requester.name}. Payment goes through RECLAIM.</p></>
-        : c.payment_pending ? <p className="muted">Waiting for the requester to deposit the payment with RECLAIM. Contact details are shared, and you can start, once it is deposited.</p> : null}</section>}
+          <p className="muted">Agree the timing and any details directly with {c.requester.name}. Payment goes through SevaSutra.</p></>
+        : c.payment_pending ? <p className="muted">Waiting for the requester to deposit the payment with SevaSutra. Contact details are shared, and you can start, once it is deposited.</p> : null}</section>}
     {c.review && <section className="rcl-card" id="review"><h2>The requester&apos;s rating</h2><ul className="rcl-reviews"><ReviewItem r={c.review} by="You"/></ul>
       {c.can_reply && <ReplyForm caseId={c.id} onDone={x => setC(x as WorkCase)}/>}</section>}
     {c.job && r && <JobPanel job={c.job} side="provider" caseId={c.id} status={c.status} other="The requester" onChange={setC as (x: unknown) => void}/>}
-    {c.details && <section className="rcl-card"><dl className="rcl-facts">{([["Where", `${c.locality}, ${c.city}`], ["Preferred date", c.preferred_date ? day(c.preferred_date) : "Flexible"],
+    {c.details && <section className="rcl-card"><dl className="rcl-facts">{([["Where", `${c.locality}, ${c.city}`], ...(c.starts_at ? careFacts(c) : [["Preferred date", c.preferred_date ? day(c.preferred_date) : "Flexible"]]),
       ["Budget", rupees(c.budget)], ["Details", c.details]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
       {!c.requester && <p className="muted">The requester&apos;s name, phone and exact address are shared only with the provider they choose.</p>}</section>}
     {r && r.status !== "accepted" && <section className="rcl-card"><h2>Your response</h2><p><strong>{r.kind === "accept" ? "Accepted as posted" : "Your terms"}</strong>: {rupees(r.price)}{r.available_on && ` · ${day(r.available_on)}`} · {RESPONSE[r.status]}</p>
       {r.included.length > 0 && <p className="muted">Includes: {r.included.join(", ")}</p>}{r.note && <p>“{r.note}”</p>}
       {r.status === "sent" && <div><button type="button" className="button-secondary" disabled={busy} onClick={() => void withdraw()}>Withdraw my response</button></div>}</section>}
     {canSend && mode !== "terms" && <section className="rcl-card rcl-respond"><h2>Respond</h2>
-      <p>{c.budget ? <>The requester offers <strong>{rupees(c.budget)}</strong></> : <>No budget was given (an older request); send your price</>}{c.preferred_date ? <> for <strong>{day(c.preferred_date)}</strong></> : ", date flexible"}.
-        {c.model === "subscription" ? " The requester pays through RECLAIM; you receive it all when they accept your work." : " The requester pays through RECLAIM; you receive it, less RECLAIM's commission, when they accept your work."}</p>
+      <p>{c.budget ? <>The requester offers <strong>{rupees(c.budget)}</strong></> : <>No budget was given (an older request); send your price</>}{c.starts_at && c.ends_at ? <> for care from <strong>{when(c.starts_at)}</strong> to <strong>{when(c.ends_at)}</strong></> : c.preferred_date ? <> for <strong>{day(c.preferred_date)}</strong></> : ", date flexible"}.
+        {c.model === "subscription" ? " The requester pays through SevaSutra; you receive it all when they accept your work." : " The requester pays through SevaSutra; you receive it, less SevaSutra's commission, when they accept your work."}</p>
       {mode === "confirm" ? <span className="rcl-confirm">Accept this request at {rupees(c.budget)}?<button type="button" className="button-primary" disabled={busy} onClick={() => void send({kind: "accept"})}>Yes, accept</button>
           <button type="button" className="button-text" onClick={() => setMode("choose")}>No</button></span>
         : <div className="rcl-row">{c.budget && <button type="button" className="button-primary" onClick={() => setMode("confirm")}>Accept at {rupees(c.budget)}</button>}

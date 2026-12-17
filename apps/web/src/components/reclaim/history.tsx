@@ -4,7 +4,7 @@ import {useState} from "react";
 import {History as HistoryIcon} from "lucide-react";
 
 export type Event = {at: string; actor: "requester" | "provider" | "staff" | "arbitrator" | "system"; kind: string; text: string};
-const WHO = {requester: "Requester", provider: "Provider", staff: "RECLAIM", arbitrator: "Arbitrator", system: "RECLAIM"};
+const WHO = {requester: "Requester", provider: "Provider", staff: "SevaSutra", arbitrator: "Arbitrator", system: "SevaSutra"};
 const when = (x: string) => new Date(x).toLocaleString("en-IN", {day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit"});
 const SHOWN = 6;
 

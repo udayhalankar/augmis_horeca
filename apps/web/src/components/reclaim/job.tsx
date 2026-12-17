@@ -44,13 +44,13 @@ export function FileList({files, base, onSaved, onRemove}: {files: CaseFile[]; b
 export function PaymentFacts({p, side}: {p: Payment; side: "requester" | "provider" | "staff"}) {
   const settled = p.status !== "held";
   const rows: [string, string][] = [["Paid", `${rupees(p.amount)} on ${day(p.paid_at)}`], ["Reference", p.reference]];
-  if (!settled) rows.push([side === "provider" ? "You receive" : "Provider receives", `${rupees(p.provider_expected)} when the work is accepted${Number(p.commission_percent) ? ` (after ${Number(p.commission_percent)}% RECLAIM commission)` : ""}`]);
+  if (!settled) rows.push([side === "provider" ? "You receive" : "Provider receives", `${rupees(p.provider_expected)} when the work is accepted${Number(p.commission_percent) ? ` (after ${Number(p.commission_percent)}% SevaSutra commission)` : ""}`]);
   else rows.push([side === "provider" ? "Released to you" : "Released to the provider", `${rupees(p.provider_amount)}${Number(p.commission) ? ` (after ${rupees(p.commission)} commission)` : ""}`],
                  ["Refunded to the requester", rupees(p.refund_amount)]);
   return <dl className="rcl-facts">{rows.map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>;
 }
 
-const STATE = {held: "Held by RECLAIM", released: "Released to the provider", refunded: "Refunded", split: "Divided by the arbitrator"};
+const STATE = {held: "Held by SevaSutra", released: "Released to the provider", refunded: "Refunded", split: "Divided by the arbitrator"};
 
 export function JobPanel({job, side, caseId, status, other, onChange}: {job: Job; side: "requester" | "provider"; caseId: string; status: string; other: string; onChange: (next: unknown) => void}) {
   const [busy, setBusy] = useState(false); const [error, setError] = useState<unknown>(null); const [mode, setMode] = useState<"" | "dispute" | "deliver" | "complete">("");
@@ -81,9 +81,9 @@ export function JobPanel({job, side, caseId, status, other, onChange}: {job: Job
 
   return <>
     {p && <section className="rcl-card"><h2><ShieldCheck aria-hidden="true"/>Payment · {STATE[p.status]}</h2>
-      {p.status === "held" && <p className="muted">{side === "requester" ? `RECLAIM holds your payment. ${other} is paid only when you accept the work (or an arbitrator decides).` : "The requester has paid. RECLAIM holds it and releases it to you when the work is accepted."}</p>}
+      {p.status === "held" && <p className="muted">{side === "requester" ? `SevaSutra holds your payment. ${other} is paid only when you accept the work (or an arbitrator decides).` : "The requester has paid. SevaSutra holds it and releases it to you when the work is accepted."}</p>}
       <PaymentFacts p={p} side={side}/>
-      {p.method === "simulated" && <p className="rcl-note">RECLAIM pilot: payments are simulated. No money moves yet.</p>}</section>}
+      {p.method === "simulated" && <p className="rcl-note">SevaSutra pilot: payments are simulated. No money moves yet.</p>}</section>}
 
     {status === "accepted" && <MeetingCard caseId={caseId} meeting={job.meeting} canSet={!!can.meeting} onChange={onChange}/>}
     {side === "provider" && status === "accepted" && <ServiceCard caseId={caseId} started={job.service_started_at} sharing={job.sharing_location} canStart={!!can.start} onChange={onChange}/>}
@@ -112,10 +112,10 @@ export function JobPanel({job, side, caseId, status, other, onChange}: {job: Job
     {can.dispute && mode !== "dispute" && <div><button type="button" className="button-text danger" onClick={() => { setError(null); setMode("dispute"); }}><TriangleAlert aria-hidden="true"/>Raise a problem</button></div>}
     {mode === "dispute" && <form className="rcl-card" onSubmit={(e: FormEvent) => { e.preventDefault(); void run(`/reclaim/portal/jobs/${caseId}/dispute`, {reason: text.trim()}); }}>
       <h2><Scale aria-hidden="true"/>Raise a problem</h2>
-      <p className="muted">The payment stays with RECLAIM. An independent arbitrator reads both sides, looks at the files and decides how much {side === "requester" ? `${other} receives and how much is refunded to you` : "you receive"}. Their decision is final.</p>
+      <p className="muted">The payment stays with SevaSutra. An independent arbitrator reads both sides, looks at the files and decides how much {side === "requester" ? `${other} receives and how much is refunded to you` : "you receive"}. Their decision is final.</p>
       <label>What went wrong?<textarea required rows={4} minLength={20} maxLength={2000} value={text} onChange={e => setText(e.target.value)}/><small>At least 20 characters. No phone numbers or emails. You can add photos or documents next.</small></label>
       <Problem error={error}/>
-      <div className="form-actions"><button className="button-primary" disabled={busy}>{busy ? "Sending…" : "Send to RECLAIM"}</button><button type="button" className="button-secondary" onClick={() => setMode("")}>Cancel</button></div></form>}
+      <div className="form-actions"><button className="button-primary" disabled={busy}>{busy ? "Sending…" : "Send to SevaSutra"}</button><button type="button" className="button-secondary" onClick={() => setMode("")}>Cancel</button></div></form>}
 
     {d && <section className="rcl-card" id="dispute"><h2><Scale aria-hidden="true"/>Dispute {d.code} · {d.status_text}</h2>
       <dl className="rcl-facts"><div><dt>{d.raised_by === side ? "You said" : `${other} said`}</dt><dd>{d.reason}</dd></div>
@@ -125,7 +125,7 @@ export function JobPanel({job, side, caseId, status, other, onChange}: {job: Job
         <label>{d.reply ? "Change your side of the story" : "Your side of the story"}<textarea required rows={3} minLength={10} maxLength={2000} value={reply} onChange={e => setReply(e.target.value)}/></label>
         <div><button className="button-secondary" disabled={busy}>Save my reply</button></div></form>}
       {(evidence.length > 0 || can.evidence) && <><h3>Evidence</h3><FileList files={evidence} base={base}/>{can.evidence && <div>{picker("evidence", "Add photos or documents")}</div>}</>}
-      {status === "disputed" && <p className="muted">{d.status === "waiting" ? "RECLAIM will assign an arbitrator shortly." : "The arbitrator is reviewing both sides. You will be told by email when they decide."}</p>}</section>}
+      {status === "disputed" && <p className="muted">{d.status === "waiting" ? "SevaSutra will assign an arbitrator shortly." : "The arbitrator is reviewing both sides. You will be told by email when they decide."}</p>}</section>}
 
     {status === "closed" && !d && proof.length > 0 && <section className="rcl-card"><h2><Paperclip aria-hidden="true"/>Proof of completion</h2><FileList files={proof} base={base}/></section>}
     {status === "closed" && <p className="rcl-note is-good"><CheckCircle2 aria-hidden="true"/>{job.completed_how === "arbitration" ? "Closed by the arbitrator's decision." : job.completed_how === "automatic" ? "The work was accepted automatically when the review period ended." : "The work was accepted."}</p>}

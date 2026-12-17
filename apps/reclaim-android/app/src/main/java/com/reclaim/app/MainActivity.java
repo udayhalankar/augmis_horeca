@@ -107,8 +107,8 @@ public class MainActivity extends Activity {
         input.setSelection(input.getText().length());
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
         FrameLayout box = new FrameLayout(this); box.setPadding(pad, pad / 2, pad, 0); box.addView(input);
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("RECLAIM server address")
-            .setMessage("The address shown on the laptop running RECLAIM.")
+        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("SevaSutra server address")
+            .setMessage("The address shown on the laptop running SevaSutra.")
             .setView(box).setCancelable(cancelable)
             .setPositiveButton("Connect", (d, w) -> {
                 String value = input.getText().toString().trim().replaceAll("/+$", "");
@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
     /** A page outside RECLAIM (e.g. a NexaHORECA staff sign-in): sign out and return to the RECLAIM sign-in. */
     private void leaveNonReclaim() {
         web.stopLoading();
-        Toast.makeText(this, "This app is for RECLAIM accounts only.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "This app is for SevaSutra accounts only.", Toast.LENGTH_LONG).show();
         web.evaluateJavascript("fetch('/api/auth/logout',{method:'POST'}).finally(()=>location.replace('/reclaim-login'))", null);
     }
 
@@ -167,8 +167,8 @@ public class MainActivity extends Activity {
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (!request.isForMainFrame() || errorShown) return;
             errorShown = true;
-            view.loadData("<html><body style='font-family:sans-serif;padding:32px;color:#1e1b4b'><h2>RECLAIM cannot be reached</h2><p>Check that the laptop running RECLAIM is on, and that this phone can reach " + server() + ".</p></body></html>", "text/html", "utf-8");
-            new AlertDialog.Builder(MainActivity.this).setTitle("RECLAIM cannot be reached")
+            view.loadData("<html><body style='font-family:sans-serif;padding:32px;color:#1e1b4b'><h2>SevaSutra cannot be reached</h2><p>Check that the laptop running RECLAIM is on, and that this phone can reach " + server() + ".</p></body></html>", "text/html", "utf-8");
+            new AlertDialog.Builder(MainActivity.this).setTitle("SevaSutra cannot be reached")
                 .setMessage("Server: " + server() + "\n\nOn the same Wi-Fi? Is the address right? (" + error.getDescription() + ")")
                 .setPositiveButton("Try again", (d, w) -> start())
                 .setNeutralButton("Change address", (d, w) -> askForServer(true))
@@ -219,7 +219,7 @@ public class MainActivity extends Activity {
             ContentValues v = new ContentValues();
             v.put(MediaStore.Images.Media.DISPLAY_NAME, "reclaim-" + System.currentTimeMillis() + ".jpg");
             v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
-            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/RECLAIM");
+            v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SevaSutra");
             cameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
             capture = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, cameraUri)
                 .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -349,11 +349,11 @@ public class MainActivity extends Activity {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Downloads.DISPLAY_NAME, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
                 v.put(MediaStore.Downloads.MIME_TYPE, type);
-                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/RECLAIM");
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SevaSutra");
                 Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                 try (OutputStream out = getContentResolver().openOutputStream(uri)) { out.write(bytes); }
                 runOnUiThread(() -> {
-                    Toast.makeText(MainActivity.this, "Saved to Downloads/RECLAIM", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Saved to Downloads/SevaSutra", Toast.LENGTH_SHORT).show();
                     try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
                     catch (Exception ignored) { }
                 });

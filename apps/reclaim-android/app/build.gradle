@@ -4,7 +4,7 @@ android {
     namespace 'com.reclaim.app'
     compileSdk 36
     defaultConfig {
-        applicationId 'com.reclaim.app'
+        applicationId 'com.sevasutra.app'   // the Play Store ID (permanent once published); the Java package stays com.reclaim.app
         minSdk 29          // Android 10 and later
         targetSdk 36
         versionCode 1

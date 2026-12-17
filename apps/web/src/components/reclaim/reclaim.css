@@ -2,8 +2,9 @@
 .rcl-theme{--rcl-navy:#14213d;--rcl-indigo:#5146d9;--rcl-orange:#c2410c;min-height:100vh;background:#f4f6fa;color:var(--rcl-navy)}
 .rcl-theme .button-primary{border-color:var(--rcl-orange);background:var(--rcl-orange);color:#fff}
 .rcl-theme .button-primary:hover{background:#9a3412}
-.rcl-brand{display:inline-flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:800;letter-spacing:.08em}
-.rcl-brand i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--rcl-indigo);color:#fff;font-style:normal;letter-spacing:0}
+.rcl-brand{display:inline-flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:800;letter-spacing:.01em}
+.rcl-brand img{display:block;width:40px;height:40px;padding:3px;border-radius:12px;background:#fff7ed;flex:none}   /* the SevaSutra symbol on a cream tile, clear on the dark header */
+.rcl-login .rcl-brand{gap:14px;font-size:1.7rem}.rcl-login .rcl-brand img{width:68px;height:68px;padding:5px;border-radius:18px}   /* larger on the sign-in welcome */
 .rcl-login{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 .rcl-login>section{display:grid;align-content:center;gap:18px;padding:48px;background:var(--rcl-navy);color:#fff}
 .rcl-login h1{max-width:520px;margin:0;font-size:clamp(1.7rem,3.2vw,2.5rem);line-height:1.2;color:#fff}
@@ -50,7 +51,7 @@
 .rcl-table td{padding:10px 12px;border-bottom:1px solid var(--border)}
 .rcl-table strong{display:flex;align-items:center;gap:6px}
 .rcl-table td small{display:block;margin-left:22px;color:var(--text-muted)}
-@media(max-width:760px){.rcl-login{grid-template-columns:minmax(0,1fr)}.rcl-login>section{padding:28px 24px}.rcl-portal>header .rcl-brand{font-size:1rem;letter-spacing:.03em}.rcl-portal>header{gap:10px}}
+@media(max-width:760px){.rcl-login{grid-template-columns:minmax(0,1fr)}.rcl-login>section{padding:28px 24px}.rcl-portal>header .rcl-brand{font-size:1rem;letter-spacing:0}.rcl-portal>header{gap:10px}}
 /* Stage 2: registration, portal pages and staff review */
 .rcl-portal label{display:grid;align-content:start;gap:5px;font-size:var(--fs-sm);font-weight:600}
 .rcl-portal label small{font-weight:400;color:var(--text-muted)}
@@ -283,7 +284,6 @@
 /* ===== RECLAIM character: warm colours, coloured icon tiles, a menu on phones ===== */
 .rcl-app{background:radial-gradient(circle at 100% 0,#ffedd5 0,transparent 32%),radial-gradient(circle at 0 30%,#ede9fe 0,transparent 28%),#f7f6fb}
 .rcl-app>header{background:linear-gradient(115deg,#1e1b4b 0%,#3b2a8f 58%,#9a3412 125%);border-bottom:3px solid #f59e0b;box-shadow:0 6px 20px rgba(30,27,75,.18)}
-.rcl-app .rcl-brand i{background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:0 2px 8px rgba(234,88,12,.4)}
 .rcl-who{display:flex;align-items:center;gap:16px;font-weight:600}
 .rcl-menu-button{display:none!important}
 .rcl-welcome{display:none;margin:0;font-size:1.15rem;font-weight:400;color:#fff}
@@ -388,7 +388,7 @@ a.rcl-service:hover{transform:translateY(-2px);border-color:var(--accent);box-sh
 .rcl-app[data-theme]{background:var(--th-page)}
 .rcl-app[data-theme=namaste]{background:linear-gradient(180deg,#efeafc 0,#f8f6fc 240px,#fbf8f6 100%)}
 .rcl-app[data-theme]>header{background:var(--th-head);border-bottom:0;box-shadow:0 4px 14px rgba(15,23,42,.12)}
-.rcl-app[data-theme] .rcl-brand i,.rcl-app[data-theme] .rcl-avatar{background:rgba(255,255,255,.16);box-shadow:none;border:1px solid rgba(255,255,255,.35)}
+.rcl-app[data-theme] .rcl-avatar{background:rgba(255,255,255,.16);box-shadow:none;border:1px solid rgba(255,255,255,.35)}
 .rcl-app[data-theme] .rcl-avatar{background:var(--th-accent);border:0}
 /* grey and teal: one quiet colour for every icon tile; Namaste keeps soft pastel tiles */
 .rcl-app[data-theme=grey] .rcl-tile,.rcl-app[data-theme=teal] .rcl-tile{--tile-bg:var(--th-tile-bg);--tile-fg:var(--th-tile-fg);--accent:var(--th-accent)}
@@ -543,7 +543,7 @@ a.rcl-service:hover{transform:translateY(-2px);border-color:var(--accent);box-sh
 @media (prefers-reduced-motion:reduce){.rcl-sheet,.rcl-sheet-backdrop,.rcl-track,.rcl-cards.is-row{animation:none;scroll-behavior:auto}}
 .rcl-sheet-foot{padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
 .rcl-sheet-foot .button-primary{width:100%}
-.rcl-sheet-extra{display:grid;gap:8px;margin:6px 6px 0;padding:12px;border:1px dashed var(--border-strong);border-radius:14px}
+.rcl-sheet-extra{display:block;line-height:1.6;margin:6px 6px 0;padding:12px;border:1px dashed var(--border-strong);border-radius:14px}
 /* provider profile and ratings */
 .rcl-stars{display:inline-flex;gap:2px;color:#d97706}.rcl-stars svg{width:16px;height:16px}.rcl-stars .is-off{color:#d4d4d8}
 .rcl-star-input{display:flex;gap:6px}.rcl-star-input button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:12px;background:#fff;color:#d4d4d8;cursor:pointer}
@@ -587,9 +587,10 @@ a.rcl-service:hover{transform:translateY(-2px);border-color:var(--accent);box-sh
 .rcl-finder-search>svg{width:18px;height:18px;flex:none;color:#64748b}
 .rcl-finder-search input{flex:1;min-width:0;border:0!important;box-shadow:none!important;background:transparent;padding:10px 0;outline:none}
 .rcl-finder-search .button-secondary{flex:none;border-radius:10px}
-.rcl-found{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.rcl-found,.rcl-card .rcl-found{display:grid;gap:4px;margin:0;padding:0;list-style:none}   /* not the bullets of lists in cards */
 .rcl-found button{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border:1px solid transparent;border-radius:14px;background:#fff;color:var(--rcl-navy);font:inherit;text-align:left;cursor:pointer}
-.rcl-found button>span{display:grid;gap:1px;flex:1;min-width:0}
+.rcl-found button>span:not(.rcl-tile){display:grid;gap:1px;flex:1;min-width:0}   /* the words take the room, not the icon */
+.rcl-found .rcl-found-listed{color:#9a3412;font-weight:600}
 .rcl-found small{color:var(--text-muted);font-size:.78rem}
 .rcl-found button.is-on{border-color:var(--rcl-indigo,#5146d9);background:#f5f4ff}
 .rcl-found button:disabled{opacity:.55;cursor:not-allowed}
@@ -620,9 +621,10 @@ a.rcl-service:hover{transform:translateY(-2px);border-color:var(--accent);box-sh
 .rcl-cards.is-row{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--cols,3) - 1) * var(--gap)) / var(--cols,3));overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain}
 .rcl-cards.is-row::-webkit-scrollbar{display:none}
 .rcl-cards.is-row>*{scroll-snap-align:start}
-.rcl-row-arrow{position:absolute;top:50%;z-index:2;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.35);color:var(--rcl-navy);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);transform:translateY(-50%);cursor:pointer;opacity:.75;transition:opacity .15s,background .15s}
-.rcl-row-arrow.is-left{left:4px}.rcl-row-arrow.is-right{right:4px}
-.rcl-row-arrow svg{width:20px;height:20px;filter:drop-shadow(0 0 2px #fff)}
+.rcl-row-arrow{position:absolute;top:50%;z-index:2;display:grid;place-items:center;width:24px;height:40px;padding:0;border:0;border-radius:12px;background:rgba(255,255,255,.6);color:var(--rcl-navy);transform:translateY(-50%);cursor:pointer;opacity:.8;transition:opacity .15s,background .15s}
+/* half outside the row, so they sit over the cards' padding and the gap, never over the text */
+.rcl-row-arrow.is-left{left:-13px}.rcl-row-arrow.is-right{right:-13px}
+.rcl-row-arrow svg{width:18px;height:18px}
 @media(hover:hover){.rcl-row-arrow:hover{opacity:1;background:rgba(255,255,255,.7);color:var(--rcl-indigo,#5146d9)}}
 .rcl-row-arrow:focus-visible{opacity:1;outline:2px solid var(--rcl-indigo,#5146d9)}
 .rcl-sheet.is-wide{width:min(100%,960px)}
@@ -642,3 +644,27 @@ a.rcl-service:hover{transform:translateY(-2px);border-color:var(--accent);box-sh
 .rcl-theme .rcl-service span:not(.rcl-tile){font-size:.72rem;line-height:1.35;-webkit-line-clamp:2}
 @media(max-width:760px){.rcl-cards{--gap:8px}.rcl-theme .rcl-service{padding:10px}}
 .rcl-theme .rcl-row-head h3{font-size:.95rem!important}
+
+/* The service editor (a window in Setup): labels on top, every one-line field the same 48px height */
+.rcl-editor fieldset{display:grid;gap:16px;margin:0;padding:0;border:0;min-width:0}
+.rcl-editor .rcl-fields{align-items:start}
+.rcl-editor label,.rcl-editor .rcl-field,.rcl-editor .rcl-picker{display:grid;align-content:start;gap:6px;margin:0;font-size:var(--fs-sm);font-weight:600}
+.rcl-editor label>small,.rcl-editor .rcl-field>small{font-weight:400;color:var(--text-muted)}
+.rcl-editor input:not([type=checkbox]),.rcl-editor .rcl-picker-button{box-sizing:border-box;height:48px;min-height:48px;padding:0 14px;border:1px solid var(--border-strong);border-radius:12px;background:#fff;font:inherit;font-weight:500}
+.rcl-editor .rcl-picker-button .rcl-tile{width:30px;height:30px}
+.rcl-editor .rcl-picker-value strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:500}
+.rcl-editor textarea{box-sizing:border-box;width:100%;padding:10px 14px;border:1px solid var(--border-strong);border-radius:12px;font:inherit;font-weight:500}
+.rcl-editor label.rcl-check{display:flex;align-items:center;gap:10px}
+.rcl-editor .form-actions{display:flex;justify-content:flex-end;gap:10px;margin:0}
+
+/* a field that opens in place: kind of place, when care starts and ends */
+.rcl-expander{display:grid;gap:6px}
+.rcl-expander-arrow{transition:transform .2s}.rcl-expander.is-open .rcl-expander-arrow{transform:rotate(180deg)}
+.rcl-expander.is-open>.rcl-picker-button{border-color:#ea580c;box-shadow:0 0 0 3px #ffedd5}
+.rcl-expander-body{display:grid;gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:#fffaf5}
+.rcl-expander-body .rcl-legend{margin:0}
+.rcl-days{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.rcl-day{display:grid;justify-items:center;gap:4px;flex:none;width:76px;padding:12px 6px;border:1px solid var(--border-strong);border-radius:14px;background:#fff;color:var(--rcl-navy);font:inherit;cursor:pointer;scroll-snap-align:start}
+.rcl-day small{font-size:.8rem;color:var(--text-muted)}.rcl-day strong{font-size:.98rem;white-space:nowrap}
+.rcl-day.is-on{border:1.5px solid #ea580c;background:#fff7ed}.rcl-day.is-on small{color:#c2410c;font-weight:600}.rcl-day.is-on strong{color:#9a3412}
+.rcl-day:focus-visible{outline:2px solid #ea580c;outline-offset:2px}

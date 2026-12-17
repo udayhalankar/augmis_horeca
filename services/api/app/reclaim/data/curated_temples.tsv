@@ -1,0 +1,131 @@
+# Major temples and other places of worship, checked by hand. Locations come from Wikidata or OpenStreetMap matches (see build_temples.py).
+# name	other names (;)	town it is in or near	state	words that must appear in a matching map name (;, any one)	group	[optional point to search around: lat,lng]
+# Maharashtra: Ashtavinayak
+Mayureshwar Ganpati, Morgaon	Moreshwar;Ashtavinayak Morgaon	Morgaon	Maharashtra	mayureshwar;moreshwar	Ashtavinayak
+Siddhivinayak Ganpati, Siddhatek	Siddhatek Ganpati;Ashtavinayak Siddhatek	Siddhatek	Maharashtra	siddhivinayak;siddhatek	Ashtavinayak
+Ballaleshwar Ganpati, Pali	Pali Ganpati;Ashtavinayak Pali	Pali	Maharashtra	ballaleshwar;ballal	Ashtavinayak
+Varadavinayak Ganpati, Mahad	Varadvinayak;Ashtavinayak Mahad	Khopoli	Maharashtra	varad	Ashtavinayak
+Chintamani Ganpati, Theur	Theur Ganpati;Ashtavinayak Theur	Theur	Maharashtra	chintamani	Ashtavinayak
+Girijatmaj Ganpati, Lenyadri	Lenyadri Ganpati;Ashtavinayak Lenyadri	Junnar	Maharashtra	girijatmaj;lenyadri	Ashtavinayak
+Vighneshwar Ganpati, Ozar	Vighnahar;Ozar Ganpati;Ashtavinayak Ozar	Ozar	Maharashtra	vighne;vighnahar	Ashtavinayak
+Mahaganapati, Ranjangaon	Ranjangaon Ganpati;Ashtavinayak Ranjangaon	Ranjangaon	Maharashtra	mahaganapati;mahaganpati;ranjangaon	Ashtavinayak
+# Maharashtra: Jyotirlingas and Shakti Peeths
+Trimbakeshwar Jyotirlinga	Trimbak;Tryambakeshwar	Trimbak	Maharashtra	trimbak;tryambak	Jyotirlinga
+Bhimashankar Jyotirlinga	Bhimashankar	Bhimashankar	Maharashtra	bhimashankar	Jyotirlinga
+Grishneshwar Jyotirlinga	Ghrishneshwar;Verul;Ellora Jyotirlinga	Verul	Maharashtra	grishne;ghrishne;ghushme	Jyotirlinga
+Aundha Nagnath Jyotirlinga	Nagnath;Aundha	Aundha Nagnath	Maharashtra	nagnath	Jyotirlinga
+Parli Vaijnath Jyotirlinga	Vaidyanath Parli;Parli	Parli	Maharashtra	vaijnath;vaidyanath	Jyotirlinga
+Mahalaxmi Temple, Kolhapur	Ambabai;Karveer Nivasini	Kolhapur	Maharashtra	mahalaxmi;mahalakshmi;ambabai	Shakti Peeth
+Tulja Bhavani Temple, Tuljapur	Tuljabhavani;Bhavani Mata	Tuljapur	Maharashtra	tulja;bhavani	Shakti Peeth
+Renuka Devi Temple, Mahur	Renuka Mata Mahur;Mahurgad	Mahur	Maharashtra	renuka	Shakti Peeth
+Saptashrungi Devi, Vani	Saptashringi;Saptashrungi Gad	Vani	Maharashtra	saptashr	Shakti Peeth
+# Maharashtra: other major temples
+Vitthal Rukmini Temple, Pandharpur	Vithoba;Pandharpur Vitthal;Vitthal Mandir	Pandharpur	Maharashtra	vitthal;vithoba;vithal	Major temple
+Sai Baba Temple, Shirdi	Shirdi Sai;Sai Baba Samadhi Mandir	Shirdi	Maharashtra	sai	Major temple
+Siddhivinayak Temple, Prabhadevi	Siddhivinayak Mumbai;Prabhadevi Ganpati	Mumbai	Maharashtra	siddhivinayak	Major temple	19.0169,72.8302
+Mahalakshmi Temple, Mumbai	Mahalaxmi Mumbai	Mumbai	Maharashtra	mahalakshmi;mahalaxmi	Major temple	18.9772,72.8063
+Mumba Devi Temple	Mumbadevi	Mumbai	Maharashtra	mumba	Major temple	18.9506,72.8302
+Babulnath Temple	Babulnath	Mumbai	Maharashtra	babulnath	Major temple	18.9587,72.8090
+Shani Shingnapur	Shani Shinganapur;Shanidev Shingnapur	Shani Shingnapur	Maharashtra	shani;shingnapur	Major temple
+Jyotiba Temple, Wadi Ratnagiri	Jotiba;Kedarnath Jyotiba	Kolhapur	Maharashtra	jyotiba;jotiba	Major temple
+Khandoba Temple, Jejuri	Jejuri;Malhari Martand	Jejuri	Maharashtra	khandoba;jejuri;malhar	Major temple
+Dagdusheth Halwai Ganpati	Dagdusheth Ganpati;Shrimant Dagdusheth	Pune	Maharashtra	dagdusheth	Major temple
+Kasba Ganpati	Kasba Peth Ganpati	Pune	Maharashtra	kasba	Major temple
+Sant Dnyaneshwar Samadhi, Alandi	Alandi;Dnyaneshwar Mandir	Alandi	Maharashtra	dnyaneshwar;dnyaneshwar	Major temple
+Sant Tukaram Temple, Dehu	Dehu;Tukaram Maharaj Mandir	Dehu	Maharashtra	tukaram	Major temple
+Ekvira Devi Temple, Karla	Ekveera Aai;Karla Ekvira	Lonavala	Maharashtra	ekvira;ekveera	Major temple
+Kalaram Temple, Panchavati	Kalaram;Panchavati	Nashik	Maharashtra	kalaram;kala ram	Major temple
+Gajanan Maharaj Temple, Shegaon	Shegaon;Gajanan Maharaj Samadhi	Shegaon	Maharashtra	gajanan	Major temple
+Swami Samarth Temple, Akkalkot	Akkalkot Swami;Vatvruksha Mandir	Akkalkot	Maharashtra	swami samarth;samarth	Major temple
+Datta Temple, Narsobawadi	Narsinhawadi;Narsobachi Wadi	Kurundwad	Maharashtra	datta;dattatray	Major temple
+Mahalaxmi Temple, Koradi	Koradi Devi;Jagdamba Koradi	Koradi	Maharashtra	mahalaxmi;mahalakshmi;koradi;jagdamba	Major temple
+Tekdi Ganesh Temple	Tekdi Ganpati	Nagpur	Maharashtra	tekdi	Major temple
+Mahakali Temple, Chandrapur	Mahakali Mata Chandrapur	Chandrapur	Maharashtra	mahakali	Major temple
+Ganpatipule Temple	Ganapatipule;Swayambhu Ganpati	Ganpatipule	Maharashtra	ganpati;ganapati	Major temple
+Kunkeshwar Temple	Kunkeshwar Shiv Mandir	Devgad	Maharashtra	kunkeshwar	Major temple
+Swayambhu Ganpati, Redi	Redi Ganpati	Redi	Maharashtra	ganpati;ganesh	Major temple
+Sateri Devi Temple, Aravali	Sateri Mata;Aravli Sateri	Aravali	Maharashtra	sateri	Major temple
+Marleshwar Temple	Marleshwar	Devrukh	Maharashtra	marleshwar	Major temple
+Parshuram Temple, Chiplun	Parashuram Chiplun	Chiplun	Maharashtra	parshuram;parashuram	Major temple
+Dashabhuja Ganpati, Hedvi	Hedvi Ganpati	Guhagar	Maharashtra	dashabhuj;hedvi	Major temple
+Titwala Ganpati	Siddhivinayak Titwala;Mahaganapati Titwala	Titwala	Maharashtra	ganpati;ganesh;mahaganapati;siddhivinayak	Major temple
+Vajreshwari Devi Temple	Vajreshwari;Vajrabai	Vajreshwari	Maharashtra	vajreshwari	Major temple
+Ambreshwar Shiv Mandir, Ambernath	Ambarnath Shiv Mandir	Ambarnath	Maharashtra	ambreshwar;shiv	Major temple
+Dholya Ganpati, Wai	Wai Ganpati;Maha Ganpati Wai	Wai	Maharashtra	dholya;ganpati	Major temple
+Kalubai Temple, Mandhardevi	Mandhardevi Kaleshwari	Wai	Maharashtra	kalubai;kaleshwari;mandhar	Major temple
+Mohata Devi Temple	Mohatadevi;Jagdamba Mohata	Pathardi	Maharashtra	mohata	Major temple
+Matsyodari Devi Temple, Ambad	Matsyodari	Ambad	Maharashtra	matsyodari	Major temple
+Siddheshwar Temple, Solapur	Siddheshwar Solapur	Solapur	Maharashtra	siddheshwar	Major temple
+Takht Sachkhand Sri Hazur Sahib	Hazur Sahib;Gurudwara Nanded	Nanded	Maharashtra	hazur;sachkhand	Major gurdwara
+# India: the other Jyotirlingas
+Somnath Jyotirlinga	Somnath Temple	Veraval	Gujarat	somnath	Jyotirlinga	20.8880,70.4013
+Mallikarjuna Jyotirlinga, Srisailam	Srisailam;Bhramaramba Mallikarjuna	Srisailam	Andhra Pradesh	mallikarjun	Jyotirlinga
+Mahakaleshwar Jyotirlinga, Ujjain	Mahakal;Mahakaleshwar	Ujjain	Madhya Pradesh	mahakal	Jyotirlinga
+Omkareshwar Jyotirlinga	Omkareshwar;Mamleshwar	Omkareshwar	Madhya Pradesh	omkar;mamleshwar	Jyotirlinga
+Kedarnath Jyotirlinga	Kedarnath	Kedarnath	Uttarakhand	kedar	Jyotirlinga
+Kashi Vishwanath Jyotirlinga	Vishwanath Varanasi;Kashi Vishwanath	Varanasi	Uttar Pradesh	vishwanath;vishvanath	Jyotirlinga
+Nageshwar Jyotirlinga	Nageshwar Dwarka	Dwarka	Gujarat	nageshwar;nageswar	Jyotirlinga
+Ramanathaswamy Temple, Rameswaram	Rameswaram Jyotirlinga;Rameshwaram	Rameswaram	Tamil Nadu	ramanatha;rameswar;rameshwar	Jyotirlinga
+Baidyanath Jyotirlinga, Deoghar	Baba Baidyanath Dham;Vaidyanath Deoghar	Deoghar	Jharkhand	baidyanath;vaidyanath;baba	Jyotirlinga
+# India: Char Dham and Himalayas
+Badrinath Temple	Badrinarayan;Badri	Badrinath Seasonal	Uttarakhand	badri	Char Dham
+Dwarkadhish Temple, Dwarka	Jagat Mandir;Dwarkadheesh	Dwarka	Gujarat	dwarkadh;dwarakadh;jagat	Char Dham
+Jagannath Temple, Puri	Shree Jagannath Puri;Puri Jagannath	Puri	Odisha	jagannath	Char Dham
+Yamunotri Temple	Yamunotri	Uttarkashi	Uttarakhand	yamunotri	Char Dham
+Gangotri Temple	Gangotri	Uttarkashi	Uttarakhand	gangotri	Char Dham
+Vaishno Devi Temple	Mata Vaishno Devi;Trikuta	Katra	Jammu and Kashmir	vaishno	Major temple
+Har Ki Pauri, Haridwar	Har ki Pauri Ganga Aarti	Haridwar	Uttarakhand	pauri	Major temple
+# India: other major temples
+Sri Venkateswara Temple, Tirumala	Tirupati Balaji;Tirumala Tirupati	Tirupati	Andhra Pradesh	venkateswara;venkateshwara;balaji	Major temple
+Kanaka Durga Temple, Vijayawada	Indrakeeladri Durga	Vijayawada	Andhra Pradesh	kanaka durga;durga	Major temple
+Simhachalam Temple	Varaha Lakshmi Narasimha	Visakhapatnam	Andhra Pradesh	simhachal;narasimha	Major temple
+Yadadri Lakshmi Narasimha Temple	Yadagirigutta;Yadadri	Yadagirigutta	Telangana	yadadri;yadagiri	Major temple
+Bhadrachalam Sita Ramachandra Temple	Bhadrachalam	Bhadrachalam	Telangana	rama;ramachandra;bhadrachal	Major temple
+Golden Temple, Amritsar	Harmandir Sahib;Darbar Sahib	Amritsar	Punjab	harmandir;golden;darbar	Major gurdwara
+Meenakshi Amman Temple, Madurai	Meenakshi Sundareswarar	Madurai	Tamil Nadu	meenakshi;minakshi	Major temple
+Brihadeeswarar Temple, Thanjavur	Big Temple;Peruvudaiyar	Thanjavur	Tamil Nadu	brihadees;brihadis;peruvudaiyar	Major temple
+Ranganathaswamy Temple, Srirangam	Srirangam	Tiruchirappalli	Tamil Nadu	ranganatha	Major temple
+Kamakshi Amman Temple, Kanchipuram	Kamakshi	Kanchipuram	Tamil Nadu	kamakshi	Major temple
+Ekambareswarar Temple, Kanchipuram	Ekambaranathar	Kanchipuram	Tamil Nadu	ekambar	Major temple
+Arunachaleswarar Temple, Tiruvannamalai	Annamalaiyar	Tiruvannamalai	Tamil Nadu	arunachal;annamalai	Major temple
+Nataraja Temple, Chidambaram	Thillai Nataraja	Chidambaram	Tamil Nadu	nataraja	Major temple
+Palani Murugan Temple	Dhandayuthapani Palani	Palani	Tamil Nadu	murugan;dhandayuthapani;palani	Major temple
+Subramaniya Swamy Temple, Tiruchendur	Tiruchendur Murugan	Tiruchendur	Tamil Nadu	subrama;murugan;senthil	Major temple
+Kanyakumari Bhagavathy Amman Temple	Kumari Amman	Kanyakumari	Tamil Nadu	bhagavathy;bhagavati;kumari	Major temple
+Sabarimala Ayyappa Temple	Sabarimala;Ayyappan	Pathanamthitta	Kerala	sabarimala;ayyappa;sastha;sasta	Major temple	9.4346,77.0817
+Guruvayur Sri Krishna Temple	Guruvayurappan;Guruvayoor	Guruvayur	Kerala	guruvay	Major temple
+Padmanabhaswamy Temple, Thiruvananthapuram	Sree Padmanabha;Anantha Padmanabha	Thiruvananthapuram	Kerala	padmanabha	Major temple
+Sri Krishna Temple, Udupi	Udupi Krishna Matha	Udupi	Karnataka	krishna	Major temple
+Mookambika Temple, Kollur	Kollur Mookambika	Kollur	Karnataka	mookambika;mukambika	Major temple
+Dharmasthala Manjunatha Temple	Dharmasthala	Dharmasthala	Karnataka	manjunatha	Major temple
+Kukke Subramanya Temple	Kukke	Subramanya	Karnataka	subrahmanya;subramanya;kukke	Major temple	12.6630,75.6137
+Murudeshwar Temple	Murudeshwara	Murdeshwar	Karnataka	murudesh	Major temple
+Mahabaleshwar Temple, Gokarna	Gokarna	Gokarna	Karnataka	mahabaleshwar	Major temple
+Chamundeshwari Temple, Mysuru	Chamundi Hills	Mysore	Karnataka	chamundi	Major temple
+Dattatreya Temple, Ganagapur	Ganagapur;Gangapur Datta	Afzalpur	Karnataka	ganagapur;gangapur;dattatreya;datta	Major temple
+Mangueshi Temple	Shri Manguesh;Mangeshi	Ponda	Goa	mangue;mangesh	Major temple
+Shantadurga Temple, Kavalem	Shantadurga	Ponda	Goa	shantadurga	Major temple
+Mahalasa Narayani Temple, Mardol	Mahalasa	Ponda	Goa	mahalasa	Major temple
+Kamakhya Temple, Guwahati	Kamakhya Devi;Nilachal	Guwahati	Assam	kamakhya	Shakti Peeth
+Kalighat Kali Temple	Kalighat	Kolkata	West Bengal	kalighat	Shakti Peeth
+Dakshineswar Kali Temple	Dakshineswar	Kolkata	West Bengal	dakshineswar	Major temple
+Lingaraj Temple, Bhubaneswar	Lingaraja	Bhubaneswar	Odisha	lingaraj	Major temple
+Banke Bihari Temple, Vrindavan	Bankey Bihari	Vrindavan	Uttar Pradesh	banke;bankey	Major temple
+Shri Krishna Janmabhoomi, Mathura	Krishna Janmasthan	Mathura	Uttar Pradesh	janma	Major temple
+Shri Ram Janmabhoomi Mandir, Ayodhya	Ram Mandir Ayodhya	Ayodhya	Uttar Pradesh	ram	Major temple
+Sankat Mochan Hanuman Temple, Varanasi	Sankat Mochan	Varanasi	Uttar Pradesh	sankat	Major temple
+Vindhyavasini Temple	Maa Vindhyavasini	Mirzapur	Uttar Pradesh	vindhyavasini	Shakti Peeth
+Mahabodhi Temple, Bodh Gaya	Mahabodhi	Bodh Gaya	Bihar	mahabodhi	Major temple
+Khajrana Ganesh Temple, Indore	Khajrana	Indore	Madhya Pradesh	khajrana ganesh;khajrana ganpati;khajrana mandir	Major temple
+Salasar Balaji Temple	Salasar Dham	Salasar	Rajasthan	salasar;balaji	Major temple
+Khatu Shyam Temple	Khatu Shyamji	Khatu	Rajasthan	khatu;shyam	Major temple	27.3647,75.4027
+Karni Mata Temple, Deshnoke	Karni Mata	Deshnoke	Rajasthan	karni	Major temple
+Brahma Temple, Pushkar	Jagatpita Brahma Mandir	Pushkar	Rajasthan	brahma	Major temple
+Shrinathji Temple, Nathdwara	Shrinathji	Nathdwara	Rajasthan	shrinath;srinath	Major temple
+Ambaji Temple	Arasuri Ambaji	Ambaji	Gujarat	ambaji;amba	Shakti Peeth
+Kalika Mata Temple, Pavagadh	Pavagadh Mahakali	Halol	Gujarat	kalika;mahakali	Shakti Peeth
+Naina Devi Temple, Bilaspur	Shri Naina Devi	Naina Devi	Himachal Pradesh	naina	Shakti Peeth
+Jwala Ji Temple	Jwalamukhi	Jawalamukhi	Himachal Pradesh	jwala	Shakti Peeth
+Chintpurni Temple	Mata Chintpurni	Chintpurni	Himachal Pradesh	chintpurni	Shakti Peeth
+Mansa Devi Temple, Panchkula	Mata Mansa Devi	Panchkula	Haryana	mansa	Shakti Peeth
+Akshardham, Delhi	Swaminarayan Akshardham	New Delhi	Delhi	akshardham	Major temple

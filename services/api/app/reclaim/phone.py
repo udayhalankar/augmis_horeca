@@ -80,7 +80,7 @@ def start(data: PhoneInput, request: Request, db: Session = Depends(get_db)):
     db.add(m.PhoneCode(company_id=s.company_id, phone=data.phone, code_hash=code_hash(data.phone, code), attempts=0, expires_at=now + timedelta(minutes=CODE_MINUTES),
                        ip=(request.client.host if request.client else '')[:64], created_at=now))
     db.commit()
-    send_sms(data.phone, f'{code} is your RECLAIM code. It expires in {CODE_MINUTES} minutes. Never share it with anyone.')
+    send_sms(data.phone, f'{code} is your SevaSutra code. It expires in {CODE_MINUTES} minutes. Never share it with anyone.')
     out = {'sent': True, 'phone': data.phone, 'expires_in': CODE_MINUTES * 60, 'simulated': simulated()}
     if simulated() and get_settings().environment != 'production': out['test_code'] = code
     return out

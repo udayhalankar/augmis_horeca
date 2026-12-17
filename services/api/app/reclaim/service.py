@@ -1,5 +1,6 @@
 """RECLAIM setup rules shared by the staff screens and the portal."""
 import gzip
+import re
 import uuid
 from pathlib import Path
 from math import asin, cos, radians, sin, sqrt
@@ -9,10 +10,10 @@ from app.db.models import utcnow
 from app.sales import common as c
 from . import models as m
 
-CATEGORIES = {'business': 'Vyapar Sahayata (business errands)', 'temple': 'Mandir Seva (temple services for you)', 'ancestral': 'Pitru Seva (ancestral rites)',
-              'shanti': 'Shanti Seva (dosh and shanti poojas)', 'home': 'Griha Seva (home ceremonies)', 'family': 'Family care', 'other': 'Other services'}
-MODELS = {'commission': 'RECLAIM commission; paid through RECLAIM', 'subscription': 'Provider subscription; paid through RECLAIM without commission'}
-RITUAL_RULES = ['Only priests whose training RECLAIM has checked.', 'Photos or video only where the temple allows it, and only with consent.',
+CATEGORIES = {'business': 'Vyapar Sahayata (Business Errands)', 'temple': 'Mandir Seva (Temple Services)', 'ancestral': 'Pitru Seva (Ancestral Rites)',
+              'shanti': 'Shanti Seva (Dosh and Shanti Poojas)', 'home': 'Griha Seva (Home Ceremonies)', 'family': 'Family care', 'other': 'Other services'}
+MODELS = {'commission': 'SevaSutra commission; paid through SevaSutra', 'subscription': 'Provider subscription; paid through SevaSutra without commission'}
+RITUAL_RULES = ['Only priests whose training SevaSutra has checked.', 'Photos or video only where the temple allows it, and only with consent.',
                 'No promised results, astrology claims or fear-based advice.', 'Temple fees and offerings are shown separately from the service fee.']
 # (code, name, description, safety rules, category, pricing model). The two business services are offered from the start;
 # the others are suggestions that staff switch on when they are ready.
@@ -71,7 +72,8 @@ CITIES = [
     ('Ahilyanagar', 'Maharashtra', ['Ahmednagar'], '19.09480', '74.74800'), ('Chhatrapati Sambhajinagar', 'Maharashtra', ['Aurangabad'], '19.87620', '75.34330'),
 ]
 
-KINDS = {'city': 'City', 'town': 'Town', 'area': 'Area, village or temple'}
+KINDS = {'city': 'City', 'town': 'Town', 'area': 'Area or village', 'temple': 'Temple or place of worship'}
+TOWNS = ('city', 'town')   # kinds that other places sit under
 # A starting list of towns and of areas, villages and temples within them, added once to every company (staff add the rest, and
 # providers suggest places). (name, kind, district, state, the town or city it is in, other spellings, latitude, longitude).
 # Positions are approximate: staff should check them on a map; they only decide which places count as nearby.
@@ -161,7 +163,7 @@ def import_india_places(db, company_id):
         if gid in linked: continue
         point = _Point(lat, lng)
         same = next((x for n in (name, *aliases) for x in by_name.get((n.lower(), state.lower()), [])
-                     if x.kind != 'area' and not x.geonames_id and distance_km(x, point) <= MATCH_KM), None)
+                     if x.kind in TOWNS and not x.geonames_id and distance_km(x, point) <= MATCH_KM), None)
         if same:
             same.geonames_id = gid; linked.add(gid)
             if not same.district: same.district = district
@@ -215,23 +217,33 @@ def nearest(city, cities):
 
 
 def settings_out(s): return {k: getattr(s, k) for k in ('is_open', 'commission_percent', 'review_days', 'reminder_days', 'provider_response_hours', 'auto_approve', 'subscription_fee', 'version')}
-def service_out(s): return {k: getattr(s, k) for k in ('id', 'code', 'name', 'description', 'rules', 'category', 'model', 'is_active', 'proposal', 'proposal_note', 'version')}
+def branded(text):
+    """Service text as people see it: the app is called SevaSutra (texts saved before the name changed still say RECLAIM)."""
+    if isinstance(text, list): return [branded(x) for x in text]
+    return re.sub(r'\bRECLAIM\b', 'SevaSutra', text) if isinstance(text, str) else text
+
+
+def service_text(s, keys):
+    return {k: branded(getattr(s, k)) if k in ('name', 'description', 'rules') else getattr(s, k) for k in keys}
+
+
+def service_out(s): return service_text(s, ('id', 'code', 'name', 'description', 'rules', 'category', 'model', 'is_active', 'proposal', 'proposal_note', 'version'))
 
 
 def city_out(city, names=None):
     """names: {id: name} of the company's places, for the parent town's name."""
-    return {**{k: getattr(city, k) for k in ('id', 'name', 'state', 'district', 'kind', 'parent_id', 'aliases', 'latitude', 'longitude', 'is_active', 'proposal', 'proposal_note', 'map_ref', 'geonames_id', 'version')},
+    return {**{k: getattr(city, k) for k in ('id', 'name', 'state', 'district', 'kind', 'parent_id', 'aliases', 'latitude', 'longitude', 'is_active', 'proposal', 'proposal_note', 'map_ref', 'geonames_id', 'temple_id', 'pincode', 'version')},
             'parent': (names or {}).get(city.parent_id, '') if city.parent_id else ''}
 
 
 def places_out(db, company_id):
     """Every listed place in a compact form for the pickers (several thousand): states once, then
-    [id, name, kind, district, state index, parent town, other spellings] per place."""
+    [id, name, kind, district, state index, parent town, other spellings, parent town's id] per place."""
     rows = db.execute(select(m.City.id, m.City.name, m.City.kind, m.City.district, m.City.state, m.City.parent_id, m.City.aliases)
                       .where(m.City.company_id == company_id, m.City.is_active).order_by(m.City.state, m.City.district, m.City.name)).all()
     names = {r.id: r.name for r in rows}
     states = sorted({r.state for r in rows}); index = {x: i for i, x in enumerate(states)}
-    return {'states': states, 'places': [[str(r.id), r.name, r.kind, r.district, index[r.state], names.get(r.parent_id, '') if r.parent_id else '', r.aliases or []] for r in rows],
+    return {'states': states, 'places': [[str(r.id), r.name, r.kind, r.district, index[r.state], names.get(r.parent_id, '') if r.parent_id else '', r.aliases or [], str(r.parent_id or '')] for r in rows],
             'source': 'Includes place data from GeoNames (geonames.org), CC BY 4.0.'}
 
 
@@ -251,7 +263,55 @@ def search_localities(db, company_id, q, limit=20):
     listed = {(x.name.lower(), x.state.lower(), x.district.lower()) for x in db.scalars(select(m.City).where(
         m.City.company_id == company_id, m.City.is_active, func.lower(m.City.name).in_({x.name.lower() for x in rows})))}
     out = [x for x in rows if (x.name.lower(), x.state.lower(), x.district.lower()) not in listed and (x.name.lower(), x.state.lower(), '') not in listed]
-    return [{'id': x.id, 'name': x.name, 'pincode': x.pincode, 'district': x.district, 'state': x.state} for x in out[:limit]]
+    return [{'type': 'area', 'id': x.id, 'name': x.name, 'pincode': x.pincode, 'district': x.district, 'state': x.state} for x in out[:limit]]
+
+
+def search_temples(db, company_id, q, limit=12):
+    """Temples and other places of worship whose name or other names contain every word typed (a word may also match the town,
+    district or state: "hanuman pune"), best known first, leaving out those already listed."""
+    terms = [t for t in q.lower().replace(',', ' ').split() if t]
+    if len(q.strip()) < 3 or q.strip().isdigit(): return []
+    hay = func.lower(m.Temple.find + ' ' + m.Temple.grp + ' ' + m.Temple.near + ' ' + m.Temple.district + ' ' + m.Temple.state)
+    first = func.lower(m.Temple.name).startswith(terms[0], autoescape=True)
+    rows = list(db.scalars(select(m.Temple).where(*(hay.contains(t, autoescape=True) for t in terms))
+                           .order_by(m.Temple.fame.desc(), first.desc(), func.length(m.Temple.name), m.Temple.name).limit(limit * 2)))
+    listed = set(db.scalars(select(m.City.temple_id).where(m.City.company_id == company_id, m.City.temple_id.in_([r.id for r in rows])))) if rows else set()
+    return [{'type': 'temple', 'id': r.id, 'name': r.name, 'near': r.near, 'district': r.district, 'state': r.state, 'group': r.grp, 'religion': r.religion}
+            for r in rows if r.id not in listed][:limit]
+
+
+def search_places(db, company_id, q):
+    """What the place sheets fetch as people type: temples, then post office areas."""
+    return search_temples(db, company_id, q) + search_localities(db, company_id, q)
+
+
+def adopt_temple(db, company_id, temple_id):
+    """The company's place for a temple from the shared list: the one already added, or a new place of kind temple under the
+    nearest listed city or town (within 40 km), named "Name (town)" if the name is taken in that district."""
+    t = db.get(m.Temple, temple_id)
+    if not t: return None
+    have = db.scalar(select(m.City).where(m.City.company_id == company_id, m.City.temple_id == t.id))
+    if have: return have
+    from .cases import km_from   # SQL distance
+    d = km_from(t.latitude, t.longitude)
+    parent = db.execute(select(m.City, d).where(m.City.company_id == company_id, m.City.is_active, m.City.kind.in_(TOWNS), func.lower(m.City.state) == t.state.lower())
+                        .order_by(d).limit(1)).first()
+    def taken(n): return db.scalar(select(m.City.id).where(m.City.company_id == company_id, func.lower(m.City.name) == n.lower(),
+                                                          func.lower(m.City.district) == t.district.lower(), func.lower(m.City.state) == t.state.lower()))
+    name = t.name[:120]
+    for other in (f'{t.name} ({t.near})', f'{t.name} ({t.near}, {t.id})'):
+        if not taken(name): break
+        name = other[:120]
+    row = m.City(company_id=company_id, name=name, kind='temple', district=t.district, state=t.state, temple_id=t.id,
+                 aliases=[a for a in t.aliases.split(';') if a][:8], parent_id=parent[0].id if parent and parent[1] <= AREA_PARENT_KM else None,
+                 latitude=t.latitude, longitude=t.longitude, is_active=True, version=1)
+    db.add(row); db.flush()
+    return row
+
+
+def adopt_place(db, company_id, locality_id=None, temple_id=None):
+    """A post office area or a temple chosen in a place sheet, as one of the company's places."""
+    return adopt_temple(db, company_id, temple_id) if temple_id else adopt_locality(db, company_id, locality_id)
 
 
 def adopt_locality(db, company_id, locality_id):
@@ -267,7 +327,7 @@ def adopt_locality(db, company_id, locality_id):
                                                               func.lower(m.City.district) == loc.district.lower(), func.lower(m.City.state) == loc.state.lower())) else f'{loc.name} ({loc.pincode})'
     from .cases import km_from   # SQL distance
     d = km_from(loc.latitude, loc.longitude)
-    parent = db.execute(select(m.City, d).where(m.City.company_id == company_id, m.City.is_active, m.City.kind != 'area', func.lower(m.City.state) == loc.state.lower())
+    parent = db.execute(select(m.City, d).where(m.City.company_id == company_id, m.City.is_active, m.City.kind.in_(TOWNS), func.lower(m.City.state) == loc.state.lower())
                         .order_by(d).limit(1)).first()
     row = m.City(company_id=company_id, name=name, kind='area', district=loc.district, state=loc.state, pincode=loc.pincode, aliases=[loc.pincode],
                  parent_id=parent[0].id if parent and parent[1] <= AREA_PARENT_KM else None, latitude=loc.latitude, longitude=loc.longitude, is_active=True, version=1)
@@ -278,7 +338,7 @@ def adopt_locality(db, company_id, locality_id):
 def place_row(db, city):
     """One place in the pickers' form (not compact)."""
     parent = db.get(m.City, city.parent_id) if city.parent_id else None
-    return {'id': city.id, 'name': city.name, 'kind': city.kind, 'district': city.district, 'state': city.state, 'parent': parent.name if parent else '', 'aliases': city.aliases or []}
+    return {'id': city.id, 'name': city.name, 'kind': city.kind, 'district': city.district, 'state': city.state, 'parent': parent.name if parent else '', 'aliases': city.aliases or [], 'parent_id': str(parent.id) if parent else ''}
 
 
 class PlaceNames(dict):

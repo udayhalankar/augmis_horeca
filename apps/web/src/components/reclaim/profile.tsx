@@ -10,7 +10,7 @@ import {PortalFrame, Problem, day} from "./portal";
 export type Rating = {average: number | null; count: number};
 export type Review = {id: string; stars: number; comment: string; reply: string; replied_at: string | null; created_at: string; hidden?: boolean; hidden_note?: string};
 type Profile = {id: string; name: string; approved: boolean; native_place: string; native_district: string; places: string[]; services: string[]; about: string; languages: string[];
-  experience: string; qualification: string; qualification_checked: boolean; since: string; jobs_completed: number; rating: Rating; reviews: Review[]; has_photo: boolean; mine: boolean};
+  experience: string; qualification: string; qualification_checked: boolean; police_checked: boolean; since: string; jobs_completed: number; rating: Rating; reviews: Review[]; has_photo: boolean; mine: boolean};
 
 export function Stars({n, label}: {n: number; label?: string}) {
   return <span className="rcl-stars" role="img" aria-label={label ?? `${n} out of 5 stars`}>{[1, 2, 3, 4, 5].map(i => <Star key={i} aria-hidden="true" className={i <= Math.round(n) ? "" : "is-off"} fill={i <= Math.round(n) ? "currentColor" : "none"}/>)}</span>;
@@ -22,7 +22,7 @@ export function RatingLine({rating}: {rating: Rating}) {
 }
 
 export function ReviewItem({r, by, children}: {r: Review; by?: string; children?: ReactNode}) {
-  return <li><span><Stars n={r.stars}/> <small className="muted">{day(r.created_at)}</small>{r.hidden && <span className="rcl-badge-wait"> Hidden by RECLAIM{r.hidden_note ? `: ${r.hidden_note}` : ""}</span>}</span>
+  return <li><span><Stars n={r.stars}/> <small className="muted">{day(r.created_at)}</small>{r.hidden && <span className="rcl-badge-wait"> Hidden by SevaSutra{r.hidden_note ? `: ${r.hidden_note}` : ""}</span>}</span>
     {r.comment && <p>“{r.comment}”</p>}{r.reply && <p className="rcl-reply"><strong>{by || "Provider"}:</strong> {r.reply}</p>}{children}</li>;
 }
 
@@ -61,8 +61,9 @@ function ProviderPage() {
       {p.has_photo ? <img className="rcl-avatar" src={`/api/reclaim/portal/providers/${p.id}/photo`} alt={`Live photo of ${p.name}`}/> : <span className="rcl-avatar" aria-hidden="true"/>}
       <div><h1>{p.name}</h1><p><MapPin aria-hidden="true" width={14} height={14}/> {p.native_place}{p.native_district && `, ${p.native_district}`}</p>
         <p><RatingLine rating={p.rating}/></p>
-        <p className="muted">{p.jobs_completed} job{p.jobs_completed === 1 ? "" : "s"} completed through RECLAIM · on RECLAIM since {day(p.since)}</p></div></div>
-      {p.approved && <p><span className="rcl-badge-ok"><BadgeCheck aria-hidden="true" width={14} height={14}/>PAN and documents checked by RECLAIM</span></p>}</section>
+        <p className="muted">{p.jobs_completed} job{p.jobs_completed === 1 ? "" : "s"} completed through SevaSutra · on SevaSutra since {day(p.since)}</p></div></div>
+      {p.approved && <p><span className="rcl-badge-ok"><BadgeCheck aria-hidden="true" width={14} height={14}/>PAN and documents checked by SevaSutra</span></p>}
+      {p.police_checked && <p><span className="rcl-badge-ok"><BadgeCheck aria-hidden="true" width={14} height={14}/>Police verification checked by SevaSutra</span></p>}</section>
     {p.about && <section className="rcl-card"><h2>About</h2><p>{p.about}</p></section>}
     <section className="rcl-card"><h2>Services and places</h2>
       <p className="rcl-legend">Services</p><div className="rcl-tags">{p.services.map(x => <span key={x}>{x}</span>)}</div>
@@ -71,8 +72,8 @@ function ProviderPage() {
     <section className="rcl-card"><h2>Experience and qualification</h2>
       <p>{p.experience}</p>
       {p.qualification && <><p className="rcl-legend">Qualification</p><p>{p.qualification}</p>
-        {p.qualification_checked ? <p><span className="rcl-badge-ok"><BadgeCheck aria-hidden="true" width={14} height={14}/>Checked by RECLAIM against the proof</span></p>
-          : <p><span className="rcl-badge-wait">Recently changed; RECLAIM has not checked it yet</span></p>}</>}</section>
+        {p.qualification_checked ? <p><span className="rcl-badge-ok"><BadgeCheck aria-hidden="true" width={14} height={14}/>Checked by SevaSutra against the proof</span></p>
+          : <p><span className="rcl-badge-wait">Recently changed; SevaSutra has not checked it yet</span></p>}</>}</section>
     <section className="rcl-card"><h2>Ratings and reviews</h2>
       {p.reviews.length ? <ul className="rcl-reviews">{p.reviews.map(r => <ReviewItem key={r.id} r={r} by={p.name}/>)}</ul> : <p className="muted">No reviews yet.</p>}</section></>;
 }

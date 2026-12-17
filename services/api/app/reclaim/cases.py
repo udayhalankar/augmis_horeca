@@ -6,11 +6,13 @@
   the price with RECLAIM; then the requester's name, phone and exact address are released to that provider (see completion.py).
 - A case is shown first to approved providers serving its place. While nobody has answered, each further response window
   (provider_response_hours) widens it by RING_KM, and at least to the next nearest place.
-- Subscription services are shown only to providers with an active subscription."""
+- Subscription services are shown only to providers with an active subscription.
+- Family care requests say the kind of place, when care starts and ends, and the person's special needs. They are shown only to providers
+  whose police verification staff have checked."""
 import re
 import uuid
 from math import cos, radians
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
@@ -26,7 +28,7 @@ from app.masters.service import audit, check_version, company_record
 from app.sales import common as c
 from app.services.access import permission_codes
 from . import models as m
-from .accounts import city_label, has_selfie, name_of, provider, subscription_required, subscription_until, usable
+from .accounts import FAMILY, city_label, has_selfie, name_of, provider, subscription_required, subscription_until, usable
 from . import notify
 from .history import history_out, log
 from .places import Place, place
@@ -40,9 +42,17 @@ RISKY = re.compile(r'guarantee|vashikaran|black\s*magic|kala\s*ja+du|ja+du\s*-?\
                    r'password|\bpin\b|cvv|lottery|lucky\s*number', re.I)
 DAILY_LIMIT, LARGE_BUDGET = 3, Decimal('200000')
 LIVE = ('open', 'in_review', 'returned', 'accepted')
+IST = timezone(timedelta(hours=5, minutes=30))
+PLACE_TYPES = {'home': 'Home', 'hospital': 'Hospital or clinic', 'worship': 'Temple or other place of worship', 'bank': 'Bank or post office',
+               'government': 'Government office or court', 'travel': 'Railway station, bus stand or airport', 'school': 'School or college',
+               'shopping': 'Market or shop', 'other': 'Somewhere else'}
+NEEDS = {'wheelchair': 'Uses a wheelchair', 'walking': 'Needs help walking (stick or walker)', 'bedridden': 'Bedridden or needs lifting',
+         'vision': 'Low vision or blind', 'hearing': 'Hard of hearing or deaf', 'speech': 'Speech difficulty', 'memory': 'Memory loss or dementia',
+         'medical': 'Uses medical equipment (e.g. oxygen)', 'diet': 'Special diet (e.g. diabetic)'}
+CARE_DAYS = 31   # longest single family care booking
 RING_KM = 20   # how much further an unanswered request reaches with each response window
-STATUS_TEXT = {'open': 'Open: providers can respond', 'in_review': 'Being checked by RECLAIM', 'returned': 'Returned: please change and send again',
-               'rejected': 'Not accepted by RECLAIM', 'accepted': 'Provider chosen', 'delivered': 'Completed: waiting for approval', 'disputed': 'In dispute',
+STATUS_TEXT = {'open': 'Open: providers can respond', 'in_review': 'Being checked by SevaSutra', 'returned': 'Returned: please change and send again',
+               'rejected': 'Not accepted by SevaSutra', 'accepted': 'Provider chosen', 'delivered': 'Completed: waiting for approval', 'disputed': 'In dispute',
                'closed': 'Done', 'cancelled': 'Cancelled'}
 
 
@@ -54,6 +64,11 @@ class CaseInput(Input):
     locality: str = Field(min_length=2, max_length=120)          # area or temple; providers see it
     address: str = Field(default='', max_length=500)              # exact place; only the chosen provider sees it
     preferred_date: date | None = None
+    place_type: Literal['', 'home', 'hospital', 'worship', 'bank', 'government', 'travel', 'school', 'shopping', 'other'] = ''   # family care
+    starts_at: datetime | None = None    # family care: when it starts and ends
+    ends_at: datetime | None = None
+    needs: list[Literal['wheelchair', 'walking', 'bedridden', 'vision', 'hearing', 'speech', 'memory', 'medical', 'diet']] = Field(default_factory=list, max_length=9)
+    needs_note: str = Field(default='', max_length=500)
     budget: Decimal = Field(gt=0, le=10_000_000, max_digits=12, decimal_places=2)   # what the requester will pay; providers accept it or offer other terms
     location: Place | None = None      # where the requester is when posting, if they share it; only staff see it
 
@@ -107,9 +122,9 @@ class Review(Input):
 
 def flags_for(db, account, data, exclude=None):
     reasons = []
-    text = f'{data.title}\n{data.details}\n{data.locality}'
+    text = f'{data.title}\n{data.details}\n{data.locality}\n{data.needs_note}'
     hit = RISKY.search(text)
-    if hit: reasons.append(f'Mentions “{hit.group(0)}”, which RECLAIM checks before publishing.')
+    if hit: reasons.append(f'Mentions “{hit.group(0)}”, which SevaSutra checks before publishing.')
     what = contact_in(text)
     if what: reasons.append(f'The public text seems to contain {what}.')
     if exclude is None:   # counted when a request is posted; correcting it later does not count again
@@ -121,15 +136,35 @@ def flags_for(db, account, data, exclude=None):
 
 def check_choice(db, company_id, data):
     service = db.scalar(select(m.Service).where(m.Service.id == data.service_id, m.Service.company_id == company_id, m.Service.is_active))
-    if not service: fail(422, 'service_unavailable', 'Choose a service RECLAIM offers.')
-    if not db.scalar(select(m.City.id).where(m.City.id == data.city_id, m.City.company_id == company_id, m.City.is_active)): fail(422, 'city_not_served', 'Choose a city RECLAIM serves.')
+    if not service: fail(422, 'service_unavailable', 'Choose a service SevaSutra offers.')
+    if not db.scalar(select(m.City.id).where(m.City.id == data.city_id, m.City.company_id == company_id, m.City.is_active)): fail(422, 'city_not_served', 'Choose a city SevaSutra serves.')
+    care_terms(service, data)
     return service
+
+
+def care_terms(service, data):
+    """Family care needs the kind of place and when it starts and ends; the day it starts is the request's date.
+    Other services do not keep these."""
+    if service.category != FAMILY:
+        data.place_type, data.starts_at, data.ends_at, data.needs, data.needs_note = '', None, None, [], ''
+        return
+    if not data.place_type: fail(422, 'place_type_required', 'Choose the kind of place: home, hospital, temple…')
+    if not data.starts_at or not data.ends_at: fail(422, 'times_required', 'Give the date and time care starts and ends.')
+    if not data.starts_at.tzinfo or not data.ends_at.tzinfo: fail(422, 'times_required', 'Give the times with their time zone.')
+    if data.starts_at < utcnow() - timedelta(minutes=30): fail(422, 'start_past', 'Care cannot start in the past.')
+    if data.starts_at > utcnow() + timedelta(days=365): fail(422, 'start_far', 'Choose a start within a year.')
+    if data.ends_at <= data.starts_at: fail(422, 'end_before_start', 'Care must end after it starts.')
+    if data.ends_at - data.starts_at > timedelta(days=CARE_DAYS): fail(422, 'care_too_long', f'Book at most {CARE_DAYS} days at a time; post another request for longer care.')
+    what = contact_in(data.needs_note)
+    if what: fail(422, 'contact_in_needs', f'Other needs seems to contain {what}. Contact details are exchanged once you choose a provider.')
+    data.needs = sorted(set(data.needs), key=list(NEEDS).index)
+    data.preferred_date = data.starts_at.astimezone(IST).date()
 
 
 def requester(db, user):
     member, account = usable(db, user)
-    if not has_selfie(db, account): fail(409, 'photo_required', 'Take your live photo first. RECLAIM checks that every account belongs to a real person.')
-    if not db.scalar(select(m.Settings.is_open).where(m.Settings.company_id == account.company_id)): fail(409, 'reclaim_closed', 'RECLAIM is not taking new requests at the moment.')
+    if not has_selfie(db, account): fail(409, 'photo_required', 'Take your live photo first. SevaSutra checks that every account belongs to a real person.')
+    if not db.scalar(select(m.Settings.is_open).where(m.Settings.company_id == account.company_id)): fail(409, 'reclaim_closed', 'SevaSutra is not taking new requests at the moment.')
     return member, account
 
 
@@ -163,12 +198,14 @@ def reach_km(db, case, answered):
 
 
 def reaches(db, case, answered, city_ids):
-    """Whether a provider serving these places may see the case now."""
+    """Whether a provider serving these places may see the case now. Serving a town covers its areas and temples."""
     ids = {uuid.UUID(x) if isinstance(x, str) else x for x in city_ids or []}
     if case.city_id in ids: return True
+    home = db.get(m.City, case.city_id)
+    if home.parent_id and home.parent_id in ids: return True
     radius = reach_km(db, case, answered)
     if radius is None or not ids: return False
-    home = db.get(m.City, case.city_id); d = km_from(home.latitude, home.longitude)
+    d = km_from(home.latitude, home.longitude)
     return bool(db.scalar(select(func.count()).select_from(m.City).where(m.City.id.in_(ids), m.City.is_active, d <= radius + 0.5)))
 
 
@@ -180,6 +217,7 @@ def can_see(db, account, case, service=None):
     """Whether this approved provider may see (and answer) this open case."""
     service = service or db.get(m.Service, case.service_id)
     if case.account_id == account.id or str(case.service_id) not in (account.service_ids or []): return False
+    if service.category == FAMILY and not account.police_checked_at: return False   # staff check the police verification first
     if service.model == 'subscription' and subscription_required(db, account.company_id) and not subscription_until(db, account.id): return False
     return reaches(db, case, live_responses(db, case.id) > 0, account.city_ids)
 
@@ -194,6 +232,8 @@ def public_case(db, case, service=None):
     return {'id': case.id, 'code': case.code, 'status': case.status, 'status_text': STATUS_TEXT[case.status], 'service': service.name, 'service_id': service.id,
             'category': service.category, 'model': service.model, 'city': place_name(db, case.city_id), 'city_id': case.city_id, 'title': case.title,
             'details': case.details, 'locality': case.locality, 'preferred_date': case.preferred_date, 'budget': case.budget,
+            'place_type': case.place_type, 'place_type_text': PLACE_TYPES.get(case.place_type, ''), 'starts_at': case.starts_at, 'ends_at': case.ends_at,
+            'needs': case.needs or [], 'needs_text': [NEEDS[x] for x in case.needs or [] if x in NEEDS], 'needs_note': case.needs_note,
             'published_at': case.published_at, 'created_at': case.created_at}
 
 
@@ -263,7 +303,7 @@ def post_request(data: CaseInput, request: Request, user: User = Depends(portal)
                  **data.model_dump(exclude={'location'}))
     db.add(row); db.flush()
     log(db, row, 'posted', f'Request posted by {user.full_name}.', 'requester', user)
-    log(db, row, 'checking' if reasons else 'published', 'RECLAIM is checking the request before publishing it.' if reasons else 'Published: matching providers can respond.')
+    log(db, row, 'checking' if reasons else 'published', 'SevaSutra is checking the request before publishing it.' if reasons else 'Published: matching providers can respond.')
     if row.status == 'open': notify.new_request(db, row)
     audit(db, user, request.state.request_id, 'reclaim.case.posted', 'reclaim_cases', row.id, None, {'status': row.status, 'flags': reasons})
     db.commit()
@@ -290,7 +330,7 @@ def edit_request(ident: uuid.UUID, data: CaseEdit, request: Request, user: User 
     row.flags, row.status, row.review_note = reasons, 'in_review' if reasons else 'open', ''
     row.published_at = None if reasons else (row.published_at or utcnow())
     row.version += 1; db.flush()
-    log(db, row, 'changed', f'Request changed by {user.full_name}' + ('; RECLAIM is checking it again.' if reasons else '.'), 'requester', user)
+    log(db, row, 'changed', f'Request changed by {user.full_name}' + ('; SevaSutra is checking it again.' if reasons else '.'), 'requester', user)
     if row.status == 'open': notify.new_request(db, row)   # providers already told are not told again
     audit(db, user, request.state.request_id, 'reclaim.case.changed', 'reclaim_cases', row.id, None, {'status': row.status, 'flags': reasons})
     db.commit()
@@ -304,7 +344,7 @@ REMOVABLE = ('cancelled', 'rejected')
 @router.post('/portal/requests/{ident}/cancel')
 def cancel_request(ident: uuid.UUID, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
     account, row = own_case(db, user, ident, lock=True)
-    if row.status not in CANCELLABLE: fail(409, 'case_locked', 'A request cannot be cancelled once you have chosen a provider. If something is wrong, raise it with RECLAIM.')
+    if row.status not in CANCELLABLE: fail(409, 'case_locked', 'A request cannot be cancelled once you have chosen a provider. If something is wrong, raise it with SevaSutra.')
     row.status, row.closed_at = 'cancelled', utcnow(); row.version += 1
     for r in db.scalars(select(m.Response).where(m.Response.case_id == row.id, m.Response.status == 'sent')): r.status = 'declined'
     log(db, row, 'cancelled', f'Request cancelled by {user.full_name}.', 'requester', user)
@@ -335,7 +375,7 @@ def accept(ident: uuid.UUID, data: Accept, request: Request, user: User = Depend
     declined = list(db.scalars(select(m.Response).where(m.Response.case_id == row.id, m.Response.status == 'sent', m.Response.id != chosen.id)))
     for r in declined: r.status = 'declined'
     chosen.status = 'accepted'; row.status, row.accepted_response_id = 'accepted', chosen.id; row.version += 1
-    log(db, row, 'chosen', f'{name_of(p)} chosen at ₹{chosen.price:,.2f} by {user.full_name}. Waiting for the requester to deposit the payment with RECLAIM.', 'requester', user)
+    log(db, row, 'chosen', f'{name_of(p)} chosen at ₹{chosen.price:,.2f} by {user.full_name}. Waiting for the requester to deposit the payment with SevaSutra.', 'requester', user)
     for r in declined: log(db, row, 'not_chosen', 'Another provider was chosen.', seen_by=('provider',), provider_account_id=r.account_id)
     notify.chosen(db, row, chosen, declined)
     audit(db, user, request.state.request_id, 'reclaim.case.accepted', 'reclaim_cases', row.id, None,
@@ -453,8 +493,8 @@ def decide_case(ident: uuid.UUID, data: Review, request: Request, user: User = D
     row.review_note, row.reviewed_by = data.note, user.id
     if data.action == 'approve': row.published_at = utcnow()
     row.version += 1; db.flush()
-    log(db, row, f'review_{data.action}', {'approve': 'RECLAIM checked and published the request.', 'return': f'RECLAIM returned the request: {data.note}',
-                                           'reject': f'RECLAIM did not accept the request: {data.note}'}[data.action], 'staff', user, seen_by=('requester',))
+    log(db, row, f'review_{data.action}', {'approve': 'SevaSutra checked and published the request.', 'return': f'SevaSutra returned the request: {data.note}',
+                                           'reject': f'SevaSutra did not accept the request: {data.note}'}[data.action], 'staff', user, seen_by=('requester',))
     if row.status == 'open': notify.new_request(db, row)
     audit(db, user, request.state.request_id, f'reclaim.case.decision.{data.action}', 'reclaim_cases', row.id, None, {'note': data.note}); db.commit()
     return case(row.id, user, db)

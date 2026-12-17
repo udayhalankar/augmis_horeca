@@ -10,7 +10,7 @@ type For = "reclaim" | "horeca";
 const signInPath = (f: For) => f === "reclaim" ? "/reclaim-login" : "/login";
 
 function Frame({brand, children}: {brand: For; children: ReactNode}) {
-  if (brand === "reclaim") return <div className="rcl-theme rcl-portal"><header><Link href="/reclaim-login" aria-label="RECLAIM sign in"><Brand/></Link></header><main className="rcl-narrow rcl-reset">{children}</main></div>;
+  if (brand === "reclaim") return <div className="rcl-theme rcl-portal"><header><Link href="/reclaim-login" aria-label="SevaSutra sign in"><Brand/></Link></header><main className="rcl-narrow rcl-reset">{children}</main></div>;
   return <main className="login-page"><section className="login-story"><div className="brand"><span className="brand-mark">N</span><span>Nexa<span className="brand-light">HORECA</span></span></div></section>
     <section className="login-panel"><div className="login-form">{children}</div></section></main>;
 }

@@ -45,11 +45,12 @@ class Service(Owned, Base):
 
 
 class City(Owned, Base):
-    """A place RECLAIM lists: a city, a town, or an area within one (a village, a locality or a temple such as Redi Ganpati).
+    """A place RECLAIM lists: a city, a town, an area within one (a village or a locality), or a temple or other place of worship.
     Providers choose a native place and the places they serve; requesters see only places someone serves."""
     __tablename__ = 'reclaim_cities'
     __table_args__ = (Index('uq_reclaim_place_name', 'company_id', text('lower(name)'), text('lower(district)'), text('lower(state)'), unique=True),
-                      CheckConstraint("kind IN ('city','town','area')", name='ck_reclaim_place_kind'),
+                      CheckConstraint("kind IN ('city','town','area','temple')", name='ck_reclaim_place_kind'),
+                      Index('uq_reclaim_place_temple', 'company_id', 'temple_id', unique=True, postgresql_where=text('temple_id IS NOT NULL')),
                       CheckConstraint('latitude BETWEEN 6 AND 38 AND longitude BETWEEN 68 AND 98', name='ck_reclaim_city_india'))
     name: Mapped[str] = mapped_column(String(120))
     state: Mapped[str] = mapped_column(String(80))
@@ -61,12 +62,33 @@ class City(Owned, Base):
     proposal_note: Mapped[str] = mapped_column(Text, default='')
     aliases: Mapped[list] = mapped_column(JSONB, default=list)   # other spellings people search for
     geonames_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    pincode: Mapped[str] = mapped_column(String(6), default='')        # an area added from the post office list   # the GeoNames place it came from (built-in list of Indian cities and towns)
+    pincode: Mapped[str] = mapped_column(String(6), default='')        # an area added from the post office list
+    temple_id: Mapped[int | None] = mapped_column(Integer, nullable=True)   # the entry in the shared temple list it was added from
     map_ref: Mapped[str] = mapped_column(String(40), default='')   # the OpenStreetMap object a suggested place was found as, e.g. N123456
     latitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))     # city centre, used to find the next nearest provider
     longitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class Temple(Base):
+    """A temple or other place of worship in India, shared by every company: major temples checked by hand, Wikidata (CC0) and
+    OpenStreetMap (ODbL). Searched by name or other names; one becomes a company's place (a City of kind temple) only when someone picks it."""
+    __tablename__ = 'reclaim_temples'
+    __table_args__ = (Index('ix_reclaim_temple_name', text('lower(name) text_pattern_ops')),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(160))
+    aliases: Mapped[str] = mapped_column(Text, default='')        # other names, separated by ;
+    find: Mapped[str] = mapped_column(Text, default='')           # lower-case name and other names, for searching
+    near: Mapped[str] = mapped_column(String(120), default='')    # the nearest listed town
+    district: Mapped[str] = mapped_column(String(80), default='')
+    state: Mapped[str] = mapped_column(String(80))
+    latitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))
+    longitude: Mapped[Decimal] = mapped_column(Numeric(8, 5))
+    religion: Mapped[str] = mapped_column(String(12), default='hindu')
+    source: Mapped[str] = mapped_column(String(40), default='')   # curated | wikidata:Q… | osm:n…
+    fame: Mapped[int] = mapped_column(Integer, default=0)         # 1000+ for hand-checked temples, else Wikipedia languages; searched first
+    grp: Mapped[str] = mapped_column(String(30), default='')      # Jyotirlinga, Ashtavinayak, Shakti Peeth…
 
 
 class Locality(Base):
@@ -115,6 +137,7 @@ class Account(Owned, Base):
     experience: Mapped[str] = mapped_column(Text, default='')
     qualification: Mapped[str] = mapped_column(Text, default='')                         # e.g. a priest's training and the temples they serve
     qualification_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # staff checked it against the proof
+    police_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # staff checked the police verification; needed for family care
     about: Mapped[str] = mapped_column(Text, default='')                                 # providers: a short introduction on their profile
     languages: Mapped[list] = mapped_column(JSONB, default=list)                         # providers: languages they work in
     terms_version: Mapped[str] = mapped_column(String(40))
@@ -134,9 +157,9 @@ class Account(Owned, Base):
 
 
 class Document(Owned, Base):
-    """A provider's proof (PAN card, ID, qualification), stored encrypted. Seen only by its owner and RECLAIM staff."""
+    """A provider's proof (PAN card, ID, qualification, police verification), stored encrypted. Seen only by its owner and RECLAIM staff."""
     __tablename__ = 'reclaim_documents'
-    __table_args__ = (CheckConstraint("kind IN ('selfie','pan','id_proof','qualification','other')", name='ck_reclaim_document_kind'),)
+    __table_args__ = (CheckConstraint("kind IN ('selfie','pan','id_proof','qualification','police','other')", name='ck_reclaim_document_kind'),)
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('reclaim_accounts.id'), index=True)
     kind: Mapped[str] = mapped_column(String(20))
     filename: Mapped[str] = mapped_column(String(200))
@@ -198,7 +221,12 @@ class Case(Owned, Base):
     locality: Mapped[str] = mapped_column(String(120))          # shown to providers
     address: Mapped[str] = mapped_column(Text, default='')      # private until acceptance
     contact_phone: Mapped[str] = mapped_column(String(16))      # private until acceptance; with the country code
-    preferred_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    preferred_date: Mapped[date | None] = mapped_column(Date, nullable=True)   # family care: the day care starts
+    place_type: Mapped[str] = mapped_column(String(20), default='')            # family care: home, hospital, worship… (cases.PLACE_TYPES)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)   # family care: when care starts and ends
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    needs: Mapped[list] = mapped_column(JSONB, default=list)                    # family care: special needs (cases.NEEDS); providers see them
+    needs_note: Mapped[str] = mapped_column(Text, default='')                   # family care: other needs, in the person's words
     budget: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     status: Mapped[str] = mapped_column(String(20), index=True)
     flags: Mapped[list] = mapped_column(JSONB, default=list)    # why it waits for a reviewer

@@ -61,9 +61,9 @@ def updates_for(db, account):
                 out.append(item('responses', True, f'{len(sent)} response{"s" if len(sent) > 1 else ""} to your request', f'“{case.title}”. Compare them and choose a provider.',
                                 f'{req}#responses', sent[0].created_at, case))
         elif case.status == 'returned':
-            out.append(item('returned', True, 'RECLAIM asked you to change your request', f'“{case.title}”: {case.review_note}', req, case.created_at, case))
+            out.append(item('returned', True, 'SevaSutra asked you to change your request', f'“{case.title}”: {case.review_note}', req, case.created_at, case))
         elif case.status == 'accepted' and not payment_of(db, case.id):
-            out.append(item('pay', True, 'Deposit the payment to go ahead', f'“{case.title}”: your chosen provider starts once you deposit the agreed price with RECLAIM. It is released to them only when you accept the work.', req, case.created_at, case))
+            out.append(item('pay', True, 'Deposit the payment to go ahead', f'“{case.title}”: your chosen provider starts once you deposit the agreed price with SevaSutra. It is released to them only when you accept the work.', req, case.created_at, case))
         elif case.status == 'accepted':
             if case.service_started_at:
                 out.append(item('started', False, 'Your provider has started', f'“{case.title}”. See where they are until they finish.', f'{req}#live', case.service_started_at, case))
@@ -108,7 +108,7 @@ def updates_for(db, account):
             p = payment_of(db, case.id)
             if r.status == 'accepted':
                 if case.status == 'accepted' and not p:
-                    out.append(item('chosen', False, 'You were chosen: waiting for the deposit', f'“{case.title}” at {rupees(r.price)}. You can start once the requester deposits the payment with RECLAIM.', work, chosen_at(db, case) or r.created_at, case))
+                    out.append(item('chosen', False, 'You were chosen: waiting for the deposit', f'“{case.title}” at {rupees(r.price)}. You can start once the requester deposits the payment with SevaSutra.', work, chosen_at(db, case) or r.created_at, case))
                 elif case.status == 'accepted':
                     step = 'Upload proof and mark it complete when done.' if case.service_started_at else 'Tap Start service when you begin; then upload proof and mark it complete.'
                     out.append(item('chosen', True, 'You were chosen', f'“{case.title}” at {rupees(r.price)}. {step}', work, p.created_at if p else r.created_at, case))
@@ -138,7 +138,7 @@ def updates_for(db, account):
 def dispute_item(db, d, side, case, href):
     if d and d.side != side and not d.reply:
         return item('dispute', True, 'A problem was raised: give your side', f'“{case.title}”. The arbitrator reads both sides.', f'{href}#dispute', d.created_at, case)
-    text = 'Waiting for RECLAIM to assign an arbitrator.' if d and d.status == 'waiting' else 'An arbitrator is looking at it.'
+    text = 'Waiting for SevaSutra to assign an arbitrator.' if d and d.status == 'waiting' else 'An arbitrator is looking at it.'
     return item('dispute', False, 'Dispute in progress', f'“{case.title}”. {text}', f'{href}#dispute', d.created_at if d else case.created_at, case)
 
 

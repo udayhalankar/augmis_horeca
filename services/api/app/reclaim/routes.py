@@ -62,7 +62,7 @@ class CityInput(Input):
     name: str = Field(min_length=2, max_length=120)
     state: str = Field(min_length=2, max_length=80)
     district: str = Field(default='', max_length=80)
-    kind: Literal['city', 'town', 'area'] = 'city'
+    kind: Literal['city', 'town', 'area', 'temple'] = 'city'
     parent_id: uuid.UUID | None = None                 # for an area: the town or city it is in
     aliases: list[str] = Field(default_factory=list, max_length=8)
     latitude: Decimal = Field(ge=6, le=38, decimal_places=5)
@@ -84,7 +84,7 @@ def keep_open(db, user):
     """While RECLAIM is open it must offer at least one service in at least one city."""
     for model, label in ((m.Service, 'service'), (m.City, 'city')):
         if not db.scalar(select(model.id).where(model.company_id == user.company_id, model.is_active).limit(1)):
-            fail(409, 'reclaim_not_ready', f'RECLAIM needs at least one active {label} while it is open.')
+            fail(409, 'reclaim_not_ready', f'SevaSutra needs at least one active {label} while it is open.')
 
 
 @router.put('/admin/settings')
@@ -95,7 +95,7 @@ def save_settings(data: SettingsInput, request: Request, user: User = Depends(ma
     if data.is_open:
         keep_open(db, user)
         if db.scalar(select(m.Settings.company_id).where(m.Settings.is_open, m.Settings.company_id != user.company_id)):
-            fail(409, 'reclaim_open_elsewhere', 'RECLAIM is already open for another company. Only one company can run it.')
+            fail(409, 'reclaim_open_elsewhere', 'SevaSutra is already open for another company. Only one company can run it.')
     for key, value in data.model_dump(exclude={'version'}).items(): setattr(row, key, value)
     row.version += 1; db.flush(); db.refresh(row)
     audit(db, user, request.state.request_id, 'reclaim.settings.updated', 'reclaim_settings', user.company_id, before, v.settings_out(row)); db.commit()
@@ -129,10 +129,10 @@ def save_service(ident: uuid.UUID, data: ServiceInput, request: Request, user: U
 
 def check_parent(db, company_id, data, own_id=None):
     """An area belongs to a city or town in the same state; cities and towns belong to nobody."""
-    if data.kind != 'area': data.parent_id = None; return
+    if data.kind not in ('area', 'temple'): data.parent_id = None; return
     if not data.parent_id: return
     up = db.get(m.City, data.parent_id)
-    if not up or up.company_id != company_id or up.id == own_id or up.kind == 'area' or up.state.lower() != data.state.lower():
+    if not up or up.company_id != company_id or up.id == own_id or up.kind not in v.TOWNS or up.state.lower() != data.state.lower():
         fail(422, 'parent_invalid', 'Choose the city or town in the same state that this area belongs to.')
 
 
@@ -274,19 +274,41 @@ def portal_places(response: Response, user: User = Depends(portal), db: Session 
 
 @router.get('/portal/places/search')
 def portal_search_places(q: str = Query(min_length=2, max_length=60), user: User = Depends(portal), db: Session = Depends(get_db)):
-    """Areas by post office (name or PIN) not yet in the place list."""
-    return c.encode({'items': v.search_localities(db, user.company_id, q)})
+    """Temples, and areas by post office (name or PIN), not yet in the place list."""
+    return c.encode({'items': v.search_places(db, user.company_id, q)})
+
+
+@router.get('/portal/places/{place_id}/temples')
+def temples_near(place_id: uuid.UUID, user: User = Depends(portal), db: Session = Depends(get_db)):
+    """Temples within 25 km of a place, best known first: suggestions for "Area or temple" on a request."""
+    p = db.get(m.City, place_id)
+    if not p or p.company_id != user.company_id or p.latitude is None: return c.encode({'items': []})
+    from math import cos, radians
+    lat, lng = float(p.latitude), float(p.longitude); dlat, dlng = 25 / 111, 25 / (111 * max(cos(radians(lat)), 0.2))
+    rows = db.execute(select(m.Temple.name, m.Temple.near).where(m.Temple.latitude.between(lat - dlat, lat + dlat), m.Temple.longitude.between(lng - dlng, lng + dlng))
+                      .order_by(m.Temple.fame.desc(), m.Temple.name).limit(400)).all()
+    seen, out = set(), []
+    for name, near in rows:
+        if name.lower() not in seen: seen.add(name.lower()); out.append({'name': name, 'near': near})
+    return c.encode({'items': out[:300]})
 
 
 class Adopt(Input):
-    locality_id: int = Field(gt=0)
+    """A post office area or a temple from the shared lists: exactly one of the two."""
+    locality_id: int | None = Field(default=None, gt=0)
+    temple_id: int | None = Field(default=None, gt=0)
+
+    @model_validator(mode='after')
+    def one(self):
+        if (self.locality_id is None) == (self.temple_id is None): raise ValueError('Choose one area or one temple')
+        return self
 
 
 @router.post('/portal/places/adopt')
 def portal_adopt_place(data: Adopt, user: User = Depends(portal), db: Session = Depends(get_db)):
-    """Adds an area from the post office list to the place list (or finds it there), so it can be chosen."""
-    c.lock(db, user); row = v.adopt_locality(db, user.company_id, data.locality_id)
-    if not row: fail(404, 'record_not_found', 'This area is not in the list.')
+    """Adds an area from the post office list, or a temple, to the place list (or finds it there), so it can be chosen."""
+    c.lock(db, user); row = v.adopt_place(db, user.company_id, data.locality_id, data.temple_id)
+    if not row: fail(404, 'record_not_found', 'This place is not in the list.')
     out = v.place_row(db, row); db.commit()
     return c.encode(out)
 
@@ -295,6 +317,7 @@ def portal_adopt_place(data: Adopt, user: User = Depends(portal), db: Session = 
 def me(user: User = Depends(portal), db: Session = Depends(get_db)):
     """What a signed-in person may know: their account and what it can do, and RECLAIM's services and cities. Never commission."""
     from .accounts import PROVIDER_TEXT, SUSPENDED_TEXT, has_selfie, membership, name_of
+    from .cases import NEEDS, PLACE_TYPES
     member, account = membership(db, user); settings = v.ensure_setup(db, user.company_id)
     services = db.scalars(select(m.Service).where(m.Service.company_id == user.company_id, m.Service.is_active).order_by(m.Service.category, m.Service.name))
     owner = member.role == 'owner'
@@ -306,7 +329,8 @@ def me(user: User = Depends(portal), db: Session = Depends(get_db)):
             'can_request': account.status == 'active', 'can_offer': account.status == 'active' and account.provider_status == 'approved',
             'can_apply': owner and account.status == 'active' and account.provider_status in ('none', 'returned', 'rejected'),
             'categories': v.CATEGORIES,
-            'services': [{k: getattr(s, k) for k in ('id', 'code', 'name', 'description', 'rules', 'category', 'model')} for s in services],
+            'services': [v.service_text(s, ('id', 'code', 'name', 'description', 'rules', 'category', 'model')) for s in services],
+            'care': {'place_types': PLACE_TYPES, 'needs': NEEDS},   # family care request choices
             'kinds': v.KINDS,   # the place list itself comes from /portal/places (several thousand places)
             # places someone serves, with the services offered there: requesters choose only from these
             'served': {place: sorted(ids) for place, ids in v.served_places(db, user.company_id).items()}})

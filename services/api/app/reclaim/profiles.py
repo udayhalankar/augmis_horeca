@@ -39,12 +39,12 @@ router = APIRouter(prefix='/api/v1/reclaim', tags=['RECLAIM'])
 portal, review_staff = require_permission('reclaim.portal'), require_permission('reclaim.review')
 MAX_PENDING = 10            # suggestions waiting per provider
 REVIEW_DAYS = 90            # how long after completion a requester may rate
-GENERAL_RULES = ['No cash or valuables handled outside RECLAIM.', 'No promises of results.', 'Contact details are exchanged only through RECLAIM.']
+GENERAL_RULES = ['No cash or valuables handled outside SevaSutra.', 'No promises of results.', 'Contact details are exchanged only through SevaSutra.']
 
 
 def clean(text, what='text'):
     found = contact_in(text or '')
-    if found: raise ValueError(f'This {what} seems to contain {found}. Keep contact details out; RECLAIM shares them when the work goes ahead.')
+    if found: raise ValueError(f'This {what} seems to contain {found}. Keep contact details out; SevaSutra shares them when the work goes ahead.')
     return (text or '').strip()
 
 
@@ -84,7 +84,7 @@ def suggester(db, user):
     if account.country != 'IN': fail(422, 'provider_in_india', 'Providers must live in India.')
     pending = db.scalar(select(func.count()).select_from(m.Service).where(m.Service.proposed_by == account.id, m.Service.proposal == 'pending')) + \
         db.scalar(select(func.count()).select_from(m.City).where(m.City.proposed_by == account.id, m.City.proposal == 'pending'))
-    if pending >= MAX_PENDING: fail(409, 'too_many_suggestions', f'You have {pending} suggestions waiting. RECLAIM will look at them first.')
+    if pending >= MAX_PENDING: fail(409, 'too_many_suggestions', f'You have {pending} suggestions waiting. SevaSutra will look at them first.')
     return account
 
 
@@ -105,7 +105,7 @@ def my_suggestions(user: User = Depends(portal), db: Session = Depends(get_db)):
 def suggest_service(data: ServiceSuggestion, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
     account = suggester(db, user); c.lock(db, user)
     if db.scalar(select(m.Service.id).where(m.Service.company_id == account.company_id, func.lower(m.Service.name) == data.name.lower(), m.Service.proposal != 'declined')):
-        fail(409, 'service_exists', 'RECLAIM already lists this service, or someone has suggested it. Look for it in the list.')
+        fail(409, 'service_exists', 'SevaSutra already lists this service, or someone has suggested it. Look for it in the list.')
     base = re.sub(r'[^a-z0-9]+', '-', data.name.lower()).strip('-')[:32] or 'service'; code, n = base, 2
     while db.scalar(select(m.Service.id).where(m.Service.company_id == account.company_id, m.Service.code == code)): code, n = f'{base}-{n}', n + 1
     row = m.Service(company_id=account.company_id, code=code, name=data.name.strip(), description=data.description, category=data.category,
@@ -121,7 +121,7 @@ def suggest_place(data: PlaceSuggestion, request: Request, user: User = Depends(
     account = suggester(db, user); c.lock(db, user)
     near = db.get(m.City, data.near_id)
     if not near or near.company_id != account.company_id or not near.is_active: fail(422, 'place_unknown', 'Choose a listed city or town it is in or near.')
-    up = near if near.kind != 'area' else (db.get(m.City, near.parent_id) if near.parent_id else None)
+    up = near if near.kind in ('city', 'town') else (db.get(m.City, near.parent_id) if near.parent_id else None)
     if same_city(db, account.company_id, [data.name], None, near.state, near.district):
         fail(409, 'city_exists', f'{data.name} is already listed in {near.district or near.state}, or someone has suggested it.')
     lat, lng = (data.latitude, data.longitude) if data.latitude is not None else (near.latitude, near.longitude)
@@ -139,6 +139,7 @@ def suggest_place(data: PlaceSuggestion, request: Request, user: User = Depends(
 # ---------- map search for a place ----------
 
 NEAR_KM = 60                 # a suggested place must be within this distance of the town it is said to be in or near
+SAME_PLACE_KM = 15           # a map result is a listed place when that place has its name and lies this close (Redi in Sindhudurg is not Redi in Shivpuri)
 AREA_TYPES = {'village', 'hamlet', 'suburb', 'neighbourhood', 'quarter', 'locality', 'isolated_dwelling', 'place_of_worship', 'temple', 'attraction', 'beach', 'fort'}
 _gap = threading.Lock(); _last = [0.0]
 
@@ -165,8 +166,12 @@ def lookup_place(q: str = Query(min_length=3, max_length=100), user: User = Depe
     """Places on the map matching the words, each with the nearest listed city or town and whether it is listed already."""
     account = suggester(db, user)
     listed = list(db.scalars(select(m.City).where(m.City.company_id == account.company_id)))
-    towns = [x for x in listed if x.is_active and x.kind != 'area' and x.latitude is not None]
-    names = {x.name.lower() for x in listed} | {a.lower() for x in listed for a in x.aliases or []}
+    towns = [x for x in listed if x.is_active and x.kind in ('city', 'town') and x.latitude is not None]
+    names = {}
+    for x in listed:
+        if x.is_active:
+            for n in {x.name.lower(), *(a.lower() for a in x.aliases or [])}: names.setdefault(n, []).append(x)
+    parents = {x.id: x.name for x in listed}
     items = []
     for hit in geocode(q.strip()):
         try: lat, lng = float(hit['lat']), float(hit['lon'])
@@ -177,11 +182,16 @@ def lookup_place(q: str = Query(min_length=3, max_length=100), user: User = Depe
         point = SimpleNamespace(latitude=lat, longitude=lng)
         near = min(((t, distance_km(t, point)) for t in towns), key=lambda p: p[1], default=(None, 0))
         kind = 'town' if hit.get('addresstype') in ('town', 'city', 'municipality') else 'area'
+        district = addr.get('state_district') or addr.get('county') or ''
+        same = [(x, distance_km(x, point) if x.latitude is not None else (0 if district and x.district.lower() == district.lower() else 999)) for x in names.get(name.lower(), [])]
+        match = min(same, key=lambda p: p[1], default=(None, 999))
+        match = match[0] if match[1] <= SAME_PLACE_KM else None
         items.append({'name': name, 'kind': kind, 'type': (hit.get('addresstype') or hit.get('type') or '').replace('_', ' '),
-                      'district': addr.get('state_district') or addr.get('county') or '', 'state': addr.get('state') or '',
+                      'district': district, 'state': addr.get('state') or '',
                       'latitude': round(lat, 5), 'longitude': round(lng, 5), 'map_ref': f"{(hit.get('osm_type') or ' ')[0].upper()}{hit.get('osm_id') or ''}"[:40],
                       'near_id': near[0].id if near[0] and near[1] <= NEAR_KM else None, 'near': near[0].name if near[0] else '', 'near_km': round(near[1]) if near[0] else None,
-                      'listed': name.lower() in names})
+                      'listed': bool(match), 'listed_id': match.id if match else None,
+                      'listed_name': (f'{match.name} ({parents[match.parent_id]})' if match.parent_id in parents else match.name) if match else ''})
     return c.encode({'items': items})
 
 
@@ -228,6 +238,7 @@ def profile_out(db, a):
             'places': [place_label(x, cities) for x in served], 'services': [x.name for x in services if x.is_active],
             'about': a.about, 'languages': a.languages or [], 'experience': a.experience, 'qualification': a.qualification,
             'qualification_checked': a.provider_status == 'approved' and a.qualification_checked_at is not None,
+            'police_checked': a.provider_status == 'approved' and a.police_checked_at is not None,
             'since': a.created_at, 'jobs_completed': done, 'rating': rating_of(db, a.id), 'reviews': [review_out(r) for r in reviews],
             'has_photo': bool(db.scalar(select(m.Document.id).where(m.Document.account_id == a.id, m.Document.kind == 'selfie').limit(1)))}
 

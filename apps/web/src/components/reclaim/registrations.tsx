@@ -33,7 +33,7 @@ export function ReclaimRegistrations() {
     return () => { live = false; }; }, [tab, holder, search, page]);
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   return <div className="rcl">
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM</p><h1>Accounts</h1><p className="muted">People and businesses on RECLAIM. Anyone can ask for services at once; offering services needs an approved application.</p></div></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra</p><h1>Accounts</h1><p className="muted">People and businesses on SevaSutra. Anyone can ask for services at once; offering services needs an approved application.</p></div></div>
     <div className="rcl-tabs" role="tablist" aria-label="Accounts">{TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setPage(1); }}>
       {label}<span className="rcl-count">{data?.counts[key] ?? 0}</span></button>)}</div>
     <form className="rcl-filters" role="search" onSubmit={e => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
@@ -61,12 +61,12 @@ type Detail = Row & {requested_services: string[]; has_selfie: boolean; country:
   gst_check: {problem?: string; legal_name?: string; trade_name?: string; gst_status?: string; registered_on?: string; taxpayer_type?: string; state?: string; checked_at?: string};
   subscribed_until: string | null; subscription_fee: string; subscriptions: {id: string; starts_on: string; ends_on: string; amount: string; reference: string; status: string}[];
   members: {id: string; full_name: string; email: string; role: string; status: string}[];
-  about: string; languages: string[]; qualification_checked_at: string | null; rating: Rating; reviews: (Review & {case_id: string; case_code: string})[];
+  about: string; languages: string[]; qualification_checked_at: string | null; police_checked_at: string | null; needs_police: boolean; requested_needs_police: boolean; rating: Rating; reviews: (Review & {case_id: string; case_code: string})[];
   suggestions: {id: string; kind: "service" | "place"; name: string; status: string; note: string; created_at: string}[]; history: {action: string; at: string; by: string; note: string}[]};
 type Action = "approve" | "return" | "reject" | "suspend" | "reinstate";
 const ACTIONS: [Action, string, string][] = [["approve", "Approve the application", "They can respond to requests in their services and cities."],
   ["return", "Return the application", "They correct it and send it again. They see your reason."], ["reject", "Reject the application", "They cannot offer services. They can still ask for services."],
-  ["suspend", "Suspend the account", "Nobody in the account can use RECLAIM until reinstated."], ["reinstate", "Reinstate the account", "The account can use RECLAIM again."]];
+  ["suspend", "Suspend the account", "Nobody in the account can use SevaSutra until reinstated."], ["reinstate", "Reinstate the account", "The account can use SevaSutra again."]];
 const allowed = (d: Detail, a: Action) => a === "suspend" ? d.status === "active" : a === "reinstate" ? d.status === "suspended"
   : a === "reject" ? ["pending", "returned"].includes(d.provider_status) : d.provider_status === "pending";
 const HISTORY: Record<string, string> = {"account.registered": "Registered", "account.updated": "Details changed", "account.applied": "Applied to offer services", "account.decision.approve": "Application approved",
@@ -74,12 +74,13 @@ const HISTORY: Record<string, string> = {"account.registered": "Registered", "ac
   "account.gst_checked": "GST checked automatically", "account.decision.auto_approve": "Approved automatically", "account.pan_viewed": "PAN viewed", "document.added": "Document added",
   "document.removed": "Document removed", "document.viewed": "Document opened", "subscription.recorded": "Subscription payment recorded", "member.invited": "Team member invited",
   "member.joined": "Team member joined", "account.offer_changed": "Services or cities changed", "account.decision.services_approve": "New services approved",
-  "account.decision.services_decline": "New services declined", "member.removed": "Team member removed or invitation cancelled", "member.reset_link": "Password reset link created"};
-const DOC_LABEL: Record<string, string> = {selfie: "Live photo", pan: "PAN card", id_proof: "Photo ID", qualification: "Qualification proof", other: "Other"};
+  "account.decision.services_decline": "New services declined", "account.police_checked": "Police verification checked", "member.removed": "Team member removed or invitation cancelled", "member.reset_link": "Password reset link created"};
+const DOC_LABEL: Record<string, string> = {selfie: "Live photo", pan: "PAN card", id_proof: "Photo ID", qualification: "Qualification proof", police: "Police verification", other: "Other"};
+const POLICE_TICK = "I opened the police verification certificate: it looks genuine, is recent and is in their name.";
 
 export function ReclaimRegistration() {
   const {id} = useParams<{id: string}>(); const [d, setD] = useState<Detail | null>(null); const [error, setError] = useState<unknown>(null); const [notice, setNotice] = useState("");
-  const [action, setAction] = useState<Action | "">(""); const [note, setNote] = useState(""); const [gst, setGst] = useState(false); const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState<Action | "">(""); const [note, setNote] = useState(""); const [gst, setGst] = useState(false); const [police, setPolice] = useState(false); const [busy, setBusy] = useState(false);
   const [pan, setPan] = useState(""); const [months, setMonths] = useState(1); const [reference, setReference] = useState("");
   const [reset, setReset] = useState<{url: string; email: string; expires_minutes: number} | null>(null); const [viewing, setViewing] = useState<Viewable | null>(null);
   const load = useCallback(() => api.request<Detail>(`/reclaim/admin/accounts/${id}`).then(setD).catch(setError), [id]);
@@ -89,13 +90,14 @@ export function ReclaimRegistration() {
     try { const r = await fn(); done?.(r); } catch (x) { setError(x); } finally { setBusy(false); }
   }
   const decide = (e: FormEvent) => { e.preventDefault(); if (!d || !action) return;
-    void run(() => api.request<Detail>(`/reclaim/admin/accounts/${id}/decision`, "POST", {action, note: note.trim(), gst_confirmed: gst, version: d.version}),
-      r => { setD(r); setNotice("Decision saved."); setAction(""); setNote(""); setGst(false); }); };
+    void run(() => api.request<Detail>(`/reclaim/admin/accounts/${id}/decision`, "POST", {action, note: note.trim(), gst_confirmed: gst, police_confirmed: police, version: d.version}),
+      r => { setD(r); setNotice("Decision saved."); setAction(""); setNote(""); setGst(false); setPolice(false); }); };
   const back = <Link href="/reclaim/accounts" className="button-text rcl-back"><ArrowLeft aria-hidden="true"/>All accounts</Link>;
   if (!d) return <div className="rcl">{back}<ErrorMessage error={error}/>{!error && <p className="muted">Loading…</p>}</div>;
-  const choices = ACTIONS.filter(([a]) => allowed(d, a)); const needsTick = action === "approve" && !!d.gstin && d.gst_outcome !== "verified";
+  const choices = ACTIONS.filter(([a]) => allowed(d, a)); const needsTick = action === "approve" && !!d.gstin && d.gst_outcome !== "verified"; const needsPolice = action === "approve" && d.needs_police;
+  const hasPolice = d.documents.some(x => x.kind === "police");
   return <div className="rcl">{back}
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM · {HOLDER[d.holder]} · {d.code}</p><h1>{d.trade_name || d.legal_name}</h1>{d.trade_name && <p className="muted">{d.legal_name}</p>}</div><Pill r={d}/></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra · {HOLDER[d.holder]} · {d.code}</p><h1>{d.trade_name || d.legal_name}</h1>{d.trade_name && <p className="muted">{d.legal_name}</p>}</div><Pill r={d}/></div>
     {notice && <p role="status" className="success-notice">{notice}</p>}<ErrorMessage error={error}/>
     {d.review_note && <p className="rcl-note">Last decision note: “{d.review_note}”</p>}
     {d.documents_missing && <p className="rcl-warn"><TriangleAlert aria-hidden="true"/>{d.documents_missing}</p>}
@@ -107,6 +109,11 @@ export function ReclaimRegistration() {
           onClick={() => void run(() => api.request<{pan: string}>(`/reclaim/admin/accounts/${id}/pan`), r => setPan(r.pan))}><Eye aria-hidden="true"/>Show full PAN</button>}</> : "—"}</dd></div></dl>
         <h3>Documents</h3>{d.documents.length ? <ul className="rcl-docs">{d.documents.map(x => <li key={x.id}><span className="rcl-doc"><FileText aria-hidden="true"/>
           <button type="button" className="button-text" onClick={() => setViewing({url: `/api/reclaim/admin/accounts/${id}/documents/${x.id}`, title: `${DOC_LABEL[x.kind] || x.kind}: ${d.trade_name || d.legal_name}`, filename: x.filename})}>{DOC_LABEL[x.kind] || x.kind}</button><small>{Math.ceil(x.size / 1024)} KB · {date(x.created_at)}</small></span></li>)}</ul> : <p className="muted">No documents.</p>}
+        {(d.needs_police || d.requested_needs_police || d.police_checked_at) && <p>Police verification (family care): {d.police_checked_at ? <span className="rcl-badge-ok">Checked {date(d.police_checked_at)}</span>
+          : <span className="rcl-badge-wait">{hasPolice ? "Uploaded, not checked yet: family care requests are hidden from them" : "Not uploaded"}</span>}</p>}
+        {d.can_review && d.provider_status === "approved" && d.needs_police && !d.police_checked_at && hasPolice && <button type="button" className="button-secondary" disabled={busy}
+          onClick={() => void run(() => api.request<Detail>(`/reclaim/admin/accounts/${id}/police-checked`, "POST", {}), r => { setD(r); setNotice("Police verification marked as checked. Family care requests are now shown to them."); })}>
+          Mark police verification checked</button>}
         <p className="muted">Opening the PAN or a document is recorded in the history.</p>{viewing && <DocumentViewer doc={viewing} onClose={() => { setViewing(null); void load(); }}/>}</section>}
       {d.provider_status !== "none" && <StaffProfile d={d} busy={busy} run={run} reload={load} setNotice={setNotice}/>}
       {d.gstin && <section className="rcl-card"><h2>GST check</h2>
@@ -128,13 +135,14 @@ export function ReclaimRegistration() {
         {reset && <div className="rcl-invite rcl-reset-link" role="status"><strong>Reset link for {reset.email}</strong><p>Send it to them yourself. It works once and expires in {reset.expires_minutes} minutes.</p>
           <div className="rcl-copy"><input readOnly value={reset.url} aria-label="Password reset link" onFocus={e => e.target.select()}/><button type="button" className="button-secondary" onClick={() => void navigator.clipboard.writeText(reset.url)}><Copy aria-hidden="true"/>Copy link</button></div></div>}</section>}
     </div><div className="rcl-stack">
-      {d.requested_services.length > 0 && <AddedServices d={d} busy={busy} onDecide={(action, why) => void run(() => api.request<Detail>(`/reclaim/admin/accounts/${id}/requested-services`, "POST", {action, note: why, version: d.version}),
+      {d.requested_services.length > 0 && <AddedServices d={d} busy={busy} onDecide={(action, why, policeOk) => void run(() => api.request<Detail>(`/reclaim/admin/accounts/${id}/requested-services`, "POST", {action, note: why, police_confirmed: policeOk, version: d.version}),
         r => { setD(r); setNotice(action === "approve" ? "Services added." : "Request declined."); })}/>}
       {d.can_review && choices.length > 0 && <form className="rcl-card" onSubmit={decide}><h2>Decision</h2><fieldset disabled={busy} className="rcl-plain">
         <div className="rcl-choices" role="radiogroup" aria-label="Decision">{choices.map(([key, label, help]) => <label key={key} className="rcl-choice"><input type="radio" name="action" checked={action === key} onChange={() => setAction(key)}/><span><strong>{label}</strong><small>{help}</small></span></label>)}</div>
         {needsTick && <label className="rcl-check"><input type="checkbox" checked={gst} onChange={e => setGst(e.target.checked)}/><span>I checked this GSTIN on the GST portal: it is active and the legal name matches.</span></label>}
+        {needsPolice && <label className="rcl-check"><input type="checkbox" checked={police} onChange={e => setPolice(e.target.checked)}/><span>{POLICE_TICK}</span></label>}
         {action && <label>{action === "approve" ? "Note (optional)" : "Reason (they see this)"}<textarea rows={3} maxLength={1000} minLength={action === "approve" ? 0 : 10} required={action !== "approve"} value={note} onChange={e => setNote(e.target.value)}/></label>}
-        <div className="form-actions"><button className="button-primary" disabled={!action || (needsTick && !gst)}>{busy ? "Saving…" : "Save decision"}</button></div></fieldset></form>}
+        <div className="form-actions"><button className="button-primary" disabled={!action || (needsTick && !gst) || (needsPolice && !police)}>{busy ? "Saving…" : "Save decision"}</button></div></fieldset></form>}
       {!d.can_review && <p className="rcl-note">A RECLAIM Reviewer or Manager decides applications.</p>}
       {d.provider_status === "approved" && <section className="rcl-card"><h2>Subscription</h2>
         <p>{d.subscribed_until ? `Paid until ${shortDate(d.subscribed_until)}.` : "No active subscription: requests for subscription services are hidden from this provider."}</p>
@@ -144,21 +152,23 @@ export function ReclaimRegistration() {
             <label>Payment reference<input required minLength={3} maxLength={120} placeholder="UPI or bank reference" value={reference} onChange={e => setReference(e.target.value)}/></label></div>
           <div className="form-actions"><button className="button-secondary" disabled={busy}>Record payment</button></div></form>}
         {d.subscriptions.length > 0 && <ul className="rcl-people">{d.subscriptions.map(s => <li key={s.id}><strong>{shortDate(s.starts_on)} – {shortDate(s.ends_on)}</strong><small>₹{Number(s.amount).toLocaleString("en-IN")} · {s.reference}</small></li>)}</ul>}</section>}
-      <section className="rcl-card"><h2>History</h2><ol className="rcl-history">{d.history.map((h, i) => <li key={i}><strong>{HISTORY[h.action] || h.action}</strong><small>{date(h.at)} · {h.by || "RECLAIM (automatic)"}</small>{h.note && <p>“{h.note}”</p>}</li>)}</ol></section>
+      <section className="rcl-card"><h2>History</h2><ol className="rcl-history">{d.history.map((h, i) => <li key={i}><strong>{HISTORY[h.action] || h.action}</strong><small>{date(h.at)} · {h.by || "SevaSutra (automatic)"}</small>{h.note && <p>“{h.note}”</p>}</li>)}</ol></section>
     </div></div>
   </div>;
 }
 
 /** An approved provider asked to offer services in a new group. */
-function AddedServices({d, busy, onDecide}: {d: Detail; busy: boolean; onDecide: (action: "approve" | "decline", note: string) => void}) {
-  const [declining, setDeclining] = useState(false); const [note, setNote] = useState("");
+function AddedServices({d, busy, onDecide}: {d: Detail; busy: boolean; onDecide: (action: "approve" | "decline", note: string, police: boolean) => void}) {
+  const [declining, setDeclining] = useState(false); const [note, setNote] = useState(""); const [police, setPolice] = useState(false);
+  const needsPolice = d.requested_needs_police && !d.police_checked_at;
   return <section className="rcl-card rcl-invite"><h2>Wants to add services</h2><p><strong>{d.requested_services.join(", ")}</strong></p>
     <p className="muted">Already approved for: {d.services.join(", ")}. Check the training and documents above before approving.</p>
     {d.can_review && (declining
-      ? <form className="rcl-plain" onSubmit={e => { e.preventDefault(); onDecide("decline", note.trim()); }}><label>Reason (they see this)<textarea required minLength={10} maxLength={1000} rows={3} value={note} onChange={e => setNote(e.target.value)}/></label>
+      ? <form className="rcl-plain" onSubmit={e => { e.preventDefault(); onDecide("decline", note.trim(), false); }}><label>Reason (they see this)<textarea required minLength={10} maxLength={1000} rows={3} value={note} onChange={e => setNote(e.target.value)}/></label>
           <div className="rcl-row"><button className="button-primary" disabled={busy}>Decline</button><button type="button" className="button-secondary" onClick={() => setDeclining(false)}>Cancel</button></div></form>
-      : <div className="rcl-row"><button type="button" className="button-primary" disabled={busy} onClick={() => onDecide("approve", "")}>Approve {d.requested_services.length > 1 ? "these services" : d.requested_services[0]}</button>
-          <button type="button" className="button-secondary" onClick={() => setDeclining(true)}>Decline</button></div>)}</section>;
+      : <>{needsPolice && <label className="rcl-check"><input type="checkbox" checked={police} onChange={e => setPolice(e.target.checked)}/><span>{POLICE_TICK}</span></label>}
+        <div className="rcl-row"><button type="button" className="button-primary" disabled={busy || (needsPolice && !police)} onClick={() => onDecide("approve", "", police)}>Approve {d.requested_services.length > 1 ? "these services" : d.requested_services[0]}</button>
+          <button type="button" className="button-secondary" onClick={() => setDeclining(true)}>Decline</button></div></>)}</section>;
 }
 
 /** The live photo beside the photo ID, for a reviewer to compare. Loaded only on request; each look is recorded. */

@@ -29,7 +29,7 @@ def current_user(request: Request, credentials: HTTPAuthorizationCredentials | N
             or str(user.company_id) != claims['company_id']):
         fail(401, 'session_revoked', 'Your session is no longer active. Please sign in again.')
     if 'reclaim.portal' in permission_codes(user) and not request.url.path.startswith(RECLAIM_PORTAL_PATHS):
-        fail(403, 'reclaim_portal_only', 'This account can be used only in the RECLAIM portal.')
+        fail(403, 'reclaim_portal_only', 'This account can be used only in the SevaSutra portal.')
     identify(db,user)
     # Persist activity even for read-only requests without committing business work.
     from sqlalchemy import update

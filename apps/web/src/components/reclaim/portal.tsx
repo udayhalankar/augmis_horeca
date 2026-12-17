@@ -16,8 +16,9 @@ export type Me = {full_name: string; email: string; is_open: boolean;
   account: {code: string; name: string; holder: "individual" | "business"; status: "active" | "suspended"; provider_status: "none" | "pending" | "returned" | "approved" | "rejected";
     role: "owner" | "member"; status_text: string; review_note: string};
   has_photo: boolean; country: string; can_request: boolean; can_offer: boolean; can_apply: boolean; categories: Record<string, string>;
-  services: Service[]; served: Record<string, string[]>};
-export const Brand = () => <span className="rcl-brand"><i aria-hidden="true">R</i>RECLAIM</span>;
+  services: Service[]; served: Record<string, string[]>; care: {place_types: Record<string, string>; needs: Record<string, string>}};
+// eslint-disable-next-line @next/next/no-img-element -- a small fixed SVG; no resizing needed
+export const Brand = () => <span className="rcl-brand"><img src="/sevasutra/icon.svg" alt="" width={40} height={40}/>SevaSutra</span>;
 const signOut = () => fetch("/api/auth/logout", {method: "POST"});
 /** Where an account belongs after signing in here, or null when it has nothing to do with RECLAIM. */
 const home = (permissions: string[]) => permissions.includes("reclaim.portal") ? "/reclaim-portal" : permissions.includes("reclaim.view") ? "/reclaim" : permissions.includes("reclaim.arbitrate") ? "/reclaim/arbitration" : null;
@@ -58,12 +59,12 @@ export function ReclaimLogin() {
   });
   const verify = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     const r = await api.request<Verified>("/reclaim/public/phone/verify", "POST", {phone: sentTo, code: code.trim()});
-    if (r.registered) { const to = home(r.user?.permissions || []); if (!to) { await signOut(); throw new Error("This number is not registered for RECLAIM."); } router.replace(to); return; }
+    if (r.registered) { const to = home(r.user?.permissions || []); if (!to) { await signOut(); throw new Error("This number is not registered for SevaSutra."); } router.replace(to); return; }
     sessionStorage.setItem(PHONE_TOKEN, r.phone_token || ""); router.push("/reclaim-register");
   }); };
   const byEmail = (e: FormEvent) => { e.preventDefault(); void run(async () => {
     const to = home(await signIn(email, password)); setPassword("");
-    if (!to) { await signOut(); throw new Error("This account is not registered for RECLAIM."); }
+    if (!to) { await signOut(); throw new Error("This account is not registered for SevaSutra."); }
     router.replace(to);
   }); };
   return <main className="rcl-theme rcl-login"><section><Brand/><h1>Trusted help, wherever you are.</h1><p>Temple poojas and rites done on your behalf, care for your family, and help for your business: by checked providers in your city.</p></section>
@@ -87,7 +88,7 @@ export function ReclaimLogin() {
 
 /** A public RECLAIM page (registration, invitations): the brand bar and a centred column. */
 export function PublicFrame({children}: {children: ReactNode}) {
-  return <div className="rcl-theme rcl-portal"><header><Link href="/reclaim-login" aria-label="RECLAIM sign in"><Brand/></Link><Link className="rcl-header-link" href="/reclaim-login">Sign in</Link></header><main className="rcl-narrow">{children}</main></div>;
+  return <div className="rcl-theme rcl-portal"><header><Link href="/reclaim-login" aria-label="SevaSutra sign in"><Brand/></Link><Link className="rcl-header-link" href="/reclaim-login">Sign in</Link></header><main className="rcl-narrow">{children}</main></div>;
 }
 
 const MeContext = createContext<{me: Me; reload: () => Promise<void>} | null>(null);
@@ -99,7 +100,7 @@ export function PortalFrame({children}: {children: ReactNode}) {
   const router = useRouter(); const path = usePathname(); const [me, setMe] = useState<Me | null>(null); const [error, setError] = useState(""); const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null); const firstLink = useRef<HTMLAnchorElement>(null);
   const load = useCallback(() => api.request<Me>("/reclaim/portal/me").then(setMe).catch((e: unknown) => {
-    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) router.replace("/reclaim-login"); else setError("RECLAIM could not be loaded. Check your connection and try again.");
+    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) router.replace("/reclaim-login"); else setError("SevaSutra could not be loaded. Check your connection and try again.");
   }), [router]);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
@@ -119,11 +120,11 @@ export function PortalFrame({children}: {children: ReactNode}) {
   const first = me?.full_name.split(" ")[0] || "";
   return <div className="rcl-theme rcl-portal rcl-app" data-theme={theme}><header>
       {me && <button ref={menuButton} type="button" className="rcl-menu-button" aria-label="Open the menu" aria-expanded={open} aria-controls="rcl-menu" onClick={() => setOpen(true)}><Menu aria-hidden="true"/></button>}
-      <Link href="/reclaim-portal" aria-label="RECLAIM home" className="rcl-home-link"><Brand/></Link>
+      <Link href="/reclaim-portal" aria-label="SevaSutra home" className="rcl-home-link"><Brand/></Link>
       {me && <p className="rcl-welcome">Welcome, <strong>{first}</strong></p>}
       {me && <div className="rcl-who"><span>{me.full_name}<small>{me.account.name !== me.full_name ? me.account.name : me.account.code}</small></span>
         <button type="button" onClick={out}><LogOut aria-hidden="true"/><span>Sign out</span></button></div>}</header>
-    {tabs.length > 0 && <nav className="rcl-tabbar" aria-label="RECLAIM">{tabs.map(([href, label, Icon, , short]) => <Link key={href} href={href} aria-current={current(href) ? "page" : undefined}><Icon aria-hidden="true"/><span className="rcl-tab-long">{label}</span><span className="rcl-tab-short" aria-hidden="true">{short}</span></Link>)}</nav>}
+    {tabs.length > 0 && <nav className="rcl-tabbar" aria-label="SevaSutra">{tabs.map(([href, label, Icon, , short]) => <Link key={href} href={href} aria-current={current(href) ? "page" : undefined}><Icon aria-hidden="true"/><span className="rcl-tab-long">{label}</span><span className="rcl-tab-short" aria-hidden="true">{short}</span></Link>)}</nav>}
     {open && me && <div className="rcl-drawer-backdrop" onClick={() => setOpen(false)}>
       <nav id="rcl-menu" className="rcl-drawer" role="dialog" aria-modal="true" aria-label="Menu" onClick={e => e.stopPropagation()}>
         <div className="rcl-drawer-head"><Brand/><button type="button" aria-label="Close the menu" onClick={() => { setOpen(false); menuButton.current?.focus(); }}><X aria-hidden="true"/></button></div>
@@ -134,14 +135,14 @@ export function PortalFrame({children}: {children: ReactNode}) {
         <button type="button" className="rcl-drawer-out" onClick={out}><IconTile icon={LogOut} tone="slate" size="sm"/>Sign out</button>
       </nav></div>}
     <main>{me ? <MeContext.Provider value={{me, reload: load}}>{children}</MeContext.Provider>
-      : error ? <section className="rcl-card"><p role="alert">{error}</p><div><button type="button" className="button-primary" onClick={() => { setError(""); void load(); }}>Try again</button></div></section> : <p>Opening RECLAIM…</p>}</main></div>;
+      : error ? <section className="rcl-card"><p role="alert">{error}</p><div><button type="button" className="button-primary" onClick={() => { setError(""); void load(); }}>Try again</button></div></section> : <p>Opening SevaSutra…</p>}</main></div>;
 }
 
 export function StatusBanner({me}: {me: Me}) {
   const {status, provider_status, status_text, review_note, role} = me.account;
-  if (status === "suspended") return <div className="rcl-status is-suspended" role="status"><Clock aria-hidden="true"/><div><strong>{status_text}</strong>{review_note && <p>RECLAIM says: “{review_note}”</p>}</div></div>;
+  if (status === "suspended") return <div className="rcl-status is-suspended" role="status"><Clock aria-hidden="true"/><div><strong>{status_text}</strong>{review_note && <p>SevaSutra says: “{review_note}”</p>}</div></div>;
   if (provider_status === "pending" || provider_status === "returned" || provider_status === "rejected")
-    return <div className={`rcl-status is-${provider_status}`} role="status"><Clock aria-hidden="true"/><div><strong>{status_text}</strong>{review_note && <p>RECLAIM says: “{review_note}”</p>}
+    return <div className={`rcl-status is-${provider_status}`} role="status"><Clock aria-hidden="true"/><div><strong>{status_text}</strong>{review_note && <p>SevaSutra says: “{review_note}”</p>}
       {provider_status !== "pending" && role === "owner" && <Link className="button-primary" href="/reclaim-portal/offer">Update my application</Link>}</div></div>;
   return null;
 }
@@ -178,8 +179,8 @@ function PortalHome() {
   const {me} = usePortal();
   const groups = Object.entries(me.categories).map(([key, label]) => [key, label, me.services.filter(s => s.category === key)] as const).filter(([, , list]) => list.length);
   const canAsk = me.can_request && me.is_open;
-  return <><h1 className="rcl-hello">Namaste, {me.full_name.split(" ")[0]}<span>What can RECLAIM do for you today?</span></h1>
-    {!me.is_open && <p className="rcl-note">RECLAIM is not taking new requests at the moment.</p>}<StatusBanner me={me}/>
+  return <><h1 className="rcl-hello">Namaste, {me.full_name.split(" ")[0]}<span>What can SevaSutra do for you today?</span></h1>
+    {!me.is_open && <p className="rcl-note">SevaSutra is not taking new requests at the moment.</p>}<StatusBanner me={me}/>
     {!me.has_photo && me.account.role === "owner" && <Link className="rcl-action is-photo" href="/reclaim-portal/photo"><IconTile icon={Camera} tone="violet"/><span><strong>Take your live photo</strong><span>Needed once, before you ask for or offer services.</span></span><ChevronRight aria-hidden="true"/></Link>}
     <Updates/>
     {canAsk && me.has_photo && <Link className="rcl-ask" href="/reclaim-portal/requests/new"><span className="rcl-ask-plus" aria-hidden="true"><Plus/></span>

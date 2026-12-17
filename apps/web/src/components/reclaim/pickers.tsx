@@ -1,7 +1,7 @@
 "use client";
 /* RECLAIM's own pickers, made for phones: a row of cards with left/right arrows, a month calendar, time slots, and a service chooser. */
-import {Children, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode} from "react";
-import {ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Map as MapIcon, MapPin, Search, X} from "lucide-react";
+import {Children, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode} from "react";
+import {ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Landmark, Map as MapIcon, MapPin, Search, X} from "lucide-react";
 import {api} from "@/lib/api";
 import {GROUP, IconTile, serviceIcon, tone} from "./look";
 import type {Service} from "./portal";
@@ -38,16 +38,24 @@ export function CardRow({title, name, children, className = ""}: {title: ReactNo
 
 /** Every card of a group in a window. Choosing anything inside it (a link or a button) closes the window. */
 function AllCards({name, cols, onClose, children}: {name: string; cols: number; onClose: () => void; children: ReactNode}) {
-  const closer = useRef<HTMLButtonElement>(null);
+  return <Modal title={name} onClose={onClose} onClick={e => { if ((e.target as HTMLElement).closest(".rcl-cards a, .rcl-cards button")) onClose(); }}>
+    <div className="rcl-cards" style={{"--cols": cols} as CSSProperties}>{children}</div></Modal>;
+}
+
+/** A centred window (a sheet from the bottom on a phone) with a title and a close button. Escape closes it; so does a tap outside,
+ *  unless keep is set (forms, so a stray tap does not lose what was typed). Focus goes to the first field, and back to where it was after. */
+export function Modal({title, onClose, children, keep, onClick}: {title: string; onClose: () => void; children: ReactNode; keep?: boolean; onClick?: (e: MouseEvent<HTMLDivElement>) => void}) {
+  const box = useRef<HTMLDivElement>(null); const closeRef = useRef(onClose); useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
-    const back = document.activeElement as HTMLElement | null; document.body.style.overflow = "hidden"; closer.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const back = document.activeElement as HTMLElement | null; document.body.style.overflow = "hidden";
+    (box.current?.querySelector<HTMLElement>(".rcl-sheet-body input:not([type=checkbox]), .rcl-sheet-body textarea") || box.current?.querySelector<HTMLElement>(".rcl-sheet-head button"))?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !box.current?.querySelector(".rcl-sheet-backdrop")) closeRef.current(); };   // a picker open inside closes first
     window.addEventListener("keydown", key); return () => { window.removeEventListener("keydown", key); document.body.style.overflow = ""; back?.focus(); };
-  }, [onClose]);
-  return <div className="rcl-sheet-backdrop" onClick={onClose}>
-    <div className="rcl-sheet is-wide" role="dialog" aria-modal="true" aria-label={name} onClick={e => { e.stopPropagation(); if ((e.target as HTMLElement).closest(".rcl-cards a, .rcl-cards button")) onClose(); }}>
-      <div className="rcl-sheet-head"><h2>{name}</h2><button ref={closer} type="button" aria-label="Close" onClick={onClose}><X aria-hidden="true"/></button></div>
-      <div className="rcl-sheet-body"><div className="rcl-cards" style={{"--cols": cols} as CSSProperties}>{children}</div></div></div></div>;
+  }, []);
+  return <div className="rcl-sheet-backdrop" onClick={keep ? undefined : onClose}>
+    <div ref={box} className="rcl-sheet is-wide" role="dialog" aria-modal="true" aria-label={title} onClick={e => { e.stopPropagation(); onClick?.(e); }}>
+      <div className="rcl-sheet-head"><h2>{title}</h2><button type="button" aria-label="Close" onClick={onClose}><X aria-hidden="true"/></button></div>
+      <div className="rcl-sheet-body">{children}</div></div></div>;
 }
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -77,18 +85,57 @@ export function DatePicker({label, value, onChange, min, max, emptyLabel}: {labe
     <p className="rcl-cal-picked" aria-live="polite">{value ? parse(value).toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"}) : emptyLabel || "Choose a date"}</p></div>;
 }
 
+/** A field that shows its value, and opens in place when tapped (one at a time: the parent says which is open). */
+export function Expander({label, value, placeholder, icon, open, onToggle, children}: {label: string; value: string; placeholder: string; icon?: ReactNode; open: boolean; onToggle: () => void; children: ReactNode}) {
+  const id = useId();
+  return <div className={`rcl-expander${open ? " is-open" : ""}`}><span className="rcl-picker-label" id={`${id}-l`}>{label}</span>
+    <button type="button" className={`rcl-picker-button${value ? " is-chosen" : ""}`} aria-expanded={open} aria-controls={`${id}-p`} aria-labelledby={`${id}-l ${id}-v`} onClick={onToggle}>
+      <span className="rcl-picker-value">{icon}<strong id={`${id}-v`}>{value || placeholder}</strong></span><ChevronDown aria-hidden="true" className="rcl-expander-arrow"/></button>
+    {open && <div className="rcl-expander-body" id={`${id}-p`}>{children}</div>}</div>;
+}
+
+const time12 = (x: string) => { const [h, m] = x.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+/** "Sun, 10 Jan 2027, 9:00 am" */
+export const dayTime = (day: string, time: string) => day ? `${parse(day).toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short", year: "numeric"})}${time ? `, ${time12(time)}` : ""}` : "";
+
+/** A day as a row of cards scrolled sideways, then a time as chips; shown when the field is tapped. Closes once both are chosen. */
+export function WhenPicker({label, day, time, onChange, min, max, open, onToggle}: {label: string; day: string; time: string; onChange: (day: string, time: string) => void;
+  min: string; max: string; open: boolean; onToggle: () => void}) {
+  const days = useMemo(() => { const out: string[] = []; for (let d = parse(min); iso(d) <= max; d.setDate(d.getDate() + 1)) out.push(iso(d)); return out; }, [min, max]);
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {   // the chosen day in view when it opens
+    const el = strip.current; const card = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el && card) el.scrollLeft = card.offsetLeft - el.offsetLeft - 8;
+  }, [open]);
+  const today = iso(new Date()); const next = parse(today); next.setDate(next.getDate() + 1); const tomorrow = iso(next);
+  const value = day ? dayTime(day, time) + (time ? "" : " · choose a time") : "";
+  return <Expander label={label} value={value} placeholder="Choose the day and time" icon={<CalendarDays aria-hidden="true"/>} open={open} onToggle={onToggle}>
+    <div className="rcl-days" ref={strip} role="group" aria-label={`Day ${label.toLowerCase()}`}>{days.map(d => { const x = parse(d); return <button key={d} type="button" aria-pressed={d === day}
+      className={`rcl-day${d === day ? " is-on" : ""}`} aria-label={x.toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"})}
+      onClick={() => { onChange(d, time); if (time) onToggle(); }}>
+      <small>{d === today ? "Today" : d === tomorrow ? "Tomorrow" : x.toLocaleDateString("en-IN", {weekday: "short"})}</small><strong>{x.getDate()} {x.toLocaleDateString("en-IN", {month: "short"})}</strong></button>; })}</div>
+    <p className="rcl-legend">Time</p>
+    <TimeSlots label={`Time ${label.toLowerCase()}`} value={time} onChange={t => { onChange(day, t); if (day) onToggle(); }} from={0} to={24}/>
+  </Expander>;
+}
+
 /** Half-hour slots as chips, scrolled sideways. value is HH:MM. */
 export function TimeSlots({label, value, onChange, from = 6, to = 22}: {label: string; value: string; onChange: (x: string) => void; from?: number; to?: number}) {
   const slots = useMemo(() => Array.from({length: (to - from) * 2}, (_, n) => `${String(from + Math.floor(n / 2)).padStart(2, "0")}:${n % 2 ? "30" : "00"}`), [from, to]);
   const show = (x: string) => { const [h, m] = x.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
-  return <div className="rcl-slots" role="group" aria-label={label}>{slots.map(s => <button key={s} type="button" aria-pressed={s === value} className={`rcl-chip${s === value ? " is-dark" : ""}`} onClick={() => onChange(s)}>{show(s)}</button>)}</div>;
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {   // bring the chosen time (or the morning) into view, without moving the page
+    const el = box.current; const chip = el?.querySelector<HTMLElement>('[aria-pressed="true"]') || el?.querySelector<HTMLElement>('[data-slot="09:00"]');
+    if (el && chip) el.scrollLeft = chip.offsetLeft - el.offsetLeft - 8;
+  }, []);
+  return <div ref={box} className="rcl-slots" role="group" aria-label={label}>{slots.map(s => <button key={s} type="button" data-slot={s} aria-pressed={s === value} className={`rcl-chip${s === value ? " is-dark" : ""}`} onClick={() => onChange(s)}>{show(s)}</button>)}</div>;
 }
 
 type Option = {id: string; title: string; text?: string; icon: ReactNode; find: string; names?: string[]; order?: number; sub?: string};
 const LIMIT = 60;   // search results shown at once
 type Group = {key: string; label: string; icon: ReactNode; options: Option[]};
 /** Extra results fetched from the server as the person types (post office areas); choosing one turns it into a listed id first. */
-type Remote = {title: string; search: (q: string) => Promise<Option[]>; choose: (id: string) => Promise<string>};
+type Remote = {search: (q: string) => Promise<Option[]>; choose: (id: string) => Promise<string>};   // each option's sub is its section ("Temples", "Post office areas")
 
 /** A button that opens a sheet listing grouped options with a search box: used for services and places.
  *  One choice closes the sheet; with multi, each tap ticks or unticks and Done closes it.
@@ -132,6 +179,9 @@ function SheetPicker({label, title, placeholder, groups, selected, onPick, shown
   const groupButton = (g: Group) => { const chosen = g.options.filter(o => selected.includes(o.id)).length;
     return <li key={g.key}><button type="button" className="rcl-sheet-group" onClick={() => { setQ(""); enter(g.key); }}>{g.icon}
       <span><strong>{g.label}</strong><small>{g.options.length} place{g.options.length === 1 ? "" : "s"}{chosen ? ` · ${chosen} chosen` : ""}</small></span><ChevronRight aria-hidden="true"/></button></li>; };
+  const farList = <>{[...new Set(far.map(o => o.sub || ""))].map(sub => <section key={sub}>{sub && <h3>{sub}</h3>}<ul>{far.filter(o => (o.sub || "") === sub).map(farOption)}</ul></section>)}
+    {problem && <p className="form-error" role="alert">{problem}</p>}</>;
+  const waiting = asking && found?.q !== needle;
   let content: ReactNode;
   if (needle && browse) {   // everywhere: names starting with the words first, then other spellings, then anything mentioning them
     const rank = (o: Option) => { const n = o.names || [o.title.toLowerCase()];
@@ -139,13 +189,11 @@ function SheetPicker({label, title, placeholder, groups, selected, onPick, shown
     const hits = groups.flatMap(g => g.options.filter(o => o.find.toLowerCase().includes(needle))).map(o => ({o, r: rank(o)}))
       .sort((a, b) => a.r - b.r || (a.o.order ?? 0) - (b.o.order ?? 0) || a.o.title.localeCompare(b.o.title));
     const states = groups.filter(g => g.label.toLowerCase().startsWith(needle));
-    const waiting = asking && found?.q !== needle;
     content = hits.length || states.length || far.length ? <>
       {states.length > 0 && <section><ul>{states.map(groupButton)}</ul></section>}
       {hits.length > 0 && <section><ul>{hits.slice(0, LIMIT).map(h => option(h.o))}</ul></section>}
       {hits.length > LIMIT && <p className="muted rcl-sheet-more">Showing {LIMIT} of {hits.length}. Type more of the name to narrow it down.</p>}
-      {far.length > 0 && remote && <section><h3>{remote.title}</h3><ul>{far.map(farOption)}</ul></section>}
-      {problem && <p className="form-error" role="alert">{problem}</p>}</>
+      {farList}</>
       : <p className="muted">{waiting ? "Searching…" : nothing.replace("{q}", q)}</p>;
   } else if (browse && !inGroup) {
     const chosen = groups.flatMap(g => g.options).filter(o => selected.includes(o.id));
@@ -159,8 +207,8 @@ function SheetPicker({label, title, placeholder, groups, selected, onPick, shown
         <ul>{g.options.filter(o => (o.sub || "") === sub).map(option)}</ul></div>)}</section>}</>;
   } else {
     const shownGroups = groups.map(g => ({...g, options: g.options.filter(o => !needle || o.find.toLowerCase().includes(needle))})).filter(g => g.options.length);
-    content = shownGroups.length ? shownGroups.map(g => <section key={g.key}>{g.label && <h3>{g.icon}{g.label}</h3>}<ul>{g.options.map(option)}</ul></section>)
-      : <p className="muted">{nothing.replace("{q}", q)}</p>;
+    content = shownGroups.length || far.length ? <>{shownGroups.map(g => <section key={g.key}>{g.label && <h3>{g.icon}{g.label}</h3>}<ul>{g.options.map(option)}</ul></section>)}{farList}</>
+      : <p className="muted">{waiting ? "Searching…" : nothing.replace("{q}", q)}</p>;   // a short list: search results from the server below it
   }
   return <div className="rcl-picker"><span className={hideLabel ? "sr-only" : "rcl-picker-label"} id={`${id}-label`}>{label}</span>
     <button ref={opener} type="button" className={`rcl-picker-button${selected.length ? " is-chosen" : ""}`} aria-labelledby={`${id}-label ${id}-value`} aria-haspopup="dialog" disabled={disabled} onClick={() => setOpen(true)}>
@@ -185,26 +233,27 @@ export function ServicePicker({services, categories, value, onChange}: {services
     shown={chosen ? <><IconTile icon={serviceIcon(chosen.code, chosen.category)} tone={tone(chosen.category)} size="sm"/><span><strong>{chosen.name}</strong><small>{categories[chosen.category]}</small></span></> : "Choose a service"}/>;
 }
 
-export type Place = {id: string; name: string; state: string; district?: string; kind?: string; parent?: string; aliases?: string[]};
-const KIND_TEXT: Record<string, string> = {city: "City", town: "Town", area: "Area, village or temple"};
+export type Place = {id: string; name: string; state: string; district?: string; kind?: string; parent?: string; aliases?: string[]; parent_id?: string | null};
+const KIND_TEXT: Record<string, string> = {city: "City", town: "Town", area: "Area or village", temple: "Temple"};
+const SOURCES = "Places, post office areas and temples include data from GeoNames (CC BY 4.0), India Post, Wikidata and © OpenStreetMap contributors (ODbL).";
 
-/** "Redi (Vengurla)" for an area, the name alone otherwise. */
+/** "Redi (Vengurla)" for an area or temple, the name alone otherwise. */
 export const placeName = (p: Place) => p.parent ? `${p.name} (${p.parent})` : p.name;
 
 /** Places grouped by state, each state's places by district: cities and towns first, then areas and temples. Search knows other spellings (Bombay, Redi Ganpati). */
 function placeGroups(places: Place[]): Group[] {
-  const order = (p: Place) => (p.kind === "city" ? 0 : p.kind === "area" ? 2 : 1);
+  const order = (p: Place) => (p.kind === "city" ? 0 : p.kind === "area" ? 2 : p.kind === "temple" ? 3 : 1);
   const byState = new Map<string, Place[]>();
   for (const p of places) { const k = p.state || "Other"; byState.set(k, [...(byState.get(k) || []), p]); }
   return [...byState.keys()].sort().map(key => ({key, label: key, icon: <IconTile icon={MapIcon} tone="teal" size="sm"/>,
     options: (byState.get(key) || []).sort((a, b) => (a.district || "~").localeCompare(b.district || "~") || order(a) - order(b) || a.name.localeCompare(b.name)).map(p => ({id: p.id, title: p.name,
-      text: [p.kind === "area" ? (p.parent ? `In ${p.parent}` : KIND_TEXT.area) : KIND_TEXT[p.kind || "city"], [p.district, p.state].filter(Boolean).join(", "),
+      text: [p.kind === "area" || p.kind === "temple" ? (p.parent ? `${p.kind === "temple" ? "Temple in" : "In"} ${p.parent}` : KIND_TEXT[p.kind]) : KIND_TEXT[p.kind || "city"], [p.district, p.state].filter(Boolean).join(", "),
         (p.aliases || []).length ? `also ${(p.aliases || []).slice(0, 3).join(", ")}` : ""].filter(Boolean).join(" · "),
-      icon: <IconTile icon={MapPin} tone="teal"/>, find: `${p.name} ${p.parent || ""} ${p.district || ""} ${p.state} ${(p.aliases || []).join(" ")}`,
+      icon: <IconTile icon={p.kind === "temple" ? Landmark : MapPin} tone={p.kind === "temple" ? "saffron" : "teal"}/>, find: `${p.name} ${p.parent || ""} ${p.district || ""} ${p.state} ${(p.aliases || []).join(" ")}`,
       names: [p.name.toLowerCase(), ...(p.aliases || []).map(a => a.toLowerCase())], order: order(p), sub: p.district || "Other places"}))}));
 }
 
-type PlaceRow = [string, string, string, string, number, string, string[]];
+type PlaceRow = [string, string, string, string, number, string, string[], string];
 type Scope = "portal" | "public";
 const placeLists: Record<string, Promise<Place[]>> = {};
 const placeWatchers = new Set<(scope: Scope, places: Place[]) => void>();
@@ -212,11 +261,11 @@ const placeWatchers = new Set<(scope: Scope, places: Place[]) => void>();
 /** Every listed place (several thousand), fetched once per visit. scope: portal (signed in) or public (sign-up). */
 export function loadPlaces(scope: Scope = "portal"): Promise<Place[]> {
   return placeLists[scope] ??= api.request<{states: string[]; places: PlaceRow[]}>(`/reclaim/${scope}/places`)
-    .then(r => r.places.map(([id, name, kind, district, state, parent, aliases]) => ({id, name, kind, district, state: r.states[state], parent, aliases})))
+    .then(r => r.places.map(([id, name, kind, district, state, parent, aliases, parent_id]) => ({id, name, kind, district, state: r.states[state], parent, aliases, parent_id})))
     .catch(x => { delete placeLists[scope]; throw x; });
 }
 
-/** A place just added to the list (an area chosen from the post office list): every open picker sees it. */
+/** A place just added to the list (an area or temple chosen in a sheet): every open picker sees it. */
 async function addPlace(scope: Scope, place: Place) {
   const now = await loadPlaces(scope).catch(() => [] as Place[]);
   const next = [...now.filter(p => p.id !== place.id), place];
@@ -231,35 +280,42 @@ export function usePlaces(scope: Scope = "portal"): Place[] | null {
   return places;
 }
 
-type Area = {id: number; name: string; pincode: string; district: string; state: string};
-const remotes: Partial<Record<Scope, Remote>> = {};
-/** Post office areas (India Post, via GeoNames): Andheri East, Ghatkopar West… found by name or PIN and listed once someone picks them. */
-function areaSearch(scope: Scope): Remote {
-  return remotes[scope] ??= {title: "Post office areas",
-    search: q => api.request<{items: Area[]}>(`/reclaim/${scope}/places/search?q=${encodeURIComponent(q)}`).then(r => r.items.map(a => ({id: String(a.id), title: a.name,
-      text: [`PIN ${a.pincode}`, [a.district, a.state].filter(Boolean).join(", ")].join(" · "), icon: <IconTile icon={MapPin} tone="saffron"/>, find: a.name}))),
-    choose: async id => { const p = await api.request<Place>(`/reclaim/${scope}/places/adopt`, "POST", {locality_id: Number(id)});
+type Found = {type: "area"; id: number; name: string; pincode: string; district: string; state: string}
+  | {type: "temple"; id: number; name: string; near: string; district: string; state: string; group: string; religion: string};
+const remotes: Record<string, Remote> = {};
+/** Places fetched as people type and listed once someone picks them: temples and other places of worship (hand-checked major temples,
+ *  Wikidata, OpenStreetMap) and post office areas (India Post, via GeoNames: Andheri East, Ghatkopar West… by name or PIN).
+ *  temples: false leaves temples out (where people say where they live). */
+function placeSearch(scope: Scope, temples: boolean): Remote {
+  return remotes[`${scope}:${temples}`] ??= {
+    search: q => api.request<{items: Found[]}>(`/reclaim/${scope}/places/search?q=${encodeURIComponent(q)}`).then(r => r.items.filter(x => temples || x.type === "area").map(x => x.type === "temple"
+      ? {id: `t:${x.id}`, title: x.name, sub: "Temples and places of worship", find: x.name, icon: <IconTile icon={Landmark} tone="saffron"/>,
+        text: [x.group, `near ${x.near}`, [x.district, x.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+      : {id: `a:${x.id}`, title: x.name, sub: "Post office areas", find: x.name, icon: <IconTile icon={MapPin} tone="teal"/>,
+        text: [`PIN ${x.pincode}`, [x.district, x.state].filter(Boolean).join(", ")].join(" · ")})),
+    choose: async id => { const [kind, n] = id.split(":");
+      const p = await api.request<Place>(`/reclaim/${scope}/places/adopt`, "POST", kind === "t" ? {temple_id: Number(n)} : {locality_id: Number(n)});
       await addPlace(scope, p); return p.id; }};
 }
 
-/** One place: a city, town, or an area or temple within one. */
-export function CityPicker({cities, value, onChange, label = "City", title = "Choose a place", empty = "Choose a place", areas}: {cities: Place[]; value: string; onChange: (id: string) => void;
-    label?: string; title?: string; empty?: string; areas?: Scope}) {
+/** One place: a city, town, or an area or temple within one. areas: also search post office areas (and temples, with temples) as people type. */
+export function CityPicker({cities, value, onChange, label = "City", title = "Choose a place", empty = "Choose a place", areas, temples = false}: {cities: Place[]; value: string; onChange: (id: string) => void;
+    label?: string; title?: string; empty?: string; areas?: Scope; temples?: boolean}) {
   const chosen = cities.find(c => c.id === value);
   const groups = useMemo(() => placeGroups(cities), [cities]);
-  return <SheetPicker label={label} title={title} placeholder={areas ? "Search a place, area or PIN, e.g. Andheri, 400086" : "Search, e.g. Pune, Vengurla, Redi"} groups={groups} remote={areas ? areaSearch(areas) : undefined} selected={value ? [value] : []} onPick={onChange}
-    nothing="Nothing matches “{q}”." browse={cities.length > 40} disabled={!cities.length && !value} footer={cities.length > 40 ? () => <p className="rcl-sheet-source">Places and post office areas include data from GeoNames (CC BY 4.0) and India Post.</p> : undefined}
-    shown={chosen ? <><IconTile icon={MapPin} tone="teal" size="sm"/><span><strong>{placeName(chosen)}</strong><small>{[chosen.district, chosen.state].filter(Boolean).join(", ")}</small></span></> : cities.length ? empty : "Loading places…"}/>;
+  return <SheetPicker label={label} title={title} placeholder={areas ? (temples ? "Search a place, temple, area or PIN, e.g. Trimbakeshwar, Andheri" : "Search a place, area or PIN, e.g. Andheri, 400086") : "Search, e.g. Pune, Vengurla, Redi"} groups={groups} remote={areas ? placeSearch(areas, temples) : undefined} selected={value ? [value] : []} onPick={onChange}
+    nothing="Nothing matches “{q}”." browse={cities.length > 40} disabled={!cities.length && !value && !areas} footer={cities.length > 40 || areas ? () => <p className="rcl-sheet-source">{SOURCES}</p> : undefined}
+    shown={chosen ? <><IconTile icon={chosen.kind === "temple" ? Landmark : MapPin} tone={chosen.kind === "temple" ? "saffron" : "teal"} size="sm"/><span><strong>{placeName(chosen)}</strong><small>{[chosen.district, chosen.state].filter(Boolean).join(", ")}</small></span></> : cities.length || areas ? empty : "Loading places…"}/>;
 }
 
-/** Several places, e.g. the places a provider serves. */
+/** Several places, e.g. the places a provider serves, temples included. */
 export function PlacesPicker({places, value, onChange, label, footer, areas}: {places: Place[]; value: string[]; onChange: (ids: string[]) => void; label: string;
     footer?: (close: () => void) => ReactNode; areas?: Scope}) {
   const chosen = places.filter(p => value.includes(p.id));
   const toggle = (x: string) => onChange(value.includes(x) ? value.filter(y => y !== x) : [...value, x]);
   const groups = useMemo(() => placeGroups(places), [places]);
-  return <SheetPicker label={label} title="Places you serve" placeholder={areas ? "Search a place, area or PIN, e.g. Vengurla, Andheri" : "Search, e.g. Vengurla, Redi, Malvan"} groups={groups} remote={areas ? areaSearch(areas) : undefined} selected={value} onPick={toggle} multi browse={places.length > 40} disabled={!places.length}
-    footer={close => <>{footer?.(close)}{places.length > 40 && <p className="rcl-sheet-source">Places and post office areas include data from GeoNames (CC BY 4.0) and India Post.</p>}</>}
+  return <SheetPicker label={label} title="Places you serve" placeholder={areas ? "Search a place, temple, area or PIN, e.g. Vengurla, Trimbakeshwar, Andheri" : "Search, e.g. Vengurla, Redi, Malvan"} groups={groups} remote={areas ? placeSearch(areas, true) : undefined} selected={value} onPick={toggle} multi browse={places.length > 40} disabled={!places.length}
+    footer={close => <>{footer?.(close)}{places.length > 40 && <p className="rcl-sheet-source">{SOURCES}</p>}</>}
     nothing="Nothing matches “{q}”."
     shown={chosen.length ? <><IconTile icon={MapPin} tone="teal" size="sm"/><span><strong>{chosen.length} place{chosen.length > 1 ? "s" : ""}</strong>
       <small>{chosen.slice(0, 4).map(placeName).join(", ")}{chosen.length > 4 ? ` and ${chosen.length - 4} more` : ""}</small></span></> : "Choose places"}/>;

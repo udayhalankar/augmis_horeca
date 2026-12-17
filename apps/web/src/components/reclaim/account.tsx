@@ -79,14 +79,14 @@ export function ReclaimRegister() {
       router.replace(offer ? "/reclaim-portal/offer" : "/reclaim-portal");
     } catch (x) { setError(x); setBusy(false); }
   }
-  if (closed) return <PublicFrame><h1>Create a RECLAIM account</h1><p className="rcl-note">RECLAIM is not taking registrations at the moment. Please check again soon.</p></PublicFrame>;
-  if (noPhone) return <PublicFrame><h1>Create a RECLAIM account</h1><p>First confirm your mobile number. You will use it to sign in.</p><div><Link className="button-primary" href="/reclaim-login">Enter my mobile number</Link></div></PublicFrame>;
+  if (closed) return <PublicFrame><h1>Create a SevaSutra account</h1><p className="rcl-note">SevaSutra is not taking registrations at the moment. Please check again soon.</p></PublicFrame>;
+  if (noPhone) return <PublicFrame><h1>Create a SevaSutra account</h1><p>First confirm your mobile number. You will use it to sign in.</p><div><Link className="button-primary" href="/reclaim-login">Enter my mobile number</Link></div></PublicFrame>;
   if (!options || !phone) return <PublicFrame><Problem error={error}/>{!error && <p>Loading…</p>}</PublicFrame>;
-  return <PublicFrame><h1>Create a RECLAIM account</h1><p className="muted">One account to ask for services, and to offer your own if you wish.</p>
+  return <PublicFrame><h1>Create a SevaSutra account</h1><p className="muted">One account to ask for services, and to offer your own if you wish.</p>
     <form method="post" className="rcl-form" onSubmit={e => void submit(e)}><fieldset disabled={busy} className="rcl-plain">
       <ProfileFields v={v} set={setV} cities={publicPlaces || []} phone={phone} scope="public"/>
       <fieldset className="rcl-section"><legend>Your location</legend>
-        <p className="muted">RECLAIM records where you are when you register, to protect everyone from fake accounts. Only RECLAIM staff see it.</p>
+        <p className="muted">SevaSutra records where you are when you register, to protect everyone from fake accounts. Only SevaSutra staff see it.</p>
         {place ? <p className="rcl-located" role="status"><MapPin aria-hidden="true"/>Location shared{place.accuracy ? ` (within about ${place.accuracy} m)` : ""}. <button type="button" className="rcl-link" onClick={locate}>Share again</button></p>
           : <div><button type="button" className="button-secondary" onClick={locate} disabled={locating}><MapPin aria-hidden="true"/>{locating ? "Finding you…" : "Share my location"}</button></div>}
         {placeError && <div role="alert" className="error-box"><p>{placeError}</p>{placeError === DENIED && canOpenSettings() && <button type="button" className="button-secondary" onClick={openAppSettings}>Open settings</button>}</div>}</fieldset>
@@ -94,15 +94,15 @@ export function ReclaimRegister() {
         <label className="rcl-wide">Email for updates<input type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/><small>We email you about responses and your requests. You can add it later.</small></label>
       </div></fieldset>
       <fieldset className="rcl-section"><legend>Your live photo</legend>
-        <p className="muted">Like a bank, RECLAIM checks that every account belongs to a real person. Take a photo of your face now with your camera; providers and RECLAIM staff use it to recognise you.</p>
+        <p className="muted">Like a bank, SevaSutra checks that every account belongs to a real person. Take a photo of your face now with your camera; providers and SevaSutra staff use it to recognise you.</p>
         <LivePhoto onChange={setPhoto}/></fieldset>
       <section className="rcl-section"><label className="rcl-check"><input type="checkbox" checked={whatsapp} onChange={e => setWhatsapp(e.target.checked)}/>
         <span><strong>Send me updates on WhatsApp too</strong><small>New requests, responses and choices, on {phone}. You can change this later.</small></span></label></section>
       <section className="rcl-section"><label className="rcl-check"><input type="checkbox" checked={offer} onChange={e => setOffer(e.target.checked)}/>
-        <span><strong>I also want to offer my services</strong><small>For priests, helpers and businesses. After creating your account you choose your services and cities and upload your PAN and ID; RECLAIM checks them.</small></span></label></section>
+        <span><strong>I also want to offer my services</strong><small>For priests, helpers and businesses. After creating your account you choose your services and cities and upload your PAN and ID; SevaSutra checks them.</small></span></label></section>
       <section className="rcl-section"><label className="rcl-check"><input type="checkbox" required checked={terms} onChange={e => setTerms(e.target.checked)}/>
-        <span>I will ask only for services I have the right to ask for, share only documents I may share, and follow RECLAIM&apos;s safety rules for each service.
-          I agree that RECLAIM keeps my live photo, encrypted, and my registration location to confirm who I am, and shows them only to RECLAIM staff.</span></label></section>
+        <span>I will ask only for services I have the right to ask for, share only documents I may share, and follow SevaSutra&apos;s safety rules for each service.
+          I agree that SevaSutra keeps my live photo, encrypted, and my registration location to confirm who I am, and shows them only to SevaSutra staff.</span></label></section>
       <Problem error={error}/>
       <div className="form-actions"><button className="button-primary" disabled={!photo || !place}>{busy ? "Creating…" : "Create account"}</button></div>
       <p className="rcl-switch">Already registered? <Link href="/reclaim-login">Sign in</Link></p>
@@ -123,8 +123,8 @@ export function ReclaimJoin() {
     try { await api.request(`/reclaim/public/invitations/${token}/accept`, "POST", {full_name: name, password}); await signIn(invite.email, password); router.replace("/reclaim-portal"); }
     catch (x) { setError(x); setBusy(false); }
   }
-  if (!invite) return <PublicFrame><h1>Join a RECLAIM team</h1><Problem error={error}/>{!error && <p>Checking your invitation…</p>}</PublicFrame>;
-  return <PublicFrame><h1>Join {invite.business} on RECLAIM</h1><p className="muted">You were invited as a team member. Set your password to accept.</p>
+  if (!invite) return <PublicFrame><h1>Join a SevaSutra team</h1><Problem error={error}/>{!error && <p>Checking your invitation…</p>}</PublicFrame>;
+  return <PublicFrame><h1>Join {invite.business} on SevaSutra</h1><p className="muted">You were invited as a team member. Set your password to accept.</p>
     <form method="post" className="rcl-form rcl-card" onSubmit={e => void submit(e)}><fieldset disabled={busy} className="rcl-plain">
       <label>Email<input value={invite.email} readOnly autoComplete="username"/></label>
       <label>Your full name<input required minLength={2} maxLength={150} autoComplete="name" value={name} onChange={e => setName(e.target.value)}/></label>
@@ -134,10 +134,10 @@ export function ReclaimJoin() {
     </fieldset></form></PublicFrame>;
 }
 
-type Doc = {id: string; kind: "selfie" | "pan" | "id_proof" | "qualification" | "other"; filename: string; content_type: string; size: number; created_at: string};
+type Doc = {id: string; kind: "selfie" | "pan" | "id_proof" | "qualification" | "police" | "other"; filename: string; content_type: string; size: number; created_at: string};
 type Account = Profile & {notify_email: boolean; notify_whatsapp: boolean; subscription_needed: boolean; requested_service_ids: string[]; requested_services: string[]; id: string; code: string; status: string; provider_status: string; email: string; city: string; services: string[]; work_cities: string[]; service_ids: string[];
   city_ids: string[]; experience: string; qualification: string; pan_last4: string; subscribed_until: string | null; version: number; documents: Doc[]; can_apply: boolean;
-  about: string; languages: string[]; qualification_checked_at: string | null};
+  about: string; languages: string[]; qualification_checked_at: string | null; police_checked_at: string | null};
 const useAccount = () => {
   const [a, setA] = useState<Account | null>(null); const [error, setError] = useState<unknown>(null);
   const load = useCallback(() => api.request<Account>("/reclaim/portal/business").then(x => { setA(x); setError(null); }).catch(setError), []);
@@ -173,10 +173,12 @@ function AccountPage() {
     <NotificationsCard a={a} onSaved={x => { setA(x); setNotice("Notification choices saved."); }}/>
     <section className="rcl-card"><h2>Offering services</h2>
       {a.provider_status === "approved" ? <OfferingCard a={a} onSaved={x => { setA(x); setNotice(""); }}/>
-        : a.provider_status === "pending" ? <p>RECLAIM is checking your application.</p>
-        : <><p className="muted">Priests, helpers and businesses can offer services after RECLAIM checks their PAN and documents.</p><div><Link className="button-primary" href="/reclaim-portal/offer">{a.provider_status === "none" ? "Apply to offer services" : "Update my application"}</Link></div></>}</section>
+        : a.provider_status === "pending" ? <p>SevaSutra is checking your application.</p>
+        : <><p className="muted">Priests, helpers and businesses can offer services after SevaSutra checks their PAN and documents.</p><div><Link className="button-primary" href="/reclaim-portal/offer">{a.provider_status === "none" ? "Apply to offer services" : "Update my application"}</Link></div></>}</section>
     {a.provider_status !== "none" && <ProfileCard a={a} onSaved={() => { void load(); setNotice("Profile saved."); }}/>}
-    {a.provider_status === "approved" && <SuggestBox/>}
+    {a.provider_status === "approved" && <SuggestBox mine={a.city_ids} addListed={async f => {
+      const r = await api.request<Account>("/reclaim/portal/offer", "PUT", {service_ids: [...a.service_ids, ...a.requested_service_ids], city_ids: [...a.city_ids, f.listed_id], version: a.version});
+      setA(r); return `Added ${f.listed_name} to the places you serve.`; }}/>}
     <section className="rcl-card"><ThemePicker/></section></>;
 }
 
@@ -189,42 +191,54 @@ function OfferingCard({a, onSaved}: {a: Account; onSaved: (a: Account) => void})
   const approvedGroups = new Set(me.services.filter(x => a.service_ids.includes(x.id)).map(x => x.category));
   const later = v ? me.services.filter(x => v.service_ids.includes(x.id) && !a.service_ids.includes(x.id) && !approvedGroups.has(x.category)) : [];
   const needsProof = later.some(x => RITUAL.includes(x.category)) && !a.documents.some(d => d.kind === "qualification");
+  const hasPolice = a.documents.some(d => d.kind === "police");
+  const needsPolice = later.some(x => x.category === "family") && !hasPolice;
+  const family = me.services.some(x => a.service_ids.includes(x.id) && x.category === "family");
+  const proofKind = useRef<"qualification" | "police">("qualification");
+  const pick = (kind: "qualification" | "police") => { proofKind.current = kind; input.current?.click(); };
   async function proof(file: File) {
     setBusy(true); setError(null); const form = new FormData(); form.append("file", file);
-    try { const r = await fetch("/api/reclaim/portal/documents?kind=qualification", {method: "POST", body: form}); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error?.message || "The document could not be uploaded.");
+    try { const r = await fetch(`/api/reclaim/portal/documents?kind=${proofKind.current}`, {method: "POST", body: form}); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error?.message || "The document could not be uploaded.");
       onSaved(await api.request<Account>("/reclaim/portal/business")); }
     catch (x) { setError(x); } finally { setBusy(false); if (input.current) input.current.value = ""; }
   }
   async function save(e: FormEvent) {
     e.preventDefault(); if (!v) return; setBusy(true); setError(null);
     try { const r = await api.request<Account>("/reclaim/portal/offer", "PUT", {...v, version: a.version}); onSaved(r); setV(null);
-      setSaved(r.requested_services.length ? `Saved. ${r.requested_services.join(", ")} will be added once RECLAIM checks it.` : "Saved."); }
+      setSaved(r.requested_services.length ? `Saved. ${r.requested_services.join(", ")} will be added once SevaSutra checks it.` : "Saved."); }
     catch (x) { setError(x); } finally { setBusy(false); }
   }
   if (!v) return <>{saved && <p role="status" className="success-notice">{saved}</p>}
     <p>You offer: <strong>{a.services.join(", ")}</strong>, in {placesText(places, a.city_ids)}.</p>
-    {a.requested_services.length > 0 && <p className="rcl-note">Waiting for RECLAIM to check: {a.requested_services.join(", ")}.</p>}
+    {a.requested_services.length > 0 && <p className="rcl-note">Waiting for SevaSutra to check: {a.requested_services.join(", ")}.</p>}
+    {family && !a.police_checked_at && <div className="rcl-note"><span>{hasPolice ? "SevaSutra is checking your police verification. Family care requests are shown to you once it is checked."
+        : "Family care requests are shown to you only after SevaSutra checks your police verification. Upload the certificate from your police station, or from the citizen portal of your state police."}</span>
+      {!hasPolice && <button type="button" className="button-secondary" disabled={busy} onClick={() => pick("police")}><Upload aria-hidden="true"/>Upload police verification</button>}</div>}
+    <input ref={input} type="file" hidden accept="application/pdf,image/*,.heic,.heif" aria-label="Choose a document" onChange={e => { const f = e.target.files?.[0]; if (f) void proof(f); }}/>
+    <Problem error={error}/>
     {a.subscribed_until ? <p className="muted">Subscription paid until {day(a.subscribed_until)}.</p>
       : a.subscription_needed ? <p className="muted">No active subscription: requests for subscription services (poojas, rites) are not shown to you.</p> : null}
     <div className="rcl-row"><button type="button" className="button-primary" onClick={() => { setSaved(""); setV({service_ids: [...a.service_ids, ...a.requested_service_ids], city_ids: a.city_ids}); }}>Change services and places</button>
       <Link className="button-secondary" href="/reclaim-portal/work">Open work</Link><Link className="button-secondary" href="/reclaim-portal/team">Team</Link></div></>;
   return <form method="post" className="rcl-plain" onSubmit={e => void save(e)}><fieldset disabled={busy} className="rcl-plain">
-    <p className="muted">Requests you have already responded to, or been chosen for, stay with you whatever you change. Removing a service or place, adding a place, or adding a service in a group you already offer takes effect at once. A service in a new group is added after RECLAIM checks it; everything else keeps working meanwhile.</p>
+    <p className="muted">Requests you have already responded to, or been chosen for, stay with you whatever you change. Removing a service or place, adding a place, or adding a service in a group you already offer takes effect at once. A service in a new group is added after SevaSutra checks it; everything else keeps working meanwhile.</p>
     {groups.map(([label, list]) => <div key={label} className="rcl-choices" role="group" aria-label={label}><p className="rcl-legend">{label}</p>{list.map(x =>
       <label key={x.id} className="rcl-choice"><input type="checkbox" checked={v.service_ids.includes(x.id)} onChange={() => setV({...v, service_ids: toggle(v.service_ids, x.id)})}/>
-        <span><strong>{x.name}</strong><small>{a.service_ids.includes(x.id) ? "You offer this" : v.service_ids.includes(x.id) && !approvedGroups.has(x.category) ? "Will be added after RECLAIM checks it" : x.description}</small></span></label>)}</div>)}
+        <span><strong>{x.name}</strong><small>{a.service_ids.includes(x.id) ? "You offer this" : v.service_ids.includes(x.id) && !approvedGroups.has(x.category) ? "Will be added after SevaSutra checks it" : x.description}</small></span></label>)}</div>)}
     <PlacesPicker label="Places you serve" places={places} value={v.city_ids} onChange={x => setV({...v, city_ids: x})} footer={suggestLink} areas="portal"/>
     {needsProof && <div className="rcl-note"><span>Priest services need proof of your training (a certificate, or a letter from the temple or pathshala).</span>
-      <button type="button" className="button-secondary" onClick={() => input.current?.click()}><Upload aria-hidden="true"/>Upload proof</button>
-      <input ref={input} type="file" hidden accept="application/pdf,image/*,.heic,.heif" aria-label="Choose proof of training" onChange={e => { const f = e.target.files?.[0]; if (f) void proof(f); }}/></div>}
+      <button type="button" className="button-secondary" onClick={() => pick("qualification")}><Upload aria-hidden="true"/>Upload proof</button></div>}
+    {needsPolice && <div className="rcl-note"><span>Family care needs a police verification certificate (from your police station, or the citizen portal of your state police). SevaSutra checks it before you see family care requests.</span>
+      <button type="button" className="button-secondary" onClick={() => pick("police")}><Upload aria-hidden="true"/>Upload police verification</button></div>}
+    <input ref={input} type="file" hidden accept="application/pdf,image/*,.heic,.heif" aria-label="Choose a document" onChange={e => { const f = e.target.files?.[0]; if (f) void proof(f); }}/>
     <Problem error={error}/>
-    <div className="form-actions"><button className="button-primary" disabled={!v.service_ids.length || !v.city_ids.length || needsProof}>{busy ? "Saving…" : "Save"}</button><button type="button" className="button-secondary" onClick={() => setV(null)}>Cancel</button></div>
+    <div className="form-actions"><button className="button-primary" disabled={!v.service_ids.length || !v.city_ids.length || needsProof || needsPolice}>{busy ? "Saving…" : "Save"}</button><button type="button" className="button-secondary" onClick={() => setV(null)}>Cancel</button></div>
   </fieldset></form>;
 }
 
 export function ReclaimOffer() { return <PortalFrame><OfferPage/></PortalFrame>; }
 
-const DOC_LABEL: Record<Doc["kind"], string> = {selfie: "Live photo", pan: "PAN card", id_proof: "Photo ID", qualification: "Qualification proof", other: "Other document"};
+const DOC_LABEL: Record<Doc["kind"], string> = {selfie: "Live photo", pan: "PAN card", id_proof: "Photo ID", qualification: "Qualification proof", police: "Police verification", other: "Other document"};
 
 function OfferPage() {
   const {me, reload} = usePortal(); const places = usePlaces() || []; const {a, error, setError, load} = useAccount();
@@ -238,7 +252,8 @@ function OfferPage() {
   if (me.account.role !== "owner") return <><h1>Offer services</h1><p className="muted">The account owner applies to offer services.</p></>;
   if (!a || !v) return <><h1>Offer services</h1><Problem error={error}/></>;
   const ritual = me.services.some(s => v.service_ids.includes(s.id) && RITUAL.includes(s.category));
-  const needed: Doc["kind"][] = ["pan", ...(a.holder === "individual" ? ["id_proof" as const] : []), ...(ritual ? ["qualification" as const] : [])];
+  const family = me.services.some(s => v.service_ids.includes(s.id) && s.category === "family");
+  const needed: Doc["kind"][] = ["pan", ...(a.holder === "individual" ? ["id_proof" as const] : []), ...(ritual ? ["qualification" as const] : []), ...(family ? ["police" as const] : [])];
   const groups = Object.entries(me.categories).map(([key, label]) => [label, me.services.filter(s => s.category === key)] as const).filter(([, list]) => list.length);
   async function sendFile(file: File) {
     setBusy(true); setError(null);
@@ -257,17 +272,17 @@ function OfferPage() {
     e.preventDefault(); if (!a || !v) return; setError(null); setNotice("");
     if ((!v.service_ids.length && !pendingService) || !v.city_ids.length) { setError(new Error("Choose at least one service (or suggest your own) and the places you serve.")); return; }
     setBusy(true);
-    try { await api.request("/reclaim/portal/provider", "PUT", {...v, version: a.version}); await Promise.all([load(), reload()]); setNotice("Application sent. RECLAIM will check it and let you know."); }
+    try { await api.request("/reclaim/portal/provider", "PUT", {...v, version: a.version}); await Promise.all([load(), reload()]); setNotice("Application sent. SevaSutra will check it and let you know."); }
     catch (x) { setError(x); } finally { setBusy(false); }
   }
-  if (!a.can_apply) return <><h1>Offer services</h1>{notice && <p role="status" className="success-notice">{notice}</p>}<StatusBanner me={me}/>{a.provider_status === "approved" ? <p>You are approved. <Link href="/reclaim-portal/work">Open work</Link>.</p> : <p className="muted">RECLAIM is checking your application. You will be able to change it if RECLAIM asks.</p>}</>;
+  if (!a.can_apply) return <><h1>Offer services</h1>{notice && <p role="status" className="success-notice">{notice}</p>}<StatusBanner me={me}/>{a.provider_status === "approved" ? <p>You are approved. <Link href="/reclaim-portal/work">Open work</Link>.</p> : <p className="muted">SevaSutra is checking your application. You will be able to change it if SevaSutra asks.</p>}</>;
   return <><h1>Offer your services</h1><StatusBanner me={me}/>{notice && <p role="status" className="success-notice">{notice}</p>}
-    <p className="muted">RECLAIM checks every provider before they can respond to requests. Your PAN and documents are kept encrypted and seen only by RECLAIM staff.</p>
+    <p className="muted">SevaSutra checks every provider before they can respond to requests. Your PAN and documents are kept encrypted and seen only by SevaSutra staff.</p>
     <form method="post" className="rcl-form" onSubmit={e => void submit(e)}><fieldset disabled={busy} className="rcl-plain">
       <fieldset className="rcl-section"><legend>What you offer</legend>
         {groups.map(([label, list]) => <div key={label} className="rcl-choices" role="group" aria-label={label}><p className="rcl-legend">{label}</p>{list.map(s =>
           <label key={s.id} className="rcl-choice"><input type="checkbox" checked={v.service_ids.includes(s.id)} onChange={() => setV({...v, service_ids: toggle(v.service_ids, s.id)})}/><span><strong>{s.name}</strong><small>{s.description}</small></span></label>)}</div>)}
-        <p className="muted">Can&apos;t find your service? <a href="#suggest">Suggest it</a>; RECLAIM adds it to the list once checked.</p>
+        <p className="muted">Can&apos;t find your service? <a href="#suggest">Suggest it</a>; SevaSutra adds it to the list once checked.</p>
         {a.city_id && <div className="rcl-fixed"><span>Native place</span><strong>{placesText(places, [a.city_id])}</strong><small>From your account details.</small></div>}
         <PlacesPicker label="Places you serve" places={places} value={v.city_ids} onChange={x => setV({...v, city_ids: x})} footer={suggestLink} areas="portal"/>
         <label>Your experience<textarea required rows={3} minLength={20} maxLength={2000} value={v.experience} onChange={e => setV({...v, experience: e.target.value})}/><small>What similar work you have done, and for how long.</small></label>
@@ -285,12 +300,14 @@ function OfferPage() {
         })}</ul>
         <input ref={input} type="file" hidden accept="application/pdf,image/*,.heic,.heif" aria-label="Choose a document" onChange={e => { const f = e.target.files?.[0]; if (f) void sendFile(f); }}/>
         {viewing && <DocumentViewer doc={viewing} onClose={() => setViewing(null)}/>}
+        {family && <small className="muted">Family care: upload your police verification certificate, from your police station or the citizen portal of your state police. SevaSutra checks it before you can see family care requests.</small>}
         <small className="muted">PDF or a photo (JPEG, PNG, HEIC, GIF, WebP), up to 5 MB each. On a phone you can take a photo or choose a file.</small>
       </fieldset>
       <Problem error={error}/>
       <div className="form-actions"><button className="button-primary">{busy ? "Sending…" : "Send application"}</button></div>
     </fieldset></form>
-    <SuggestBox onChange={items => setPendingService(items.some(x => x.kind === "service" && x.status === "pending"))}/></>;
+    <SuggestBox onChange={items => setPendingService(items.some(x => x.kind === "service" && x.status === "pending"))} mine={v.city_ids}
+      addListed={async f => { setV({...v, city_ids: [...v.city_ids, f.listed_id]}); return `Added ${f.listed_name} to Places you serve above. Send the application to save it.`; }}/></>;
 }
 
 /** "Pune, Redi (Vengurla) and 3 more" */
@@ -299,19 +316,29 @@ function placesText(places: Place[], ids: string[]) {
   return chosen.length > 5 ? `${chosen.slice(0, 5).join(", ")} and ${chosen.length - 5} more` : chosen.join(", ") || "no places yet";
 }
 
-const suggestLink = (close: () => void) => <p className="rcl-sheet-extra">Not in the list? <a href="#suggest" onClick={close}>Suggest a place</a>. RECLAIM checks it and adds it for everyone.</p>;
+const suggestLink = (close: () => void) => <p className="rcl-sheet-extra">Not in the list? <a href="#suggest" onClick={close}>Suggest a place</a>. SevaSutra checks it and adds it for everyone.</p>;
 
 type Suggestion = {id: string; kind: "service" | "place"; name: string; status: "pending" | "approved" | "declined"; note: string; created_at: string};
-const SUGGESTION_STATUS = {pending: "Waiting for RECLAIM", approved: "Added", declined: "Not added"};
+const SUGGESTION_STATUS = {pending: "Waiting for SevaSutra", approved: "Added", declined: "Not added"};
 
 /** Suggest a service or a place that is not listed. Staff approve it for everyone; it also goes into your own list. */
-function SuggestBox({onChange}: {onChange?: (items: Suggestion[]) => void}) {
+function SuggestBox({onChange, mine, addListed}: {onChange?: (items: Suggestion[]) => void; mine: string[];
+    addListed: (f: Found & {listed_id: string}) => Promise<string>}) {   // adds a place found on the map that is listed already; says what happened
   const {me, reload} = usePortal(); const places = usePlaces() || [];
   const [items, setItems] = useState<Suggestion[]>([]); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false); const [done, setDone] = useState("");
   const [service, setService] = useState({name: "", category: "temple", description: ""});
   const blank = {name: "", kind: "area", near_id: "", note: "", latitude: null as number | null, longitude: null as number | null, map_ref: ""};
   const [place, setPlace] = useState(blank); const [found, setFound] = useState<Found | null>(null); const [typed, setTyped] = useState(false);
-  const pickFound = (f: Found) => { setFound(f); setPlace({...place, name: f.name, kind: f.kind, near_id: f.near_id || place.near_id, latitude: f.latitude, longitude: f.longitude, map_ref: f.map_ref}); };
+  const pickFound = (f: Found | null) => { setFound(f); setDone("");
+    setPlace(f ? {...place, name: f.name, kind: f.kind, near_id: f.near_id || place.near_id, latitude: f.latitude, longitude: f.longitude, map_ref: f.map_ref}
+      : {...place, name: "", latitude: null, longitude: null, map_ref: ""}); };
+  async function listed(f: Found) {
+    setError(null); setDone("");
+    if (!f.listed_id) return;
+    if (mine.includes(f.listed_id)) { setDone(`${f.listed_name} is already one of your places.`); return; }
+    setBusy(true);
+    try { setDone(await addListed({...f, listed_id: f.listed_id})); } catch (x) { setError(x); } finally { setBusy(false); }
+  }
   const show = useCallback((x: {items: Suggestion[]}) => { setItems(x.items); onChange?.(x.items); }, [onChange]);
   useEffect(() => { void api.request<{items: Suggestion[]}>("/reclaim/portal/suggestions").then(show).catch(setError); }, [show]);
   async function send(e: FormEvent, kind: "service" | "place") {
@@ -320,13 +347,13 @@ function SuggestBox({onChange}: {onChange?: (items: Suggestion[]) => void}) {
     if (kind === "place" && !place.near_id) { setError(new Error("Choose the listed town it is in or near.")); return; }
     setBusy(true);
     try { show(await api.request<{items: Suggestion[]}>(`/reclaim/portal/suggestions/${kind}`, "POST", kind === "service" ? service : place));
-      setDone(`Sent. RECLAIM will check “${kind === "service" ? service.name : place.name}”.`);
+      setDone(`Sent. SevaSutra will check “${kind === "service" ? service.name : place.name}”.`);
       if (kind === "service") setService({name: "", category: service.category, description: ""}); else { setPlace({...blank, near_id: place.near_id}); setFound(null); }
       await reload(); }
     catch (x) { setError(x); } finally { setBusy(false); }
   }
   return <section className="rcl-card" id="suggest"><h2>Missing a service or a place?</h2>
-    <p className="muted">Suggest it. RECLAIM checks it and adds it to the list for every provider, and to yours.</p>
+    <p className="muted">Suggest it. SevaSutra checks it and adds it to the list for every provider, and to yours.</p>
     {done && <p role="status" className="success-notice">{done}</p>}<Problem error={error}/>
     <div className="rcl-fields">
       <form method="post" className="rcl-plain" onSubmit={e => void send(e, "service")}><fieldset disabled={busy} className="rcl-plain"><p className="rcl-legend">A service</p>
@@ -335,7 +362,7 @@ function SuggestBox({onChange}: {onChange?: (items: Suggestion[]) => void}) {
         <label>What it is<textarea required rows={2} minLength={20} maxLength={1000} value={service.description} onChange={e => setService({...service, description: e.target.value})}/><small>What you do, where, and what the family receives.</small></label>
         <div><button className="button-secondary">Suggest service</button></div></fieldset></form>
       <form method="post" className="rcl-plain" onSubmit={e => void send(e, "place")}><fieldset disabled={busy} className="rcl-plain"><p className="rcl-legend">A place</p>
-        {!typed && <PlaceFinder picked={found} onPick={pickFound} onOff={() => setTyped(true)}/>}
+        {!typed && <PlaceFinder picked={found} onPick={pickFound} onOff={() => setTyped(true)} onListed={f => void listed(f)} mine={mine}/>}
         {found && place.latitude !== null && place.longitude !== null && <MapPreview lat={place.latitude} lng={place.longitude} name={place.name}/>}
         {(found || typed) && <>
           <label>Name of the village, area or temple<input required minLength={2} maxLength={120} value={place.name} onChange={e => setPlace({...place, name: e.target.value})} placeholder="e.g. Mochemad"/>
@@ -343,7 +370,7 @@ function SuggestBox({onChange}: {onChange?: (items: Suggestion[]) => void}) {
           <div className="rcl-field"><ChoicePicker label="What is it?" value={place.kind} onChange={x => setPlace({...place, kind: x})}
             choices={[{value: "area", label: "Village, area or temple", text: "Part of a town, or near one"}, {value: "town", label: "Town", text: "A town of its own"}]}/></div>
           <div className="rcl-field"><CityPicker cities={places.filter(c => c.kind !== "area")} value={place.near_id} onChange={x => setPlace({...place, near_id: x})} label="The town it is in or near" title="Which town is it in or near?"/></div>
-          <label>Note for RECLAIM <span className="muted">(optional)</span><input maxLength={300} value={place.note} onChange={e => setPlace({...place, note: e.target.value})} placeholder="e.g. Sateri temple, 5 km south of Vengurla"/></label></>}
+          <label>Note for SevaSutra <span className="muted">(optional)</span><input maxLength={300} value={place.note} onChange={e => setPlace({...place, note: e.target.value})} placeholder="e.g. Sateri temple, 5 km south of Vengurla"/></label></>}
         <p className="rcl-finder-switch">{typed
           ? <button type="button" className="button-text" onClick={() => { setTyped(false); setPlace({...blank, near_id: place.near_id}); }}>Find it on the map instead</button>
           : <button type="button" className="button-text" onClick={() => { setTyped(true); setFound(null); setPlace({...place, latitude: null, longitude: null, map_ref: ""}); }}>Can&apos;t find it on the map? Type it in</button>}</p>
@@ -369,7 +396,7 @@ function ProfileCard({a, onSaved}: {a: Account; onSaved: () => void}) {
     <p className="muted">Requesters see it once you respond to their request: your name, live photo, native place, the places you serve, services, experience, qualification, ratings and reviews. Never your phone, address, PAN or documents.</p>
     {!v ? <><dl className="rcl-facts">{([["About you", a.about || "—"], ["Languages", (a.languages || []).join(", ") || "—"], ["Experience", a.experience || "—"],
         [ritual ? "Training as a priest" : "Qualification", a.qualification || "—"]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
-      {a.qualification && (a.qualification_checked_at ? <p><span className="rcl-badge-ok"><Check aria-hidden="true"/>Qualification checked by RECLAIM</span></p> : <p><span className="rcl-badge-wait">Qualification changed: waiting for RECLAIM to check it</span></p>)}
+      {a.qualification && (a.qualification_checked_at ? <p><span className="rcl-badge-ok"><Check aria-hidden="true"/>Qualification checked by SevaSutra</span></p> : <p><span className="rcl-badge-wait">Qualification changed: waiting for SevaSutra to check it</span></p>)}
       <div className="rcl-row"><button type="button" className="button-secondary" onClick={() => setV({about: a.about, languages: (a.languages || []).join(", "), experience: a.experience, qualification: a.qualification})}>Update profile</button>
         <Link className="button-secondary" href={`/reclaim-portal/providers/${a.id}`}>See it as requesters do</Link></div></>
     : <form method="post" className="rcl-plain" onSubmit={e => void save(e)}><fieldset disabled={busy} className="rcl-plain">
@@ -377,7 +404,7 @@ function ProfileCard({a, onSaved}: {a: Account; onSaved: () => void}) {
         <label>Languages<input maxLength={200} value={v.languages} onChange={e => setV({...v, languages: e.target.value})} placeholder="Marathi, Konkani, Hindi"/><small>Separate them with commas.</small></label>
         <label>Experience<textarea required rows={3} minLength={20} maxLength={2000} value={v.experience} onChange={e => setV({...v, experience: e.target.value})}/></label>
         <label>{ritual ? "Your training as a priest" : "Qualification"}<textarea rows={3} required={ritual} minLength={ritual ? 20 : 0} maxLength={2000} value={v.qualification} onChange={e => setV({...v, qualification: e.target.value})}/>
-          <small>If you change it, RECLAIM checks it again against your proof.</small></label>
+          <small>If you change it, SevaSutra checks it again against your proof.</small></label>
         <Problem error={error}/>
         <div className="form-actions"><button className="button-primary">{busy ? "Saving…" : "Save profile"}</button><button type="button" className="button-secondary" onClick={() => setV(null)}>Cancel</button></div></fieldset></form>}
   </section>;
@@ -436,7 +463,7 @@ function PhotoPage() {
   }
   if (me.account.role !== "owner") return <><h1>Live photo</h1><p className="muted">The account owner takes the live photo.</p></>;
   return <><h1>{me.has_photo ? "Retake your live photo" : "Take your live photo"}</h1>
-    <p className="muted">Like a bank, RECLAIM checks that every account belongs to a real person. Your photo is kept encrypted and shown only to RECLAIM staff.</p>
+    <p className="muted">Like a bank, SevaSutra checks that every account belongs to a real person. Your photo is kept encrypted and shown only to SevaSutra staff.</p>
     <section className="rcl-card"><LivePhoto onChange={setPhoto}/><Problem error={error}/>
       <div className="form-actions"><button type="button" className="button-primary" disabled={!photo || busy} onClick={() => void save()}>{busy ? "Saving…" : "Use this photo"}</button></div></section></>;
 }

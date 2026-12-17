@@ -124,6 +124,8 @@ def test_a_place_is_found_on_the_map_and_suggested_with_its_own_position(client,
             {'name': 'Mochemad', 'lat': '15.8291', 'lon': '73.6712', 'addresstype': 'village', 'osm_type': 'node', 'osm_id': 4455667,
              'address': {'state_district': 'Sindhudurg', 'state': 'Maharashtra'}},
             {'name': 'Redi', 'lat': '15.7440', 'lon': '73.6700', 'addresstype': 'village', 'osm_type': 'node', 'osm_id': 1, 'address': {'state': 'Maharashtra'}},
+            {'name': 'Redi', 'lat': '25.4200', 'lon': '77.6600', 'addresstype': 'city_district', 'osm_type': 'node', 'osm_id': 2,
+             'address': {'state_district': 'Shivpuri', 'state': 'Madhya Pradesh'}},
             {'name': 'Broken', 'lat': 'x', 'lon': '1'}]
 
     def fake_get(url, params, headers, timeout):
@@ -132,10 +134,12 @@ def test_a_place_is_found_on_the_map_and_suggested_with_its_own_position(client,
     requester, h = register(client, rc, n=23)
     found = client.get(f'{API}/portal/places/lookup', headers=h, params={'q': 'Mochemad'}).json()['items']
     assert sent['params']['countrycodes'] == 'in' and sent['params']['q'] == 'Mochemad' and 'RECLAIM' in sent['headers']['User-Agent']
-    assert [x['name'] for x in found] == ['Mochemad', 'Redi']
+    assert [x['name'] for x in found] == ['Mochemad', 'Redi', 'Redi']
     m0 = found[0]
     assert m0['kind'] == 'area' and m0['district'] == 'Sindhudurg' and m0['near'] == 'Vengurla' and m0['near_id'] == rc['cities']['Vengurla'] and m0['map_ref'] == 'N4455667'
     assert not m0['listed'] and found[1]['listed']   # Redi is listed already
+    assert found[1]['listed_id'] == rc['cities']['Redi'] and found[1]['listed_name'] == 'Redi (Vengurla)'   # so it can be added to one's places
+    assert not found[2]['listed'] and found[2]['listed_id'] is None   # another Redi, in Madhya Pradesh, is not the listed one
     far = {'name': 'Mochemad', 'near_id': rc['cities']['Pune'], 'latitude': m0['latitude'], 'longitude': m0['longitude'], 'map_ref': m0['map_ref']}
     assert client.post(f'{API}/portal/suggestions/place', headers=h, json=far).json()['error']['code'] == 'place_far'
     assert client.post(f'{API}/portal/suggestions/place', headers=h, json={**far, 'near_id': m0['near_id'], 'longitude': None}).status_code == 422
@@ -160,3 +164,35 @@ def test_areas_by_post_office_are_found_by_name_or_pin_and_join_the_list_when_ch
     assert not any(x['id'] == west['id'] for x in client.get(f'{API}/portal/places/search', headers=h, params={'q': 'ghatkopar'}).json()['items'])
     assert any(x['pincode'] == '400093' for x in client.get(f'{API}/public/places/search', params={'q': 'chakala'}).json()['items'])
     assert client.post(f'{API}/portal/places/adopt', headers=h, json={'locality_id': 999999999}).status_code == 404
+
+
+def test_temples_are_found_by_name_other_name_or_town_and_join_the_list_under_their_town(client, rc):
+    requester, h = register(client, rc, n=25)
+    found = client.get(f'{API}/portal/places/search', headers=h, params={'q': 'ambabai'}).json()['items']
+    kolhapur = next(x for x in found if x['type'] == 'temple')
+    assert kolhapur['name'] == 'Mahalaxmi Temple, Kolhapur' and kolhapur['group'] == 'Shakti Peeth' and kolhapur['state'] == 'Maharashtra'
+    trimbak = next(x for x in client.get(f'{API}/portal/places/search', headers=h, params={'q': 'trimbakeshwar'}).json()['items'] if x['type'] == 'temple')
+    assert trimbak['name'] == 'Trimbakeshwar Jyotirlinga'
+    assert all(x['type'] == 'area' for x in client.get(f'{API}/portal/places/search', headers=h, params={'q': '400069'}).json()['items'])   # a PIN finds areas only
+    place = client.post(f'{API}/portal/places/adopt', headers=h, json={'temple_id': trimbak['id']}).json()
+    assert place['kind'] == 'temple' and place['district'] == 'Nashik' and place['parent']
+    assert client.post(f'{API}/portal/places/adopt', headers=h, json={'temple_id': trimbak['id']}).json()['id'] == place['id']   # once only
+    assert not any(x.get('id') == trimbak['id'] and x['type'] == 'temple' for x in client.get(f'{API}/portal/places/search', headers=h, params={'q': 'trimbakeshwar'}).json()['items'])
+    assert client.post(f'{API}/portal/places/adopt', headers=h, json={}).status_code == 422
+    assert client.post(f'{API}/portal/places/adopt', headers=h, json={'temple_id': 1, 'locality_id': 1}).status_code == 422
+    near = client.get(f'{API}/portal/places/{place["id"]}/temples', headers=h).json()['items']
+    assert near[0]['name'] == 'Trimbakeshwar Jyotirlinga' and len(near) > 1
+    assert client.get(f'{API}/public/places/search', params={'q': 'golden temple'}).json()['items'][0]['name'] == 'Golden Temple, Amritsar'
+
+
+def test_a_request_at_a_temple_reaches_providers_of_its_town_at_once(client, rc):
+    requester, hr = register(client, rc, n=26)
+    trimbak = next(x for x in client.get(f'{API}/portal/places/search', headers=hr, params={'q': 'trimbakeshwar'}).json()['items'] if x['type'] == 'temple')
+    temple = client.post(f'{API}/portal/places/adopt', headers=hr, json={'temple_id': trimbak['id']}).json()
+    town = next(x for x in places(client, hr) if x['id'] == temple['parent_id'])
+    row = client.get(f'{API}/portal/places', headers=hr).json()['places']
+    assert next(p for p in row if p[0] == temple['id'])[7] == temple['parent_id']                 # the list carries the town's id
+    body, hp, pid = approved_provider(client, rc, n=27, cities=(town['name'],))
+    case = post(client, hr, rc, city_id=temple['id'], locality='Kushavarta')
+    assert case['city'] == f"{temple['name']} ({town['name']})"
+    assert case['id'] in [x['id'] for x in client.get(f'{API}/portal/work', headers=hp).json()['open']]

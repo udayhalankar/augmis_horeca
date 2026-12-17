@@ -30,7 +30,8 @@ from app.services import gst_check
 from app.services.access import permission_codes
 from app.supplier_finder.facts import gstin_status
 from . import models as m
-from .service import CATEGORIES, PlaceNames, adopt_locality, ensure_setup, place_row, places_out, search_localities
+from .service import CATEGORIES, PlaceNames, adopt_place, ensure_setup, place_row, places_out, search_places, service_text
+from .routes import Adopt
 from .places import Place, place, place_out
 
 router = APIRouter(prefix='/api/v1/reclaim', tags=['RECLAIM accounts'])
@@ -40,13 +41,22 @@ TEAM_LIMIT = 5             # team members besides the owner
 INVITE_DAYS = 7
 APPLYING = ('none', 'returned', 'rejected')          # a provider application can be (re)sent from these
 RITUAL = ('temple', 'ancestral', 'shanti', 'home')   # services that need a priest's qualification document
+FAMILY = 'family'   # family care: staff check a police verification before the provider sees any family care request
+POLICE_HELP = 'Upload your police verification certificate (from your police station, or the citizen portal of your state police). Family care needs it.'
+POLICE_CONFIRM = 'Open the police verification certificate, check that it is genuine and in their name, and confirm it before approving family care.'
+
+
+def family_in(db, ids):
+    """Whether these services include family care."""
+    ids = [uuid.UUID(str(i)) for i in ids or []]
+    return bool(ids) and FAMILY in set(db.scalars(select(m.Service.category).where(m.Service.id.in_(ids))))
 DOCUMENT_TYPES = {'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp', 'image/bmp': '.bmp'}   # what may be uploaded
 register_heif_opener()   # iPhone photos (HEIC) are opened, then kept as JPEG
 IMAGE_FORMATS = {'JPEG': 'image/jpeg', 'PNG': 'image/png', 'GIF': 'image/gif', 'WEBP': 'image/webp', 'BMP': 'image/bmp'}
-PROVIDER_TEXT = {'none': '', 'pending': 'RECLAIM is checking your application to offer services.',
-                 'returned': 'RECLAIM asked you to change your application to offer services. Update it and send it again.',
+PROVIDER_TEXT = {'none': '', 'pending': 'SevaSutra is checking your application to offer services.',
+                 'returned': 'SevaSutra asked you to change your application to offer services. Update it and send it again.',
                  'rejected': 'Your application to offer services was not approved.', 'approved': ''}
-SUSPENDED_TEXT = 'Your account is suspended. Contact RECLAIM.'
+SUSPENDED_TEXT = 'Your account is suspended. Contact SevaSutra.'
 AUTO_NOTE = 'Approved automatically: the GSTIN is active on the GST register and the legal name matches.'
 
 
@@ -142,6 +152,7 @@ class Offer(Input):
 class Additions(Input):
     action: Literal['approve', 'decline']
     note: str = Field(default='', max_length=1000)
+    police_confirmed: bool = False
     version: int
 
     @model_validator(mode='after')
@@ -164,6 +175,7 @@ class Decision(Input):
     action: Literal['approve', 'return', 'reject', 'suspend', 'reinstate']
     note: str = Field(default='', max_length=1000)
     gst_confirmed: bool = False
+    police_confirmed: bool = False   # the reviewer checked the police verification (family care)
     version: int
 
     @model_validator(mode='after')
@@ -182,7 +194,7 @@ class Payment(Input):
 def open_settings(db):
     """The company whose RECLAIM is open. Only one can be open at a time, so the public pages need no company address."""
     row = db.scalar(select(m.Settings).where(m.Settings.is_open))
-    if not row: fail(404, 'reclaim_closed', 'RECLAIM is not taking registrations at the moment.')
+    if not row: fail(404, 'reclaim_closed', 'SevaSutra is not taking registrations at the moment.')
     return row
 
 
@@ -193,9 +205,9 @@ def active(db, model, company_id, ids):
 
 def check_profile(db, company_id, data, exclude=None):
     values = data.model_dump(include=set(Profile.model_fields))
-    if data.city_id and not active(db, m.City, company_id, [data.city_id]): fail(422, 'city_not_served', 'Choose one of the cities RECLAIM serves.')
+    if data.city_id and not active(db, m.City, company_id, [data.city_id]): fail(422, 'city_not_served', 'Choose one of the cities SevaSutra serves.')
     if data.gstin and db.scalar(select(m.Account.id).where(m.Account.company_id == company_id, m.Account.gstin == data.gstin, m.Account.id != (exclude or uuid.uuid4())).limit(1)):
-        fail(409, 'gstin_registered', 'A business with this GSTIN is already registered. Ask its owner to invite you, or contact RECLAIM.')
+        fail(409, 'gstin_registered', 'A business with this GSTIN is already registered. Ask its owner to invite you, or contact SevaSutra.')
     return values
 
 
@@ -246,7 +258,7 @@ def subscription_required(db, company_id):
 def account_out(db, a, staff=False):
     out = {k: getattr(a, k) for k in ('id', 'code', 'holder', 'status', 'provider_status', 'legal_name', 'trade_name', 'gstin', 'contact_name', 'phone', 'email',
                                       'address', 'pincode', 'country', 'city_id', 'city_name', 'service_ids', 'city_ids', 'experience', 'qualification', 'pan_last4', 'submitted_at',
-                                      'review_note', 'reviewed_at', 'requested_service_ids', 'notify_email', 'notify_whatsapp', 'about', 'languages', 'qualification_checked_at', 'version')}
+                                      'review_note', 'reviewed_at', 'requested_service_ids', 'notify_email', 'notify_whatsapp', 'about', 'languages', 'qualification_checked_at', 'police_checked_at', 'version')}
     out.update(name=name_of(a), requested_services=names(db, m.Service, a.requested_service_ids or []), city=city_label(db, a), services=names(db, m.Service, a.service_ids), work_cities=names(db, m.City, a.city_ids),
                subscribed_until=subscription_until(db, a.id), subscription_needed=subscription_required(db, a.company_id))
     if staff:
@@ -254,7 +266,8 @@ def account_out(db, a, staff=False):
         out.update(has_selfie=bool(db.scalar(select(m.Document.id).where(m.Document.account_id == a.id, m.Document.kind == 'selfie').limit(1))),
                    gst_state=gst['state'], gst_state_matches=not a.gstin or not city or gst['state'].lower() == city.state.lower(), gst_confirmed_at=a.gst_confirmed_at,
                    gst_outcome=a.gst_outcome, gst_check=a.gst_check, gst_auto_ready=gst_check.configured() and bool(a.gstin),
-                   terms_version=a.terms_version, terms_accepted_at=a.terms_accepted_at, registered_from=place_out(a.registered_at_place))
+                   terms_version=a.terms_version, terms_accepted_at=a.terms_accepted_at, registered_from=place_out(a.registered_at_place),
+                   needs_police=family_in(db, a.service_ids), requested_needs_police=family_in(db, a.requested_service_ids))
     return out
 
 
@@ -270,7 +283,7 @@ def document_out(d): return {k: getattr(d, k) for k in ('id', 'kind', 'filename'
 def membership(db, user):
     """The account this signed-in person belongs to."""
     row = db.scalar(select(m.Member).where(m.Member.user_id == user.id, m.Member.status == 'active'))
-    if not row: fail(403, 'reclaim_no_account', 'This sign-in is not linked to a RECLAIM account.')
+    if not row: fail(403, 'reclaim_no_account', 'This sign-in is not linked to a SevaSutra account.')
     return row, db.get(m.Account, row.account_id)
 
 
@@ -286,7 +299,7 @@ def provider(db, user, owner=False):
     """Offering services: the provider application must be approved."""
     member, account = usable(db, user, owner)
     if account.provider_status != 'approved':
-        fail(403, 'provider_not_approved', PROVIDER_TEXT[account.provider_status] or 'Apply to offer services first. RECLAIM checks every provider before they can take work.')
+        fail(403, 'provider_not_approved', PROVIDER_TEXT[account.provider_status] or 'Apply to offer services first. SevaSutra checks every provider before they can take work.')
     return member, account
 
 
@@ -318,7 +331,7 @@ def run_gst_check(db, account_id, request_id, actor=None):
     settings = db.get(m.Settings, a.company_id)
     if result['outcome'] == 'verified':
         a.gst_confirmed_by, a.gst_confirmed_at = None, utcnow()
-        if a.provider_status == 'pending' and a.holder == 'business' and settings and settings.auto_approve and documents_ready(db, a) is None:
+        if a.provider_status == 'pending' and a.holder == 'business' and settings and settings.auto_approve and documents_ready(db, a) is None and not family_in(db, a.service_ids):   # a person checks a police verification
             a.provider_status, a.review_note, a.reviewed_by, a.reviewed_at = 'approved', AUTO_NOTE, None, utcnow()
             a.version += 1
             event(db, a, 'reclaim.account.decision.auto_approve', {'review_note': AUTO_NOTE}, None, request_id)
@@ -335,6 +348,7 @@ def documents_ready(db, a):
     if a.holder == 'individual' and 'id_proof' not in kinds: return 'Upload a photo or PDF of a photo ID (driving licence, passport or voter ID).'
     categories = set(db.scalars(select(m.Service.category).where(m.Service.id.in_([uuid.UUID(str(i)) for i in a.service_ids or []]))))
     if categories & set(RITUAL) and 'qualification' not in kinds: return "Upload proof of your training as a priest (a certificate, or a letter from the temple or pathshala)."
+    if FAMILY in categories and 'police' not in kinds: return POLICE_HELP
     return None
 
 
@@ -371,7 +385,7 @@ def options(db: Session = Depends(get_db)):
     s = open_settings(db)
     services = db.scalars(select(m.Service).where(m.Service.company_id == s.company_id, m.Service.is_active).order_by(m.Service.category, m.Service.name))
     return {'terms_version': TERMS_VERSION, 'password_rule': password_rule(), 'password_min_length': get_settings().password_min_length, 'categories': CATEGORIES,
-            'services': [{'id': x.id, 'name': x.name, 'description': x.description, 'rules': x.rules, 'category': x.category} for x in services]}
+            'services': [service_text(x, ('id', 'name', 'description', 'rules', 'category')) for x in services]}
 
 
 @router.get('/public/places')
@@ -385,20 +399,16 @@ def public_places(response: Response, db: Session = Depends(get_db)):
 @router.get('/public/places/search')
 def public_search_places(q: str = Query(min_length=2, max_length=60), db: Session = Depends(get_db)):
     s = open_settings(db)
-    return c.encode({'items': search_localities(db, s.company_id, q)})
-
-
-class Adopt(Input):
-    locality_id: int = Field(gt=0)
+    return c.encode({'items': search_places(db, s.company_id, q)})
 
 
 @router.post('/public/places/adopt')
 def public_adopt_place(data: Adopt, request: Request, db: Session = Depends(get_db)):
-    """Someone signing up chose an area from the post office list: it joins the place list (at most 60 an hour from one address)."""
+    """Someone signing up chose an area from the post office list, or a temple: it joins the place list (at most 60 an hour from one address)."""
     s = open_settings(db); lock_company(db, s.company_id)
     throttle(db, s.company_id, 'reclaim-place:' + (request.client.host if request.client else 'unknown'), 60)
-    row = adopt_locality(db, s.company_id, data.locality_id)
-    if not row: fail(404, 'record_not_found', 'This area is not in the list.')
+    row = adopt_place(db, s.company_id, data.locality_id, data.temple_id)
+    if not row: fail(404, 'record_not_found', 'This place is not in the list.')
     out = place_row(db, row); db.commit()
     return c.encode(out)
 
@@ -408,11 +418,11 @@ def register(data: Registration, request: Request, db: Session = Depends(get_db)
     s = open_settings(db); company_id = s.company_id
     lock_company(db, company_id)
     throttle(db, company_id, 'reclaim-register:' + (request.client.host if request.client else 'unknown'), 20)
-    if not data.accept_terms: fail(422, 'terms_required', 'Accept the RECLAIM terms and safety rules to register.')
+    if not data.accept_terms: fail(422, 'terms_required', 'Accept the SevaSutra terms and safety rules to register.')
     from .phone import member_by_phone, proven_phone
     proof = proven_phone(db, data.phone_token)
     if not proof or proof.company_id != company_id: fail(409, 'phone_unverified', 'Verify your mobile number again: the code was for an earlier visit.')
-    if member_by_phone(db, proof.phone): fail(409, 'phone_registered', 'This mobile number already has a RECLAIM account. Sign in with it.')
+    if member_by_phone(db, proof.phone): fail(409, 'phone_registered', 'This mobile number already has a SevaSutra account. Sign in with it.')
     data.phone = proof.phone
     values = check_profile(db, company_id, data)
     values.pop('notify_whatsapp', None)
@@ -500,13 +510,13 @@ def apply(data: Application, request: Request, user: User = Depends(portal), db:
     member, account = usable(db, user, owner=True)
     c.lock(db, user); db.refresh(account, with_for_update=True)
     check_version(account, data.version)
-    if account.provider_status not in APPLYING: fail(409, 'application_locked', 'Your application is being checked, or already approved. Contact RECLAIM to change it.')
+    if account.provider_status not in APPLYING: fail(409, 'application_locked', 'Your application is being checked, or already approved. Contact SevaSutra to change it.')
     suggested = db.scalar(select(m.Service.id).where(m.Service.proposed_by == account.id, m.Service.proposal == 'pending').limit(1))
     if not data.service_ids and not suggested: fail(422, 'services_required', 'Choose the services you offer, or suggest your own.')
-    if data.service_ids and not active(db, m.Service, account.company_id, data.service_ids): fail(422, 'services_required', 'Choose services RECLAIM offers.')
+    if data.service_ids and not active(db, m.Service, account.company_id, data.service_ids): fail(422, 'services_required', 'Choose services SevaSutra offers.')
     if not active(db, m.City, account.company_id, data.city_ids): fail(422, 'cities_required', 'Choose the places you serve from the list, or suggest a missing one.')
     if account.country == 'IN' and not account.city_id: fail(422, 'native_place_required', 'Set your native place in your account details first.')
-    if account.country != 'IN': fail(422, 'provider_in_india', 'Providers must live in India, in a city RECLAIM serves. Update your address first.')
+    if account.country != 'IN': fail(422, 'provider_in_india', 'Providers must live in India, in a city SevaSutra serves. Update your address first.')
     if account.holder == 'individual' and data.pan[3] != 'P': fail(422, 'pan_not_personal', "This PAN belongs to a business or trust. Use your own PAN, or register the business.")
     before = account_out(db, account)
     account.pan_encrypted, account.pan_last4 = cipher().encrypt(data.pan.encode()), data.pan[-4:]
@@ -541,17 +551,18 @@ def change_offer(data: Offer, request: Request, user: User = Depends(portal), db
     member, account = provider(db, user, owner=True)
     c.lock(db, user); db.refresh(account, with_for_update=True); check_version(account, data.version)
     services = active(db, m.Service, account.company_id, data.service_ids)
-    if not services: fail(422, 'services_required', 'Choose services RECLAIM offers.')
+    if not services: fail(422, 'services_required', 'Choose services SevaSutra offers.')
     if not active(db, m.City, account.company_id, data.city_ids): fail(422, 'cities_required', 'Choose the places you serve from the list, or suggest a missing one.')
     current = set(account.service_ids or [])
     approved_groups = set(db.scalars(select(m.Service.category).where(m.Service.id.in_([uuid.UUID(x) for x in current])))) if current else set()
     keep, later = [], []
     for s in services:
         (keep if str(s.id) in current or s.category in approved_groups else later).append(s)
-    if not keep: fail(422, 'keep_one', 'Keep at least one service you are already approved for, or ask RECLAIM to change your approval.')
+    if not keep: fail(422, 'keep_one', 'Keep at least one service you are already approved for, or ask SevaSutra to change your approval.')
     kinds = set(db.scalars(select(m.Document.kind).where(m.Document.account_id == account.id)))
     if any(s.category in RITUAL for s in later) and 'qualification' not in kinds:
         fail(422, 'documents_missing', "Upload proof of your training as a priest first (a certificate, or a letter from the temple or pathshala).")
+    if any(s.category == FAMILY for s in later) and 'police' not in kinds: fail(422, 'documents_missing', POLICE_HELP)
     before = account_out(db, account)
     account.service_ids = sorted(str(s.id) for s in keep)
     account.requested_service_ids = sorted(str(s.id) for s in later)
@@ -563,13 +574,13 @@ def change_offer(data: Offer, request: Request, user: User = Depends(portal), db
 
 
 @router.post('/portal/documents')
-async def upload(request: Request, kind: Literal['selfie', 'pan', 'id_proof', 'qualification', 'other'] = Query(), file: UploadFile = File(),
+async def upload(request: Request, kind: Literal['selfie', 'pan', 'id_proof', 'qualification', 'police', 'other'] = Query(), file: UploadFile = File(),
                  user: User = Depends(portal), db: Session = Depends(get_db)):
     member, account = usable(db, user, owner=True)
     old_selfies = list(db.scalars(select(m.Document).where(m.Document.account_id == account.id, m.Document.kind == 'selfie'))) if kind == 'selfie' else []
     if kind == 'selfie':
         if old_selfies and account.provider_status not in APPLYING: fail(409, 'application_locked', 'Your photo cannot change while your application is checked or approved.')
-    elif not (account.provider_status in APPLYING or (account.provider_status == 'approved' and kind in ('qualification', 'other'))):
+    elif not (account.provider_status in APPLYING or (account.provider_status == 'approved' and kind in ('qualification', 'police', 'other'))):
         fail(409, 'application_locked', 'Documents cannot change while your application is checked or approved.')
     if kind != 'selfie' and db.scalar(select(func.count()).select_from(m.Document).where(m.Document.account_id == account.id)) >= 9:
         fail(409, 'document_limit', 'Keep at most 8 documents. Remove one first.')
@@ -750,10 +761,14 @@ def decide(ident: uuid.UUID, data: Decision, request: Request, user: User = Depe
         if missing: fail(409, 'documents_missing', f'The application is incomplete: {missing}')
         if a.gstin and not data.gst_confirmed and a.gst_outcome != 'verified': fail(422, 'gst_not_confirmed', 'Check the GSTIN on the GST portal and confirm it before approving.')
         if a.gstin and a.gst_outcome != 'verified': a.gst_confirmed_by, a.gst_confirmed_at = user.id, utcnow()
+        family = family_in(db, a.service_ids)
+        if family and not data.police_confirmed: fail(422, 'police_not_confirmed', POLICE_CONFIRM)
     before = account_out(db, a, staff=True)
     setattr(a, field, target); a.review_note, a.reviewed_by, a.reviewed_at = data.note, user.id, utcnow()
     a.version += 1; db.flush()
-    if data.action == 'approve': apply_offer(db, a, user, request.state.request_id); a.qualification_checked_at = utcnow()   # checked against the proof
+    if data.action == 'approve':
+        apply_offer(db, a, user, request.state.request_id); a.qualification_checked_at = utcnow()   # checked against the proof
+        if family: a.police_checked_at = utcnow()
     audit(db, user, request.state.request_id, f'reclaim.account.decision.{data.action}', 'reclaim_accounts', a.id, before, account_out(db, a, staff=True))
     db.commit()
     return account(a.id, user, db)
@@ -770,10 +785,28 @@ def decide_additions(ident: uuid.UUID, data: Additions, request: Request, user: 
         services = list(db.scalars(select(m.Service).where(m.Service.id.in_([uuid.UUID(x) for x in a.requested_service_ids]))))
         kinds = set(db.scalars(select(m.Document.kind).where(m.Document.account_id == a.id)))
         if any(s.category in RITUAL for s in services) and 'qualification' not in kinds: fail(409, 'documents_missing', 'A proof of training as a priest is needed first.')
+        if any(s.category == FAMILY for s in services) and not a.police_checked_at:
+            if 'police' not in kinds: fail(409, 'documents_missing', 'A police verification certificate is needed first.')
+            if not data.police_confirmed: fail(422, 'police_not_confirmed', POLICE_CONFIRM)
+            a.police_checked_at = utcnow()
         a.service_ids = sorted(set(a.service_ids or []) | set(a.requested_service_ids))
     a.requested_service_ids, a.review_note, a.reviewed_by, a.reviewed_at = [], data.note, user.id, utcnow()
     a.version += 1; db.flush()
     audit(db, user, request.state.request_id, f'reclaim.account.decision.services_{data.action}', 'reclaim_accounts', a.id, before, account_out(db, a, staff=True))
+    db.commit()
+    return account(a.id, user, db)
+
+
+@router.post('/admin/accounts/{ident}/police-checked')
+def police_checked(ident: uuid.UUID, request: Request, user: User = Depends(review), db: Session = Depends(get_db)):
+    """A reviewer checked an approved provider's police verification: family care requests are shown to them from now on."""
+    c.lock(db, user)
+    a = company_record(db, m.Account, ident, user.company_id, lock=True)
+    if a.provider_status != 'approved': fail(409, 'provider_not_approved', 'Approve the application instead; that checks the police verification too.')
+    if not db.scalar(select(m.Document.id).where(m.Document.account_id == a.id, m.Document.kind == 'police').limit(1)):
+        fail(409, 'documents_missing', 'They have not uploaded a police verification certificate yet.')
+    a.police_checked_at = utcnow(); a.version += 1
+    audit(db, user, request.state.request_id, 'reclaim.account.police_checked', 'reclaim_accounts', a.id, None, {'police_checked_at': a.police_checked_at.isoformat()})
     db.commit()
     return account(a.id, user, db)
 

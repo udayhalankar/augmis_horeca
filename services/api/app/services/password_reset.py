@@ -53,7 +53,7 @@ def link(token, user):
 
 
 def deliver(user, url):
-    s = get_settings(); brand = 'RECLAIM' if portal(user) == 'reclaim' else 'NexaHORECA'
+    s = get_settings(); brand = 'SevaSutra' if portal(user) == 'reclaim' else 'NexaHORECA'
     if s.mail_enabled and not reserved_address(user.email):
         message = EmailMessage(); message['Subject'] = f'Reset your {brand} password'
         message['From'] = f'{brand} <{s.mail_from_email}>'; message['To'] = user.email

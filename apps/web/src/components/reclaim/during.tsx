@@ -39,7 +39,7 @@ export function MeetingCard({caseId, meeting, canSet, onChange}: {caseId: string
         <label className={kind === "link" ? "is-on" : ""}><input type="radio" name="meeting-kind" checked={kind === "link"} onChange={() => setKind("link")}/>Paste a link</label>
         <label className={kind === "jitsi" ? "is-on" : ""}><input type="radio" name="meeting-kind" checked={kind === "jitsi"} onChange={() => setKind("jitsi")}/>Create a Jitsi room</label></div>
       {kind === "link" ? <label>Meeting link<input type="url" required maxLength={500} placeholder="https://meet.google.com/…" value={url} onChange={e => setUrl(e.target.value)}/><small>Google Meet, Zoom, WhatsApp or any https link.</small></label>
-        : <p className="muted">RECLAIM makes a private Jitsi room. The first person to join may be asked to sign in with Google or GitHub to open it.</p>}
+        : <p className="muted">SevaSutra makes a private Jitsi room. The first person to join may be asked to sign in with Google or GitHub to open it.</p>}
       <div className="rcl-field"><span className="rcl-picker-label">Date</span><DatePicker label="Meeting date" value={date} onChange={x => x && setDate(x)} min={localInput(new Date()).slice(0, 10)}/></div>
       <div className="rcl-field"><span className="rcl-picker-label">Time</span><TimeSlots label="Meeting time" value={time} onChange={setTime}/></div>
       <div className="rcl-row"><button className="button-primary" disabled={busy}>{busy ? "Saving…" : "Save meeting"}</button><button type="button" className="button-text" onClick={() => setOpen(false)}>Cancel</button></div></form>}
@@ -65,10 +65,10 @@ export function ServiceCard({caseId, started, sharing, canStart, onChange}: {cas
   }
   if (!started && !canStart) return null;
   return <section className="rcl-card" id="live"><h2><Navigation aria-hidden="true"/>Service</h2>
-    {!started ? <><p className="muted">When you begin the work, tap Start service. RECLAIM shares your location with the requester until you mark the job complete.</p>
+    {!started ? <><p className="muted">When you begin the work, tap Start service. SevaSutra shares your location with the requester until you mark the job complete.</p>
         <div><button type="button" className="button-primary" disabled={busy} onClick={() => void begin()}><Play aria-hidden="true"/>{busy ? "Finding your location…" : "Start service"}</button></div></>
       : sharing ? <div className="rcl-live" role="status"><span className="rcl-dot" aria-hidden="true"/><div><strong>Started {when(started)}. Sharing your location with the requester.</strong>
-          <small>{last ? `Last sent ${ago(last)}.` : "Sending…"} Keep RECLAIM open while you work; sharing stops when you mark the job complete.</small></div></div>
+          <small>{last ? `Last sent ${ago(last)}.` : "Sending…"} Keep SevaSutra open while you work; sharing stops when you mark the job complete.</small></div></div>
       : <p className="muted">Started {when(started)}. Location sharing has ended.</p>}
     {problem && <p role="alert" className="error-box">{problem}</p>}<Problem error={error}/>
     {[problem, error instanceof Error ? error.message : ""].includes(DENIED) && canOpenSettings() && <div><button type="button" className="button-secondary" onClick={openAppSettings}>Open settings</button></div>}</section>;

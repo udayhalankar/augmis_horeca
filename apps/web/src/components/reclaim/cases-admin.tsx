@@ -8,6 +8,7 @@ import {api} from "@/lib/api";
 import {ErrorMessage} from "@/components/masters/master-workspace";
 import {FileList, PaymentFacts, type Job} from "./job";
 import {History, type Event} from "./history";
+import {careFacts, type Care} from "./requests";
 import "./reclaim.css";
 
 type Status = "in_review" | "open" | "returned" | "rejected" | "accepted" | "delivered" | "disputed" | "closed" | "cancelled";
@@ -27,7 +28,7 @@ export function ReclaimCasesAdmin() {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const total = data ? Object.values(data.counts).reduce((a, b) => a + (b || 0), 0) : 0;
   return <div className="rcl">
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM</p><h1>Requests</h1><p className="muted">Requests go live at once unless an automatic rule flags them. Flagged requests wait here.</p></div></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra</p><h1>Requests</h1><p className="muted">Requests go live at once unless an automatic rule flags them. Flagged requests wait here.</p></div></div>
     <div className="rcl-tabs" role="tablist" aria-label="Requests">{TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setPage(1); }}>
       {label}<span className="rcl-count">{key === "all" ? total : data?.counts[key] || 0}</span></button>)}</div>
     <form className="rcl-filters" role="search" onSubmit={e => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
@@ -44,7 +45,7 @@ export function ReclaimCasesAdmin() {
 }
 
 type Place = {lat: string; lng: string; accuracy: number; at?: string; map: string};
-type Detail = Omit<Row, "requester"> & {details: string; address: string; contact_phone: string; preferred_date: string | null; budget: string | null; model: string; review_note: string; version: number; can_review: boolean; job: Job | null; history: Event[];
+type Detail = Omit<Row, "requester"> & Care & {details: string; address: string; contact_phone: string; preferred_date: string | null; budget: string | null; model: string; review_note: string; version: number; can_review: boolean; job: Job | null; history: Event[];
   places: {posted_from: Place | null; service_started_at: string | null; provider_last: Place | null; provider_points: number};
   requester: {id: string; code: string; name: string}; responses: {id: string; provider: string; provider_city: string; price: string; kind: string; note: string; included: string[]; status: string; created_at: string}[]};
 
@@ -61,13 +62,13 @@ export function ReclaimCaseAdmin() {
   const back = <Link href="/reclaim/cases" className="button-text rcl-back"><ArrowLeft aria-hidden="true"/>All requests</Link>;
   if (!d) return <div className="rcl">{back}<ErrorMessage error={error}/>{!error && <p className="muted">Loading…</p>}</div>;
   return <div className="rcl">{back}
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM · {d.code} · {d.service}</p><h1>{d.title}</h1></div><Pill r={d}/></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra · {d.code} · {d.service}</p><h1>{d.title}</h1></div><Pill r={d}/></div>
     {notice && <p role="status" className="success-notice">{notice}</p>}<ErrorMessage error={error}/>
     {d.flags.length > 0 && <div className="rcl-warn"><TriangleAlert aria-hidden="true"/><div><strong>Why it was flagged</strong><ul>{d.flags.map(f => <li key={f}>{f}</li>)}</ul></div></div>}
     <div className="rcl-columns"><div className="rcl-stack">
       <section className="rcl-card"><h2>Request</h2><dl className="rcl-facts">
         {([["Asked by", `${d.requester.name} (${d.requester.code})`], ["Where", `${d.locality}, ${d.city}`], ["Exact address", d.address || "—"], ["Mobile", d.contact_phone],
-          ["Preferred date", d.preferred_date || "Flexible"], ["Budget", rupees(d.budget)], ["Pricing", d.model === "subscription" ? "Provider subscription; through RECLAIM, no commission" : "Through RECLAIM, with commission"],
+          ...(d.starts_at ? careFacts(d) : [["Preferred date", d.preferred_date || "Flexible"]]), ["Budget", rupees(d.budget)], ["Pricing", d.model === "subscription" ? "Provider subscription; through SevaSutra, no commission" : "Through SevaSutra, with commission"],
           ["Details", d.details]] as [string, string][]).map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
         <p><Link href={`/reclaim/accounts/${d.requester.id}`}>Open the requester&apos;s account</Link></p></section>
       <section className="rcl-card"><h2>Responses</h2>{d.responses.length ? <ul className="rcl-people">{d.responses.map(r => <li key={r.id}><strong>{r.provider} · {rupees(r.price)}</strong><small>{r.provider_city} · {r.kind === "accept" ? "accepted as posted" : "different terms"} · {r.status} · {date(r.created_at)}</small>{r.included.length > 0 && <small>Includes: {r.included.join(", ")}</small>}{r.note && <p>“{r.note}”</p>}</li>)}</ul>

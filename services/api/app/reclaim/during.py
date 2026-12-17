@@ -98,7 +98,7 @@ def point(db, case, account, user, p: Place):
 @router.post('/portal/work/{ident}/start')
 def start(ident: uuid.UUID, data: Start, request: Request, user: User = Depends(portal), db: Session = Depends(get_db)):
     account, case, chosen, side = job(db, user, ident, lock=True)
-    if side != 'provider' or case.status != 'accepted' or not released(db, case): fail(409, 'case_locked', 'The service can be started once the requester has deposited the payment with RECLAIM.')
+    if side != 'provider' or case.status != 'accepted' or not released(db, case): fail(409, 'case_locked', 'The service can be started once the requester has deposited the payment with SevaSutra.')
     if case.service_started_at: fail(409, 'already_started', 'The service has already started.')
     case.service_started_at = utcnow(); case.version += 1
     point(db, case, account, user, data.location)

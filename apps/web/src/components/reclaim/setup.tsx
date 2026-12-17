@@ -5,7 +5,7 @@ import {useCallback, useEffect, useState, type FormEvent} from "react";
 import {ArrowLeft, Lightbulb, MapPin, Pencil, Plus, ShieldCheck, Upload} from "lucide-react";
 import {api} from "@/lib/api";
 import {ErrorMessage} from "@/components/masters/master-workspace";
-import {CardRow, ChoicePicker, CityPicker, groupChoices, type Choice} from "./pickers";
+import {CardRow, ChoicePicker, CityPicker, Modal, groupChoices, type Choice} from "./pickers";
 import "./reclaim.css";
 
 const toChoices = (x: Record<string, string>): Choice[] => Object.entries(x).map(([value, label]) => ({value, label}));
@@ -13,8 +13,8 @@ const toChoices = (x: Record<string, string>): Choice[] => Object.entries(x).map
 type Settings = {is_open: boolean; commission_percent: string; review_days: number; reminder_days: number[]; provider_response_hours: number; auto_approve: boolean; subscription_fee: string; version: number};
 type Service = {id: string; code: string; name: string; description: string; rules: string[]; category: string; model: "commission" | "subscription"; is_active: boolean; version: number;
   proposal: "" | "pending" | "approved" | "declined"; proposal_note: string; proposed_by: string};
-type City = {id: string; name: string; state: string; district: string; kind: "city" | "town" | "area"; parent_id: string | null; parent: string; aliases: string[]; latitude: string; longitude: string;
-  is_active: boolean; version: number; geonames_id: number | null; proposal: "" | "pending" | "approved" | "declined"; proposal_note: string; proposed_by: string};
+type City = {id: string; name: string; state: string; district: string; kind: "city" | "town" | "area" | "temple"; parent_id: string | null; parent: string; aliases: string[]; latitude: string; longitude: string;
+  is_active: boolean; version: number; geonames_id: number | null; proposal: "" | "pending" | "approved" | "declined"; proposal_note: string; proposed_by: string; temple_id?: number | null; pincode?: string};
 type Offer = {id: string; name: string; free_months: number; max_providers: number | null; starts_on: string; ends_on: string | null; is_active: boolean; version: number; used: number};
 type Setup = {offers: Offer[]; settings: Settings; services: Service[]; cities: City[]; can_manage: boolean; categories: Record<string, string>; models: Record<string, string>; kinds: Record<string, string>};
 type Save = (path: string, method: "PUT" | "POST", body: unknown, done: string) => Promise<boolean>;
@@ -32,11 +32,11 @@ export function ReclaimSetup() {
   };
   const shared = {busy, save, canManage: !!data?.can_manage};
   return <div className="rcl">
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM</p><h1>Setup</h1><p className="muted">RECLAIM connects people and businesses with checked providers: temple services and rites, family care, and business help. Set what it offers, where, and on what terms.</p></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra</p><h1>Setup</h1><p className="muted">SevaSutra connects people and businesses with checked providers: temple services and rites, family care, and business help. Set what it offers, where, and on what terms.</p></div>
       {data && <span className={`rcl-pill ${data.settings.is_open ? "is-on" : ""}`}>{data.settings.is_open ? "Open" : "Closed"}</span>}</div>
-    <div className="rcl-tabs" role="tablist" aria-label="RECLAIM setup">{TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setError(null); setNotice(""); }}>{label}</button>)}</div>
+    <div className="rcl-tabs" role="tablist" aria-label="SevaSutra setup">{TABS.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setError(null); setNotice(""); }}>{label}</button>)}</div>
     <ErrorMessage error={error}/>{notice && <p role="status" className="success-notice">{notice}</p>}
-    {!data && !error ? <p className="muted">Loading RECLAIM setup…</p> : null}
+    {!data && !error ? <p className="muted">Loading SevaSutra setup…</p> : null}
     {data && !data.can_manage && <p className="rcl-note">You can view this setup. A RECLAIM Manager can change it.</p>}
     {data && tab === "settings" && <SettingsForm key={data.settings.version} value={data.settings} {...shared}/>}
     {data && tab === "services" && <Services data={data} {...shared}/>}
@@ -51,7 +51,7 @@ function SettingsForm({value, busy, save, canManage}: Shared & {value: Settings}
   const [v, setV] = useState({...value, reminder_days: value.reminder_days.join(", ")});
   const submit = (e: FormEvent) => { e.preventDefault(); void save("settings", "PUT", {...v, reminder_days: v.reminder_days.split(",").map(x => x.trim()).filter(Boolean).map(Number)}, "Settings saved."); };
   return <form className="rcl-card" onSubmit={submit}><fieldset disabled={busy || !canManage}>
-    <label className="rcl-check"><input type="checkbox" checked={v.is_open} onChange={e => setV({...v, is_open: e.target.checked})}/><span><strong>RECLAIM is open</strong><small>When closed, no one can register or post a new request. Work already agreed continues. Keep it closed until registration is ready.</small></span></label>
+    <label className="rcl-check"><input type="checkbox" checked={v.is_open} onChange={e => setV({...v, is_open: e.target.checked})}/><span><strong>SevaSutra is open</strong><small>When closed, no one can register or post a new request. Work already agreed continues. Keep it closed until registration is ready.</small></span></label>
     <label className="rcl-check"><input type="checkbox" checked={v.auto_approve} onChange={e => setV({...v, auto_approve: e.target.checked})}/><span><strong>Approve business providers automatically when the GST check passes</strong><small>The GSTIN must be active on the GST register and the legal name must match. People who apply, and anything flagged, wait for a reviewer. Needs Cashfree set up on the server.</small></span></label>
     <div className="rcl-fields">
       <label>Commission (%)<input type="number" min={0} max={50} step="0.01" required value={v.commission_percent} onChange={e => setV({...v, commission_percent: e.target.value})}/><small>Taken from the provider&apos;s payout. Each agreement keeps the rate it was awarded at.</small></label>
@@ -71,42 +71,41 @@ function Services({data, busy, save, canManage}: Shared & {data: Setup}) {
   const listed = data.services.filter(s => s.proposal !== "pending" && s.proposal !== "declined");
   const suggested = data.services.filter(s => s.proposal === "pending");
   const groups = Object.entries(data.categories).map(([key, label]) => [key, label, listed.filter(s => s.category === key)] as const).filter(([, , list]) => list.length);
-  if (adding) return <ServiceEditor title="Add a service" data={data} busy={busy} value={{name: "", description: "", rules: "", category: "temple", model: "subscription", is_active: true}}
-    onCancel={() => setAdding(false)} onSave={v => save("services", "POST", {...v, rules: v.rules.split("\n")}, `${v.name} added.`).then(ok => { if (ok) setAdding(false); })}/>;
+  const open = listed.find(s => s.id === editing);
   return <div className="rcl-stack">
+    {adding && <ServiceEditor title="Add a service" data={data} busy={busy} value={{name: "", description: "", rules: "", category: "temple", model: "subscription", is_active: true}}
+      onCancel={() => setAdding(false)} onSave={v => save("services", "POST", {...v, rules: v.rules.split("\n")}, `${v.name} added.`).then(ok => { if (ok) setAdding(false); })}/>}
+    {open && <ServiceEditor key={`${open.id}:${open.version}`} title={`Edit ${open.name}`} data={data} busy={busy} value={{...open, rules: open.rules.join("\n")}} onCancel={() => setEditing("")}
+      onSave={v => save(`services/${open.id}`, "PUT", {...v, rules: v.rules.split("\n"), version: open.version}, `${v.name} saved.`).then(ok => { if (ok) setEditing(""); })}/>}
     {suggested.length > 0 && <Suggestions title="Services suggested by providers" busy={busy} save={save} canManage={canManage} rows={suggested.map(s => ({id: s.id, name: s.name, version: s.version, by: s.proposed_by,
       text: `${data.categories[s.category] || s.category}. ${s.description}`}))} path="services" withModel models={data.models}/>}
     {canManage && <div><button type="button" className="button-primary" onClick={() => setAdding(true)}><Plus aria-hidden="true"/>Add service</button></div>}
-    {groups.map(([key, label, list]) => { const open = list.find(s => s.id === editing);
-      return <div key={key} className="rcl-stack">
-        {open && <ServiceEditor key={`${open.id}:${open.version}`} title={`Edit ${open.name}`} data={data} busy={busy} value={{...open, rules: open.rules.join("\n")}} onCancel={() => setEditing("")}
-          onSave={v => save(`services/${open.id}`, "PUT", {...v, rules: v.rules.split("\n"), version: open.version}, `${v.name} saved.`).then(ok => { if (ok) setEditing(""); })}/>}
+    {groups.map(([key, label, list]) => <div key={key} className="rcl-stack">
         <CardRow name={label} className="rcl-group" title={<h2>{label} <span className="rcl-count">{list.filter(s => s.is_active).length} of {list.length} offered</span></h2>}>
-          {list.map(s => <ServiceCard key={`${s.id}:${s.version}`} value={s} canManage={canManage} editing={s.id === editing} onEdit={() => setEditing(s.id)}/>)}</CardRow></div>; })}
+          {list.map(s => <ServiceCard key={`${s.id}:${s.version}`} value={s} canManage={canManage} editing={s.id === editing} onEdit={() => setEditing(s.id)}/>)}</CardRow></div>)}
   </div>;
 }
 
 function ServiceCard({value, canManage, editing, onEdit}: {value: Service; canManage: boolean; editing: boolean; onEdit: () => void}) {
   return <article className={`rcl-card rcl-service-card${editing ? " is-editing" : ""}`}><header><h3>{value.name}</h3><span className={`rcl-pill ${value.is_active ? "is-on" : ""}`}>{value.is_active ? "Offered" : "Off"}</span></header>
-    <p className="rcl-clamp">{value.description}</p><p className="muted">{value.model === "subscription" ? "Provider subscription; paid through RECLAIM without commission." : "Paid through RECLAIM, with commission."}</p>
+    <p className="rcl-clamp">{value.description}</p><p className="muted">{value.model === "subscription" ? "Provider subscription; paid through SevaSutra without commission." : "Paid through SevaSutra, with commission."}</p>
     <details><summary><ShieldCheck aria-hidden="true"/>Safety rules</summary><ul>{value.rules.map(r => <li key={r}>{r}</li>)}</ul></details>
-    {canManage && <div className="rcl-card-foot"><button type="button" className="button-secondary" disabled={editing} onClick={onEdit} aria-label={`Edit ${value.name}`}><Pencil aria-hidden="true"/>{editing ? "Editing above" : "Edit"}</button></div>}</article>;
+    {canManage && <div className="rcl-card-foot"><button type="button" className="button-secondary" onClick={onEdit} aria-label={`Edit ${value.name}`}><Pencil aria-hidden="true"/>Edit</button></div>}</article>;
 }
 
 function ServiceEditor({title, value, data, busy, onSave, onCancel}: {title: string; value: ServiceForm; data: Setup; busy: boolean; onSave: (v: ServiceForm) => void; onCancel: () => void}) {
   const [v, setV] = useState(value);
   const fields = ({name, description, rules, category, model, is_active}: ServiceForm): ServiceForm => ({name, description, rules, category, model, is_active});
-  return <form className="rcl-card" aria-label={title} onSubmit={e => { e.preventDefault(); onSave(fields(v)); }}><fieldset disabled={busy}>
-    <button type="button" className="button-text rcl-back" onClick={onCancel}><ArrowLeft aria-hidden="true"/>Back to services</button><h2>{title}</h2>
+  return <Modal title={title} onClose={onCancel} keep><form className="rcl-editor" aria-label={title} onSubmit={e => { e.preventDefault(); onSave(fields(v)); }}><fieldset disabled={busy}>
     <div className="rcl-fields"><label>Name<input required minLength={3} maxLength={120} value={v.name} onChange={e => setV({...v, name: e.target.value})}/></label>
       <div className="rcl-field"><ChoicePicker label="Group" value={v.category} onChange={x => setV({...v, category: x})} choices={groupChoices(data.categories)}/></div>
       <div className="rcl-field"><ChoicePicker label="How it is paid" value={v.model} onChange={x => setV({...v, model: x as ServiceForm["model"]})} choices={toChoices(data.models)}/>
-        <small>Subscription: providers pay RECLAIM monthly, requesters post free, and the two settle the service fee directly.</small></div></div>
+        <small>Subscription: providers pay SevaSutra monthly, requesters post free, and the two settle the service fee directly.</small></div></div>
     <label>Description<textarea required rows={3} minLength={10} maxLength={2000} value={v.description} onChange={e => setV({...v, description: e.target.value})}/></label>
     <label>Safety rules<textarea required rows={6} value={v.rules} onChange={e => setV({...v, rules: e.target.value})}/><small>One per line. Requesters and providers both see these.</small></label>
     <label className="rcl-check"><input type="checkbox" checked={v.is_active} onChange={e => setV({...v, is_active: e.target.checked})}/><span><strong>Offer this service</strong></span></label>
     <div className="form-actions"><button className="button-primary">{busy ? "Saving…" : "Save service"}</button><button type="button" className="button-secondary" onClick={onCancel}>Cancel</button></div>
-  </fieldset></form>;
+  </fieldset></form></Modal>;
 }
 
 type Suggested = {id: string; name: string; version: number; by: string; text: string};
@@ -127,7 +126,7 @@ function Suggestions({title, rows, path, busy, save, canManage, withModel, model
 }
 
 const blankCity = {name: "", state: "Maharashtra", district: "", kind: "town" as City["kind"], parent_id: "", aliases: "", latitude: "", longitude: "", is_active: true};
-const IMPORT_HELP = "One place per line: name, kind (city, town or area), district, state, town it is in (for an area), latitude, longitude, other names separated by ;";
+const IMPORT_HELP = "One place per line: name, kind (city, town, area or temple), district, state, town it is in (for an area or temple), latitude, longitude, other names separated by ;";
 
 /** Cities, towns, and the areas, villages and temples within them. Requesters see a place once a checked provider serves it. */
 function Cities({rows, kinds, busy, save, canManage}: Shared & {rows: City[]; kinds: Record<string, string>}) {
@@ -137,11 +136,11 @@ function Cities({rows, kinds, busy, save, canManage}: Shared & {rows: City[]; ki
   const suggested = rows.filter(x => x.proposal === "pending");
   const needle = q.trim().toLowerCase();
   const shown = listed.filter(x => !needle || `${x.name} ${x.district} ${x.state} ${x.parent} ${x.aliases.join(" ")}`.toLowerCase().includes(needle));
-  const parents = (state: string) => listed.filter(x => x.kind !== "area" && x.state.toLowerCase() === state.trim().toLowerCase());
+  const parents = (state: string) => listed.filter(x => (x.kind === "city" || x.kind === "town") && x.state.toLowerCase() === state.trim().toLowerCase());
   async function submit(e: FormEvent) {
     e.preventDefault(); if (!form) return;
     const {id, version, ...rest} = form;
-    if (await save(id ? `cities/${id}` : "cities", id ? "PUT" : "POST", {...rest, parent_id: rest.kind === "area" && rest.parent_id ? rest.parent_id : null, aliases: form.aliases.split(","), ...(id ? {version} : {})}, `${form.name} saved.`)) setForm(null);
+    if (await save(id ? `cities/${id}` : "cities", id ? "PUT" : "POST", {...rest, parent_id: (rest.kind === "area" || rest.kind === "temple") && rest.parent_id ? rest.parent_id : null, aliases: form.aliases.split(","), ...(id ? {version} : {})}, `${form.name} saved.`)) setForm(null);
   }
   async function runImport(e: FormEvent) {
     e.preventDefault(); setProblem("");
@@ -149,8 +148,8 @@ function Cities({rows, kinds, busy, save, canManage}: Shared & {rows: City[]; ki
     const rowsOut = []; 
     for (const [n, line] of lines.entries()) {
       const [name, kind, district, state, parent, lat, lng, other] = line.split(",").map(x => (x || "").trim());
-      if (!name || !["city", "town", "area"].includes(kind) || !state || !lat || !lng) { setProblem(`Line ${n + 1} is incomplete. ${IMPORT_HELP}`); return; }
-      const up = parent ? listed.find(x => x.kind !== "area" && x.name.toLowerCase() === parent.toLowerCase() && x.state.toLowerCase() === state.toLowerCase()) : undefined;
+      if (!name || !["city", "town", "area", "temple"].includes(kind) || !state || !lat || !lng) { setProblem(`Line ${n + 1} is incomplete. ${IMPORT_HELP}`); return; }
+      const up = parent ? listed.find(x => (x.kind === "city" || x.kind === "town") && x.name.toLowerCase() === parent.toLowerCase() && x.state.toLowerCase() === state.toLowerCase()) : undefined;
       if (parent && !up) { setProblem(`Line ${n + 1}: "${parent}" is not a listed city or town in ${state}. Add it first, or put it earlier in the list and import twice.`); return; }
       rowsOut.push({name, kind, district, state, parent_id: up?.id ?? null, latitude: lat, longitude: lng, aliases: (other || "").split(";").map(x => x.trim()).filter(Boolean), is_active: true});
     }
@@ -163,7 +162,7 @@ function Cities({rows, kinds, busy, save, canManage}: Shared & {rows: City[]; ki
       <div className="rcl-field"><ChoicePicker label="Kind" value={form.kind} onChange={x => setForm({...form, kind: x as City["kind"]})} choices={toChoices(kinds)}/></div>
       <label>District<input maxLength={80} value={form.district} onChange={e => setForm({...form, district: e.target.value})}/></label>
       <label>State<input required minLength={2} maxLength={80} value={form.state} onChange={e => setForm({...form, state: e.target.value})}/></label>
-      {form.kind === "area" && <div className="rcl-field"><CityPicker label="In the town or city" title="Which town is it in?" empty="None" cities={parents(form.state)} value={form.parent_id}
+      {(form.kind === "area" || form.kind === "temple") && <div className="rcl-field"><CityPicker label="In the town or city" title="Which town is it in?" empty="None" cities={parents(form.state)} value={form.parent_id}
           onChange={id => { const up = listed.find(x => x.id === id);
             setForm({...form, parent_id: id, district: form.district || up?.district || "", latitude: form.latitude || up?.latitude || "", longitude: form.longitude || up?.longitude || ""}); }}/>
         <small>For example Redi is in Vengurla.</small></div>}
@@ -188,7 +187,7 @@ function Cities({rows, kinds, busy, save, canManage}: Shared & {rows: City[]; ki
       <p className="muted">{shown.length > 100 ? `Showing 100 of ${shown.length} places. Search to find others.` : `${shown.length} of ${listed.length} places`}</p>
       <div className="table-scroll"><table className="rcl-table"><thead><tr><th>Place</th><th>Kind</th><th>District, state</th><th>From</th><th>Status</th><th aria-label="Actions"/></tr></thead>
         <tbody>{shown.slice(0, 100).map(x => <tr key={x.id}><td><strong><MapPin aria-hidden="true"/>{x.name}</strong>{x.parent && <small>In {x.parent}</small>}{x.aliases.length > 0 && <small>Also {x.aliases.join(", ")}</small>}</td>
-          <td>{kinds[x.kind]}</td><td>{[x.district, x.state].filter(Boolean).join(", ")}</td><td>{x.geonames_id ? <a href={`https://www.geonames.org/${x.geonames_id}`} target="_blank" rel="noreferrer">GeoNames</a> : "RECLAIM"}</td>
+          <td>{kinds[x.kind]}</td><td>{[x.district, x.state].filter(Boolean).join(", ")}</td><td>{x.geonames_id ? <a href={`https://www.geonames.org/${x.geonames_id}`} target="_blank" rel="noreferrer">GeoNames</a> : x.temple_id ? "Temple list" : x.pincode ? "Post office list" : "SevaSutra"}</td>
           <td><span className={`rcl-pill ${x.is_active ? "is-on" : ""}`}>{x.is_active ? "Listed" : "Off"}</span></td>
           <td>{canManage && <button type="button" className="button-text" aria-label={`Edit ${x.name}`} onClick={() => setForm({id: x.id, version: x.version, name: x.name, state: x.state, district: x.district, kind: x.kind,
             parent_id: x.parent_id || "", aliases: x.aliases.join(", "), latitude: x.latitude, longitude: x.longitude, is_active: x.is_active})}>Edit</button>}</td></tr>)}</tbody></table></div></section></div>;

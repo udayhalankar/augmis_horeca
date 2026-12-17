@@ -131,7 +131,7 @@ def save_user(db, data, actor, request, user_id=None):
     item = company_record(db, User, user_id, actor.company_id, lock=True) if user_id else None
     if str(data.email).endswith('@system.invalid') or (item and item.email.endswith('@system.invalid')):fail(409,'service_identity_protected','Internal worker identities cannot be provisioned or changed from user administration.')
     if item and any(r.code in RECLAIM_PORTAL_ROLES for r in item.roles):
-        fail(409, 'reclaim_account', 'RECLAIM requesters and providers are managed in RECLAIM.')
+        fail(409, 'reclaim_account', 'SevaSutra requesters and providers are managed in SevaSutra.')
     if item:
         check_version(item, data.version)
     elif not data.password:

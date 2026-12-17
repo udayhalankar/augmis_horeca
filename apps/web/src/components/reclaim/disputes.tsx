@@ -33,7 +33,7 @@ export function ReclaimDisputesAdmin() {
     catch (x) { setError(x); } finally { setBusy(""); }
   }
   return <div className="rcl">
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM</p><h1>Disputes</h1><p className="muted">A requester or provider raised a problem; the payment stays held. Assign each dispute to an arbitrator, who decides how it is divided.</p></div></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra</p><h1>Disputes</h1><p className="muted">A requester or provider raised a problem; the payment stays held. Assign each dispute to an arbitrator, who decides how it is divided.</p></div></div>
     <div className="rcl-tabs" role="tablist" aria-label="Disputes">{([["waiting", "To assign"], ["assigned", "With an arbitrator"], ["decided", "Decided"], ["all", "All"]] as const).map(([key, label]) =>
       <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}{key !== "all" && <span className="rcl-count">{data?.counts[key] || 0}</span>}</button>)}</div>
     {notice && <p role="status" className="success-notice">{notice}</p>}<ErrorMessage error={error}/>
@@ -53,7 +53,7 @@ export function ReclaimArbitrationList() {
   const [items, setItems] = useState<Row[] | null>(null); const [error, setError] = useState<unknown>(null);
   useEffect(() => { void api.request<{items: Row[]}>("/reclaim/arbitration/disputes").then(x => setItems(x.items)).catch(setError); }, []);
   return <div className="rcl">
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM</p><h1>My disputes to decide</h1><p className="muted">Disputes RECLAIM assigned to you. Read both sides and the files, then decide how much of the payment the provider receives.</p></div></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra</p><h1>My disputes to decide</h1><p className="muted">Disputes SevaSutra assigned to you. Read both sides and the files, then decide how much of the payment the provider receives.</p></div></div>
     <ErrorMessage error={error}/>
     <section className="rcl-card"><div className="table-scroll"><table className="rcl-table"><thead><tr><th>Dispute</th><th>Raised by</th><th>Amount held</th><th>Assigned</th><th>Status</th></tr></thead>
       <tbody>{items?.map(r => <tr key={r.id}><td><Link href={`/reclaim/arbitration/${r.id}`}><strong>{r.title}</strong></Link><small>{r.code} · {r.case_code} · {r.service}</small></td>
@@ -85,7 +85,7 @@ export function ReclaimArbitrationCase() {
   const files = `/api/reclaim/arbitration/disputes/${d.id}/files`;
   const raised = d.raised_by === "requester" ? d.requester_account.name : d.provider_account.name; const other = d.raised_by === "requester" ? d.provider_account.name : d.requester_account.name;
   return <div className="rcl">{back}
-    <div className="page-heading"><div><p className="eyebrow">RECLAIM · {d.code} · {d.case.code} · {d.case.service}</p><h1>{d.case.title}</h1></div><Pill r={d}/></div>
+    <div className="page-heading"><div><p className="eyebrow">SevaSutra · {d.code} · {d.case.code} · {d.case.service}</p><h1>{d.case.title}</h1></div><Pill r={d}/></div>
     <ErrorMessage error={error}/>
     <div className="rcl-columns"><div className="rcl-stack">
       <section className="rcl-card"><h2><Scale aria-hidden="true"/>The two sides</h2><dl className="rcl-facts">
@@ -105,7 +105,7 @@ export function ReclaimArbitrationCase() {
           <label>The provider receives (₹, before commission)<input type="number" inputMode="decimal" required min={0} max={held} step="0.01" value={amount} onChange={e => { setAmount(e.target.value); setConfirm(false); }}/>
             <small>Between ₹0 (a full refund) and {rupees(held)} (all of it to the provider).</small></label>
           <div className="rcl-row"><button type="button" className="button-text" onClick={() => setAmount(String(held))}>All to the provider</button><button type="button" className="button-text" onClick={() => setAmount(String(Math.round(held * 50) / 100))}>Half each</button><button type="button" className="button-text" onClick={() => setAmount("0")}>Full refund</button></div>
-          {amount !== "" && <div className="rcl-split"><p><span>Provider receives</span><strong>{rupees(gross - commission)}</strong></p>{commission > 0 && <p><span>RECLAIM commission</span><span>{rupees(commission)}</span></p>}
+          {amount !== "" && <div className="rcl-split"><p><span>Provider receives</span><strong>{rupees(gross - commission)}</strong></p>{commission > 0 && <p><span>SevaSutra commission</span><span>{rupees(commission)}</span></p>}
             <p><span>Refunded to the requester</span><strong>{rupees(held - gross)}</strong></p></div>}
           <label>Reasons (both sides see this)<textarea required rows={5} minLength={20} maxLength={3000} value={text} onChange={e => { setText(e.target.value); setConfirm(false); }}/></label>
           <div className="form-actions"><button className="button-primary">{busy ? "Saving…" : confirm ? "Confirm: this is final" : "Record decision"}</button>{confirm && <button type="button" className="button-secondary" onClick={() => setConfirm(false)}>Back</button>}</div>

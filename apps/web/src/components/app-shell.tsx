@@ -31,13 +31,13 @@ const HUES: Record<string, [string, string]> = {
   "Customer Service": ["var(--pink-500)", "var(--pink-50)"],
   "Approvals": ["var(--blue-500)", "var(--blue-50)"],
   "Tasks & Documents": ["var(--orange-500)", "var(--orange-50)"],
-  "RECLAIM": ["var(--violet-500)", "var(--violet-50)"],
+  "SevaSutra": ["var(--violet-500)", "var(--violet-50)"],
   "Administration": ["var(--gray-400)", "var(--gray-100)"],
 };
 function ToReclaimPortal() {
   const router = useRouter();
   useEffect(() => { router.replace("/reclaim-portal"); }, [router]);
-  return <main className="centered"><p>Opening RECLAIM…</p></main>;
+  return <main className="centered"><p>Opening SevaSutra…</p></main>;
 }
 
 const SHORT_GROUP: Record<string, string> = { "Enterprise / Control Tower": "Enterprise", "Sales / O2C": "Sales" };
@@ -109,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "organisation", name: "Organisation", icon: "▣", href: "/admin/organisation" }] : []),
     ...(hasPermission(user.permissions, "platform.roles.view") ? [{ id: "roles", name: "Roles & permissions", icon: "◇", href: "/admin/roles" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "platform.sequences.view") ? [{ id: "admin", name: "Administration", icon: "⚙", href: "/admin" }] : []),
-    ...(hasPermission(user.permissions, "reclaim.view") ? [{ id: "reclaim-cases", name: "RECLAIM requests", icon: "R", href: "/reclaim/cases" }, { id: "reclaim-accounts", name: "RECLAIM accounts", icon: "R", href: "/reclaim/accounts" }, { id: "reclaim-disputes", name: "RECLAIM disputes", icon: "R", href: "/reclaim/disputes" }, { id: "reclaim", name: "RECLAIM setup", icon: "R", href: "/reclaim" }] : []),
+    ...(hasPermission(user.permissions, "reclaim.view") ? [{ id: "reclaim-cases", name: "SevaSutra requests", icon: "R", href: "/reclaim/cases" }, { id: "reclaim-accounts", name: "SevaSutra accounts", icon: "R", href: "/reclaim/accounts" }, { id: "reclaim-disputes", name: "SevaSutra disputes", icon: "R", href: "/reclaim/disputes" }, { id: "reclaim", name: "SevaSutra setup", icon: "R", href: "/reclaim" }] : []),
     ...(hasPermission(user.permissions, "reclaim.arbitrate") ? [{ id: "reclaim-arbitration", name: "My disputes to decide", icon: "⚖", href: "/reclaim/arbitration" }] : []),
     ...(hasPermission(user.permissions, "events.view") ? [{ id: "events", name: "Business events", icon: "⇄", href: "/events" }] : []),
     ...((hasPermission(user.permissions, "masters.products.view") && (hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "masters.products.manage"))) || hasPermission(user.permissions, "onboarding.manage") ? [{ id: "ai-agents", name: "AI agents", icon: "◎", href: "/admin/agents" }] : []),

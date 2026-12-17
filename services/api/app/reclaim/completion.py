@@ -38,7 +38,7 @@ staff_view = require_permission('reclaim.view')
 AT_WORK = ('accepted', 'delivered', 'disputed', 'closed')     # a provider has been chosen
 FILE_LIMIT, FILE_SIZE, KEEP_UNTIL_DELIVERED = 8, 10 * 1024 * 1024, timedelta(days=90)
 CENT = Decimal('0.01')
-DISPUTE_TEXT = {'waiting': 'Waiting for RECLAIM to assign an arbitrator', 'assigned': 'An arbitrator is looking at it', 'decided': 'Decided'}
+DISPUTE_TEXT = {'waiting': 'Waiting for SevaSutra to assign an arbitrator', 'assigned': 'An arbitrator is looking at it', 'decided': 'Decided'}
 
 
 class Reason(Input):
@@ -174,7 +174,7 @@ def pay(ident: uuid.UUID, request: Request, user: User = Depends(portal), db: Se
     account, case, chosen, side = job(db, user, ident, lock=True)
     if side != 'requester' or case.status != 'accepted' or payment_of(db, case.id): fail(409, 'nothing_to_pay', 'There is nothing to deposit for this request.')
     p = take_payment(db, case, chosen, user); case.version += 1
-    log(db, case, 'paid', f'₹{p.amount:,.2f} deposited with RECLAIM by {user.full_name}, held until the work is accepted (reference {p.reference}). Contact details exchanged.', 'requester', user)
+    log(db, case, 'paid', f'₹{p.amount:,.2f} deposited with SevaSutra by {user.full_name}, held until the work is accepted (reference {p.reference}). Contact details exchanged.', 'requester', user)
     notify.deposited(db, case, chosen)
     audit(db, user, request.state.request_id, 'reclaim.payment.held', 'reclaim_cases', case.id, None, {'amount': p.amount, 'reference': p.reference})
     db.commit()
@@ -239,7 +239,7 @@ def delivered(ident: uuid.UUID, request: Request, user: User = Depends(portal), 
     account, case, chosen, side = job(db, user, ident, lock=True)
     if side != 'provider' or case.status != 'accepted': fail(409, 'case_locked', 'Only a job in progress can be marked complete.')
     proof = list(db.scalars(select(m.CaseFile).where(m.CaseFile.case_id == case.id, m.CaseFile.kind == 'proof')))
-    if not case.service_started_at: fail(409, 'start_first', 'Start the service first. RECLAIM shares your location with the requester while you work.')
+    if not case.service_started_at: fail(409, 'start_first', 'Start the service first. SevaSutra shares your location with the requester while you work.')
     if not proof: fail(409, 'proof_required', 'Upload proof of completion first: photos of the work done, a receipt or a report.')
     days = db.get(m.Settings, case.company_id).review_days
     case.status, case.delivered_at, case.review_until, case.reminded = 'delivered', utcnow(), utcnow() + timedelta(days=days), []; case.version += 1
@@ -331,7 +331,7 @@ def assign(ident: uuid.UUID, data: Assign, request: Request, user: User = Depend
     parties = {case.account_id, chosen_response(db, case).account_id}
     if db.scalar(select(m.Member.id).where(m.Member.user_id == arb.id, m.Member.account_id.in_(parties)).limit(1)): fail(422, 'conflict_of_interest', 'This arbitrator belongs to one of the two accounts.')
     d.arbitrator_id, d.assigned_by, d.assigned_at, d.status = arb.id, user.id, utcnow(), 'assigned'; d.version += 1
-    log(db, case, 'assigned', f'RECLAIM assigned {d.code} to an independent arbitrator.', 'staff', user)
+    log(db, case, 'assigned', f'SevaSutra assigned {d.code} to an independent arbitrator.', 'staff', user)
     notify.assigned(db, case, d, arb)
     audit(db, user, request.state.request_id, 'reclaim.dispute.assigned', 'reclaim_cases', case.id, None, {'dispute': d.code, 'arbitrator': arb.full_name})
     db.commit()
