@@ -317,7 +317,7 @@ def portal_adopt_place(data: Adopt, user: User = Depends(portal), db: Session = 
 def me(user: User = Depends(portal), db: Session = Depends(get_db)):
     """What a signed-in person may know: their account and what it can do, and RECLAIM's services and cities. Never commission."""
     from .accounts import PROVIDER_TEXT, SUSPENDED_TEXT, has_selfie, membership, name_of
-    from .cases import NEEDS, PLACE_TYPES
+    from .cases import ATTENDANTS, NEEDS, PLACE_TYPES
     member, account = membership(db, user); settings = v.ensure_setup(db, user.company_id)
     services = db.scalars(select(m.Service).where(m.Service.company_id == user.company_id, m.Service.is_active).order_by(m.Service.category, m.Service.name))
     owner = member.role == 'owner'
@@ -330,7 +330,7 @@ def me(user: User = Depends(portal), db: Session = Depends(get_db)):
             'can_apply': owner and account.status == 'active' and account.provider_status in ('none', 'returned', 'rejected'),
             'categories': v.CATEGORIES,
             'services': [v.service_text(s, ('id', 'code', 'name', 'description', 'rules', 'category', 'model')) for s in services],
-            'care': {'place_types': PLACE_TYPES, 'needs': NEEDS},   # family care request choices
+            'care': {'place_types': PLACE_TYPES, 'needs': NEEDS, 'attendants': ATTENDANTS},   # family care request choices
             'kinds': v.KINDS,   # the place list itself comes from /portal/places (several thousand places)
             # places someone serves, with the services offered there: requesters choose only from these
             'served': {place: sorted(ids) for place, ids in v.served_places(db, user.company_id).items()}})

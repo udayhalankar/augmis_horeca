@@ -9,7 +9,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 def care(start_days=3, hours=6, **kw):
     start = datetime.combine(date.today() + timedelta(days=start_days), datetime.min.time(), IST).replace(hour=9)
     return {'place_type': 'hospital', 'starts_at': start.isoformat(), 'ends_at': (start + timedelta(hours=hours)).isoformat(),
-            'needs': ['wheelchair', 'hearing'], 'needs_note': 'Speaks only Marathi; medicine at 2 pm.', 'locality': 'Ruby Hall Clinic, Sassoon Road', **kw}
+            'needs': ['wheelchair', 'hearing'], 'person_age': 78, 'attendant': 'female', 'needs_note': 'Speaks only Marathi; medicine at 2 pm.', 'locality': 'Ruby Hall Clinic, Sassoon Road', **kw}
 
 
 def test_family_care_needs_a_police_verification_that_staff_check(client, rc):
@@ -42,6 +42,9 @@ def test_family_care_requests_say_place_hours_and_needs_and_reach_only_police_ch
     _, hr = register(client, rc, n=43)
     send = lambda **kw: client.post(f'{API}/portal/requests', headers=hr, json=case_form(rc, service=escort, **kw))
     assert send(**care(place_type='')).json()['error']['code'] == 'place_type_required'
+    assert send(**care(person_age=None)).json()['error']['code'] == 'age_required'
+    assert send(**care(person_age=130)).status_code == 422
+    assert send(**care(attendant='either')).status_code == 422
     assert send(**care(starts_at=None)).json()['error']['code'] == 'times_required'
     assert send(**care(hours=-1)).json()['error']['code'] == 'end_before_start'
     assert send(**care(hours=24 * 40)).json()['error']['code'] == 'care_too_long'
@@ -49,6 +52,7 @@ def test_family_care_requests_say_place_hours_and_needs_and_reach_only_police_ch
     r = send(**care()); assert r.status_code == 200, r.text
     case = r.json()
     assert case['place_type_text'] == 'Hospital or clinic' and case['needs_text'] == ['Uses a wheelchair', 'Hard of hearing or deaf']
+    assert case['person_age'] == 78 and case['attendant_text'] == 'A woman'
     assert case['preferred_date'] == str(date.today() + timedelta(days=3))                           # the day care starts
     work = client.get(f'{API}/portal/work', headers=hp).json()['open']
     seen = next(x for x in work if x['id'] == case['id'])
@@ -61,5 +65,5 @@ def test_family_care_requests_say_place_hours_and_needs_and_reach_only_police_ch
     assert case['id'] in [x['id'] for x in client.get(f'{API}/portal/work', headers=hp).json()['open']]
     # other services do not keep care details
     plain = client.post(f'{API}/portal/requests', headers=hr, json=case_form(rc, **care())).json()
-    assert plain['starts_at'] is None and plain['needs'] == [] and plain['place_type'] == ''
+    assert plain['starts_at'] is None and plain['needs'] == [] and plain['place_type'] == '' and plain['person_age'] is None and plain['attendant'] == 'any'
 

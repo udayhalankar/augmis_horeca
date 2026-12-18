@@ -26,7 +26,7 @@ export function IconTile({icon: Icon, tone: t, size = "md"}: {icon: LucideIcon; 
 }
 
 /* Themes: a choice kept on this device. Grey is the default. */
-export const THEMES = [{id: "grey", name: "Grey"}, {id: "teal", name: "Teal"}, {id: "namaste", name: "Namaste"}, {id: "orange", name: "Orange"}] as const;
+export const THEMES = [{id: "grey", name: "Grey"}, {id: "teal", name: "Teal"}, {id: "namaste", name: "Namaste"}, {id: "orange", name: "Orange"}, {id: "blue", name: "Blue"}] as const;
 export type Theme = typeof THEMES[number]["id"];
 const listeners = new Set<() => void>();
 const readTheme = (): Theme => { try { const t = localStorage.getItem("rcl-theme"); return THEMES.some(x => x.id === t) ? t as Theme : "grey"; } catch { return "grey"; } };
@@ -34,7 +34,7 @@ const subscribe = (fn: () => void) => { listeners.add(fn); window.addEventListen
 export const useTheme = () => useSyncExternalStore(subscribe, readTheme, () => "grey" as Theme);
 export function setTheme(t: Theme) { try { localStorage.setItem("rcl-theme", t); } catch { /* private mode: the choice lasts until the page closes */ } listeners.forEach(fn => fn()); }
 
-/** Three swatches to choose how RECLAIM looks. */
+/** Swatches to choose how SevaSutra looks. */
 export function ThemePicker() {
   const theme = useTheme();
   return <fieldset className="rcl-themes"><legend>Theme</legend>

@@ -190,6 +190,10 @@ test('the family asks for Shraddh; the priest responds; the family chooses and p
  await expect(p.getByText(/Subscription paid until/)).toBeVisible();const card=p.getByRole('link',{name:new RegExp(`Shraddh for my father ${stamp.slice(-4)}`)});await card.click();
  await expect(p).toHaveURL(/\/reclaim-portal\/work\/[0-9a-f-]{36}$/);await expect(p.getByText('Trimbakeshwar, Nashik')).toBeVisible();await expect(p.getByText('Hotel Sai')).toHaveCount(0);
  await p.getByRole('button',{name:'Offer different terms'}).click();await p.getByRole('spinbutton',{name:/Your price/}).fill('5500');
+ await expect(p.getByRole('group',{name:'Date you can do it'})).toHaveCount(0);await p.getByRole('button',{name:/^Date you can do it/}).click();   // the day strip opens when tapped
+ await p.getByRole('group',{name:'Date you can do it'}).locator('.rcl-day:not(.is-any)').nth(3).click();
+ await expect(p.getByRole('group',{name:'Date you can do it'})).toHaveCount(0);await expect(p.getByRole('button',{name:/^Date you can do it/})).not.toContainText('Same as asked');
+ await p.screenshot({path:'artifacts/reclaim-offer-date.png'});
  await p.getByRole('group',{name:'Your price includes'}).getByText('Pooja samagri or materials').click();
  await p.getByRole('textbox',{name:/Short note/}).fill('Samagri included. Call me on 98200 12345');await p.getByRole('button',{name:'Send my terms'}).click();
  await expect(p.getByRole('alert').filter({hasText:'phone number'})).toBeVisible();await p.screenshot({path:'artifacts/reclaim-terms-refused.png'});   // contact details are refused
@@ -230,13 +234,31 @@ test('the family asks for Shraddh; the priest responds; the family chooses and p
  await expect(staff.getByRole('heading',{name:'Disputes'})).toBeVisible();await expect(staff.getByText(/No dispute is waiting|RECLAIM Arbitrator role/).first()).toBeVisible();await staff.close();
 });
 
-test('family care asks for the kind of place, start and end times and special needs',async({page,browser})=>{test.setTimeout(150000);await page.setViewportSize({width:420,height:900});
+test('family care asks for the kind of place, start and end times, the person\'s age and needs, and the attendant preferred',async({page,browser})=>{test.setTimeout(150000);await page.setViewportSize({width:420,height:900});
  const staff=await staffApi(browser);const setup=await(await staff.request.get('/api/reclaim/admin/setup')).json();const s=setup.services.find((x:{code:string})=>x.code==='elder-escort');
  const turn=async(on:boolean)=>{const now=(await(await staff.request.get('/api/reclaim/admin/setup')).json()).services.find((x:{code:string})=>x.code==='elder-escort');
   const r=await staff.request.put(`/api/reclaim/admin/services/${s.id}`,{headers:{Origin:origin},data:{...Object.fromEntries(['name','description','rules','category','model','version'].map(k=>[k,now[k]])),is_active:on}});expect(r.status(),await r.text()).toBe(200);};
  await turn(true);
  try{
-  await reclaimLogin(page,family);await page.goto('/reclaim-portal/requests/new');
+  await reclaimLogin(page,family);   // Home links to the places with providers, on a page of their own; a request can start from one
+  await page.getByRole('link',{name:/See places with providers/}).click();await expect(page).toHaveURL(/\/reclaim-portal\/places$/);
+  await expect(page.getByRole('heading',{name:'Maharashtra'})).toBeVisible();await page.getByRole('searchbox',{name:'Search places'}).fill('nashik');
+  const nashik=page.locator('.rcl-served li').filter({has:page.getByText('Nashik',{exact:true})}).first();await expect(nashik).toContainText('Shraddh');
+  await page.screenshot({path:'artifacts/reclaim-places-with-providers.png',fullPage:true});
+  await nashik.getByRole('link',{name:'Ask here'}).click();await expect(page.getByRole('button',{name:/^Where Nashik/})).toBeVisible();
+  // the Blue theme: services as simple rows that open; a service starts a request
+  await page.goto('/reclaim-portal/account');await page.locator('.rcl-themes label').filter({hasText:'Blue'}).click();await expect(page.getByRole('radio',{name:'Blue'})).toBeChecked();await page.goto('/reclaim-portal');
+  const pitru=page.getByRole('button',{name:/Pitru Seva/});await expect(pitru).toHaveAttribute('aria-expanded','false');await pitru.click();
+  await expect(pitru).toHaveAttribute('aria-expanded','true');await page.screenshot({path:'artifacts/reclaim-theme-blue.png',fullPage:true});
+  await page.locator('.rcl-cat-services').getByRole('link',{name:/^Shraddh/}).click();await expect(page).toHaveURL(/\/requests\/new\?service=/);
+  await expect(page.getByRole('button',{name:/^Service Shraddh/})).toBeVisible();
+  // other services ask for a date alone, opened when tapped
+  await expect(page.getByRole('group',{name:'Preferred date'})).toHaveCount(0);await page.getByRole('button',{name:/^Preferred date/}).click();
+  await page.getByRole('group',{name:'Preferred date'}).locator('.rcl-day:not(.is-any)').nth(5).click();
+  await expect(page.getByRole('group',{name:'Preferred date'})).toHaveCount(0);await expect(page.getByRole('button',{name:/^Preferred date \w{3}, \d+ \w{3}/})).toBeVisible();
+  await page.getByRole('button',{name:/^Preferred date/}).click();await page.screenshot({path:'artifacts/reclaim-preferred-date.png'});
+  await page.getByRole('group',{name:'Preferred date'}).getByRole('button',{name:/Any date/}).click();await expect(page.getByRole('button',{name:/^Preferred date Any date/})).toBeVisible();
+  await page.goto('/reclaim-portal/requests/new');
   await page.getByRole('button',{name:/^Service/}).click();const sheet=page.getByRole('dialog',{name:'Choose a service'});await sheet.getByPlaceholder(/Search/).fill('accompany');await sheet.getByRole('button',{name:/^Accompany an elder/}).first().click();await expect(sheet).toHaveCount(0);
   await expect(page.getByLabel('Area or temple')).toHaveCount(0);
   await expect(page.getByRole('radiogroup',{name:'Kind of place'})).toHaveCount(0);   // closed until tapped
@@ -255,6 +277,9 @@ test('family care asks for the kind of place, start and end times and special ne
   const needs=page.getByRole('group',{name:'Special needs'});await needs.getByText('Uses a wheelchair').click();await needs.getByText('Hard of hearing or deaf').click();
   await expect(needs.getByRole('checkbox',{name:'Uses a wheelchair'})).toBeChecked();
   await page.getByLabel(/Other needs/).fill('Speaks only Marathi; takes medicine at 2 pm.');
+  await page.getByRole('spinbutton',{name:'Age of the person'}).fill('78');
+  const attendant=page.getByRole('radiogroup',{name:'Attendant you would prefer'});await expect(attendant.getByRole('radio',{name:'No preference'})).toHaveAttribute('aria-checked','true');
+  await attendant.getByRole('radio',{name:'A woman'}).click();await expect(attendant.getByRole('radio',{name:'A woman'})).toHaveAttribute('aria-checked','true');
   await expect(page.getByText(/police verification checked by SevaSutra/)).toBeVisible();
   await page.screenshot({path:'artifacts/reclaim-family-care-form.png',fullPage:true});
  }finally{await turn(false);await staff.close();}

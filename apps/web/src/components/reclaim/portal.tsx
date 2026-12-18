@@ -6,7 +6,7 @@ import Link from "next/link";
 import {usePathname, useRouter} from "next/navigation";
 import {BadgeCheck, Bell, Briefcase, Navigation, Video, Camera, CheckCircle2, ChevronRight, CircleUserRound, Clock, CreditCard, FileCheck2, Home, Inbox, LogOut, MapPin, Menu, PenLine, Plus, Scale, Sparkles, Star, Wrench, X, XCircle} from "lucide-react";
 import {GROUP, IconTile, ThemePicker, serviceIcon, tone, useTheme} from "./look";
-import {CardRow, placeName, usePlaces} from "./pickers";
+import {CardRow, usePlaces} from "./pickers";
 import {ApiError} from "@nexahoreca/api-client";
 import {api} from "@/lib/api";
 import "./reclaim.css";
@@ -16,7 +16,7 @@ export type Me = {full_name: string; email: string; is_open: boolean;
   account: {code: string; name: string; holder: "individual" | "business"; status: "active" | "suspended"; provider_status: "none" | "pending" | "returned" | "approved" | "rejected";
     role: "owner" | "member"; status_text: string; review_note: string};
   has_photo: boolean; country: string; can_request: boolean; can_offer: boolean; can_apply: boolean; categories: Record<string, string>;
-  services: Service[]; served: Record<string, string[]>; care: {place_types: Record<string, string>; needs: Record<string, string>}};
+  services: Service[]; served: Record<string, string[]>; care: {place_types: Record<string, string>; needs: Record<string, string>; attendants: Record<string, string>}};
 // eslint-disable-next-line @next/next/no-img-element -- a small fixed SVG; no resizing needed
 export const Brand = () => <span className="rcl-brand"><img src="/sevasutra/icon.svg" alt="" width={40} height={40}/>SevaSutra</span>;
 const signOut = () => fetch("/api/auth/logout", {method: "POST"});
@@ -176,7 +176,7 @@ function Updates() {
 }
 
 function PortalHome() {
-  const {me} = usePortal();
+  const {me} = usePortal(); const theme = useTheme();
   const groups = Object.entries(me.categories).map(([key, label]) => [key, label, me.services.filter(s => s.category === key)] as const).filter(([, , list]) => list.length);
   const canAsk = me.can_request && me.is_open;
   return <><h1 className="rcl-hello">Namaste, {me.full_name.split(" ")[0]}<span>What can SevaSutra do for you today?</span></h1>
@@ -188,19 +188,30 @@ function PortalHome() {
     {me.can_apply && me.account.provider_status === "none" && <Link className="rcl-offer" href="/reclaim-portal/offer"><IconTile icon={BadgeCheck} tone="teal"/>
       <span><strong>Offer your services</strong><span>Priests, helpers and businesses: apply once, then respond to requests.</span></span><ChevronRight aria-hidden="true"/></Link>}
     <h2 className="rcl-section-title">What you can ask for</h2>
-    {groups.map(([key, label, list]) => { const g = GROUP[key] || GROUP.other;
+    {theme === "blue" ? <CategoryList groups={groups} canAsk={canAsk}/> : groups.map(([key, label, list]) => { const g = GROUP[key] || GROUP.other;
       return <CardRow key={key} name={label} className={`rcl-group is-${g.tone}`} title={<h3 id={`group-${key}`}><IconTile icon={g.icon} tone={g.tone} size="sm"/>{label}</h3>}>{list.map(s => { const body = <><IconTile icon={serviceIcon(s.code, s.category)} tone={tone(s.category)}/><strong>{s.name}</strong><span>{s.description}</span></>;
           return canAsk ? <Link key={s.id} className={`rcl-service is-${tone(s.category)}`} href={`/reclaim-portal/requests/new?service=${s.id}`}>{body}</Link>
             : <article key={s.id} className={`rcl-service is-${tone(s.category)}`}>{body}</article>; })}</CardRow>; })}
     <ServedPlaces/></>;
 }
 
-/** The places where at least one checked provider works (not every listed place: there are thousands). */
+/** Simple rows, one per group of services; a row opens to list its services, and a service starts a request (Blue theme). */
+function CategoryList({groups, canAsk}: {groups: (readonly [string, string, Service[]])[]; canAsk: boolean}) {
+  const [open, setOpen] = useState("");
+  return <ul className="rcl-catlist">{groups.map(([key, label, list]) => { const g = GROUP[key] || GROUP.other; const on = open === key;
+    return <li key={key} className={on ? "is-open" : undefined}>
+      <button type="button" className="rcl-cat" aria-expanded={on} aria-controls={`cat-${key}`} onClick={() => setOpen(on ? "" : key)}>
+        <IconTile icon={g.icon} tone={g.tone} size="sm"/><span>{label}</span><small>{list.length}</small><ChevronRight aria-hidden="true" className="rcl-cat-arrow"/></button>
+      {on && <ul id={`cat-${key}`} className="rcl-cat-services">{list.map(s => { const body = <><IconTile icon={serviceIcon(s.code, s.category)} tone={tone(s.category)} size="sm"/>
+          <span><strong>{s.name}</strong><small>{s.description}</small></span>{canAsk && <ChevronRight aria-hidden="true"/>}</>;
+        return <li key={s.id}>{canAsk ? <Link href={`/reclaim-portal/requests/new?service=${s.id}`}>{body}</Link> : <div>{body}</div>}</li>; })}</ul>}</li>; })}</ul>;
+}
+
+/** A link to the places where at least one checked provider works (a page of its own: the list can be long). */
 function ServedPlaces() {
-  const {me} = usePortal(); const all = usePlaces(); const [more, setMore] = useState(false);
-  const served = (all || []).filter(p => me.served[p.id]).sort((a, b) => a.name.localeCompare(b.name));
-  if (!served.length) return null;
-  const shown = more ? served : served.slice(0, 24);
-  return <><h2 className="rcl-section-title">Places with providers</h2><ul className="rcl-cities">{shown.map(x => <li key={x.id}><MapPin aria-hidden="true"/>{placeName(x)}<small>{x.district || x.state}</small></li>)}</ul>
-    {served.length > shown.length && <p><button type="button" className="button-text" onClick={() => setMore(true)}>Show all {served.length} places</button></p>}</>;
+  const {me} = usePortal(); const all = usePlaces();
+  const count = (all || []).filter(p => me.served[p.id]).length;
+  if (!count) return null;
+  return <Link className="rcl-card rcl-served-link" href="/reclaim-portal/places"><MapPin aria-hidden="true"/><span><strong>See places with providers</strong>
+    <small>{count} place{count === 1 ? "" : "s"} where checked providers work</small></span><ChevronRight aria-hidden="true"/></Link>;
 }

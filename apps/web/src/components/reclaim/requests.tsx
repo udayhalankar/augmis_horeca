@@ -10,13 +10,14 @@ import {JobPanel, type Job} from "./job";
 import {RatingLine, ReviewForm, ReviewItem, type Rating, type Review} from "./profile";
 import {History, type Event} from "./history";
 import {tryLocation} from "./location";
-import {CityPicker, DatePicker, Expander, ServicePicker, WhenPicker, usePlaces} from "./pickers";
+import {CityPicker, DayPicker, Expander, ServicePicker, WhenPicker, usePlaces} from "./pickers";
 
 export type MyRequest = CaseSummary & {responses: number; waiting: number};
 export type CaseSummary = {id: string; code: string; status: string; status_text: string; service: string; service_id: string; category: string; model: "commission" | "subscription";
   city: string; city_id: string; title: string; details: string; locality: string; preferred_date: string | null; budget: string | null; published_at: string | null; created_at: string} & Care;
-/** Family care: the kind of place, when care starts and ends, and the person's special needs. */
-export type Care = {place_type: string; place_type_text: string; starts_at: string | null; ends_at: string | null; needs: string[]; needs_text: string[]; needs_note: string};
+/** Family care: the kind of place, when care starts and ends, the person's age and special needs, and the attendant the family would prefer. */
+export type Care = {place_type: string; place_type_text: string; starts_at: string | null; ends_at: string | null; needs: string[]; needs_text: string[]; needs_note: string;
+  person_age: number | null; attendant: string; attendant_text: string};
 /** "Mon, 22 Dec, 9:00 am" in the reader's own time */
 export const when = (x: string) => new Date(x).toLocaleString("en-IN", {weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit"});
 /** "6 hours", "2 days 4 hours" */
@@ -29,6 +30,7 @@ export function lasts(from: string, to: string) {
 export function careFacts(c: Care): [string, string][] {
   if (!c.starts_at || !c.ends_at) return [];
   return [["Kind of place", c.place_type_text || "—"], ["Care starts", when(c.starts_at)], ["Care ends", `${when(c.ends_at)} (${lasts(c.starts_at, c.ends_at)})`],
+    ["Person's age", c.person_age ? `${c.person_age} years` : "—"], ["Attendant preferred", c.attendant_text || "No preference"],
     ["Special needs", [...c.needs_text, c.needs_note].filter(Boolean).join("; ") || "None given"]];
 }
 type Response = {id: string; provider: string; provider_id: string; rating: Rating; provider_city: string; price: string; kind: "accept" | "counter"; included: string[]; note: string; available_on: string | null; status: string; created_at: string;
@@ -67,7 +69,7 @@ function RequestsPage() {
 }
 
 type Form = {service_id: string; city_id: string; title: string; details: string; locality: string; address: string; preferred_date: string; budget: string;
-  place_type: string; start_day: string; start_time: string; end_day: string; end_time: string; needs: string[]; needs_note: string};
+  place_type: string; start_day: string; start_time: string; end_day: string; end_time: string; needs: string[]; needs_note: string; person_age: string; attendant: string};
 const pad = (n: number) => String(n).padStart(2, "0");
 const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 /** a day and HH:MM in the person's own time, as an exact moment */
@@ -81,9 +83,9 @@ export function ReclaimEditRequest() { return <PortalFrame><RequestForm edit/></
 
 function RequestForm({edit}: {edit?: boolean}) {
   const {me} = usePortal(); const router = useRouter(); const {id} = useParams<{id?: string}>();
-  const picked = useSearchParams().get("service") || "";
-  const [v, setV] = useState<Form>({service_id: me.services.some(s => s.id === picked) ? picked : "", city_id: "", title: "", details: "", locality: "", address: "", preferred_date: "", budget: "",
-    place_type: "", start_day: "", start_time: "", end_day: "", end_time: "", needs: [], needs_note: ""});
+  const params = useSearchParams(); const picked = params.get("service") || ""; const place = params.get("place") || "";   // from Home or Places with providers
+  const [v, setV] = useState<Form>({service_id: me.services.some(s => s.id === picked) ? picked : "", city_id: place, title: "", details: "", locality: "", address: "", preferred_date: "", budget: "",
+    place_type: "", start_day: "", start_time: "", end_day: "", end_time: "", needs: [], needs_note: "", person_age: "", attendant: "any"});
   const [near, setNear] = useState<{city: string; items: {name: string; near: string}[]}>({city: "", items: []});
   useEffect(() => {   // temples near the chosen place, suggested for "Area or temple"
     if (!v.city_id) return;
@@ -96,11 +98,12 @@ function RequestForm({edit}: {edit?: boolean}) {
     if (!edit || !id) return;
     void api.request<Mine>(`/reclaim/portal/requests/${id}`).then(c => { const [start_day, start_time] = parts(c.starts_at), [end_day, end_time] = parts(c.ends_at);
       setV({service_id: c.service_id, city_id: c.city_id, title: c.title, details: c.details, locality: c.locality, address: c.address, preferred_date: c.preferred_date || "", budget: c.budget || "",
-        place_type: c.place_type, start_day, start_time, end_day, end_time, needs: c.needs, needs_note: c.needs_note}); setVersion(c.version); }).catch(setError);
+        place_type: c.place_type, start_day, start_time, end_day, end_time, needs: c.needs, needs_note: c.needs_note,
+        person_age: c.person_age ? String(c.person_age) : "", attendant: c.attendant || "any"}); setVersion(c.version); }).catch(setError);
   }, [edit, id]);
   const service = me.services.find(s => s.id === v.service_id);
   const family = service?.category === "family";
-  const [opened, setOpened] = useState<"" | "place" | "start" | "end">("");   // one of kind of place, start or end is open at a time
+  const [opened, setOpened] = useState<"" | "place" | "start" | "end" | "date">("");   // one of kind of place, start, end or date is open at a time
   const toggle = (x: typeof opened) => () => setOpened(o => o === x ? "" : x);
   const starts = moment(v.start_day, v.start_time), ends = moment(v.end_day, v.end_time);
   // only places where a checked provider offers this service (or any service, before one is chosen), directly or in the town an area or temple is in;
@@ -114,13 +117,15 @@ function RequestForm({edit}: {edit?: boolean}) {
     e.preventDefault(); setError(null);
     if (!v.service_id) { setError(new Error("Choose a service.")); return; }
     if (!v.city_id) { setError(new Error("Choose where it is needed.")); return; }
+    if (family && !v.person_age) { setError(new Error("Give the age of the person who needs care.")); return; }
     if (family && !v.place_type) { setError(new Error("Choose the kind of place: home, hospital, temple…")); return; }
     if (family && (!starts || !ends)) { setError(new Error("Choose the day and time care starts and ends.")); return; }
     if (family && starts && ends && ends <= starts) { setError(new Error("Care must end after it starts.")); return; }
     setBusy(true);
     const {start_day, start_time, end_day, end_time, ...rest} = v; void start_day; void start_time; void end_day; void end_time;
     const body = {...rest, preferred_date: family ? null : v.preferred_date || null, budget: v.budget || null,
-      ...(family ? {starts_at: starts, ends_at: ends} : {place_type: "", starts_at: null, ends_at: null, needs: [], needs_note: ""})};
+      ...(family ? {starts_at: starts, ends_at: ends, person_age: Number(v.person_age)}
+        : {place_type: "", starts_at: null, ends_at: null, needs: [], needs_note: "", person_age: null, attendant: "any"})};
     try {
       const c = edit ? await api.request<Mine>(`/reclaim/portal/requests/${id}`, "PUT", {...body, version})
         : await api.request<Mine>("/reclaim/portal/requests", "POST", {...body, location: await tryLocation()});   // shared if the person allows; only staff see it
@@ -160,11 +165,20 @@ function RequestForm({edit}: {edit?: boolean}) {
           <div className="rcl-wide rcl-field"><WhenPicker label="Care ends" day={v.end_day} time={v.end_time} min={v.start_day || today} max={yearAhead} open={opened === "end"} onToggle={toggle("end")}
             onChange={(d, t) => setV({...v, end_day: d, end_time: t})}/>
             {starts && ends && <small role="status">{ends > starts ? `Care for ${lasts(starts, ends)}.` : "Care must end after it starts."}</small>}</div></>
-        : <div className="rcl-wide rcl-field"><span className="rcl-picker-label">Preferred date</span>
-          <DatePicker label="Preferred date" value={v.preferred_date} onChange={x => setV({...v, preferred_date: x})} min={today} max={yearAhead} emptyLabel="Any date"/></div>}
+        : <div className="rcl-wide"><DayPicker label="Preferred date" day={v.preferred_date} onChange={x => setV({...v, preferred_date: x})} min={today} max={yearAhead} anyLabel="Any date"
+            open={opened === "date"} onToggle={toggle("date")}/></div>}
         <label>Your budget in ₹<input type="number" inputMode="decimal" required min={1} step="1" {...field("budget")}/><small>What you will pay. Providers can accept it, or offer their own price.</small></label>
       </div></fieldset>
       {family && <fieldset className="rcl-section"><legend>About the person</legend>
+        <div className="rcl-fields">
+          <label>Age of the person<input type="number" inputMode="numeric" required min={1} max={120} step={1} placeholder="e.g. 78" {...field("person_age")}/>
+            <small>Helps the attendant prepare.</small></label>
+          <div className="rcl-field"><p className="rcl-legend" id="rcl-attendant">Attendant you would prefer</p>
+            <div className="rcl-chips" role="radiogroup" aria-labelledby="rcl-attendant">{Object.entries(me.care.attendants).map(([key, text]) =>
+              <button key={key} type="button" role="radio" aria-checked={v.attendant === key} className={`rcl-chip${v.attendant === key ? " is-dark" : ""}`}
+                onClick={() => setV({...v, attendant: key})}>{text}</button>)}</div>
+            <small>Attendants see your preference before they respond.</small></div>
+        </div>
         <div className="rcl-choices" role="group" aria-label="Special needs"><p className="rcl-legend">Special needs (tick all that apply)</p>
           {Object.entries(me.care.needs).map(([key, text]) => <label key={key} className="rcl-choice"><input type="checkbox" checked={v.needs.includes(key)}
             onChange={() => setV({...v, needs: v.needs.includes(key) ? v.needs.filter(x => x !== key) : [...v.needs, key]})}/><span><strong>{text}</strong></span></label>)}</div>

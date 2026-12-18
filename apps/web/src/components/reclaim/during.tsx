@@ -6,7 +6,7 @@ import {MapPin, Navigation, Play, Video, X} from "lucide-react";
 import {api} from "@/lib/api";
 import {Problem} from "./portal";
 import {DENIED, canOpenSettings, getLocation, openAppSettings} from "./location";
-import {DatePicker, TimeSlots} from "./pickers";
+import {WhenPicker} from "./pickers";
 
 export type Meeting = {kind: "link" | "jitsi"; url: string; at: string};
 export type Spot = {lat: string; lng: string; accuracy: number; at: string; map: string};
@@ -18,7 +18,8 @@ const localInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 6
 
 export function MeetingCard({caseId, meeting, canSet, onChange}: {caseId: string; meeting: Meeting | null; canSet: boolean; onChange: (next: unknown) => void}) {
   const [open, setOpen] = useState(false); const [kind, setKind] = useState<"link" | "jitsi">("link"); const [url, setUrl] = useState("");
-  const [date, setDate] = useState(() => localInput(new Date(Date.now() + 86400000)).slice(0, 10)); const [time, setTime] = useState("10:00"); const [busy, setBusy] = useState(false); const [error, setError] = useState<unknown>(null);
+  const [date, setDate] = useState(() => localInput(new Date(Date.now() + 86400000)).slice(0, 10)); const [time, setTime] = useState("10:00"); const [whenOpen, setWhenOpen] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState<unknown>(null);
+  const now = new Date(); const today = localInput(now).slice(0, 10); now.setDate(now.getDate() + 364); const yearAhead = localInput(now).slice(0, 10);
   async function save(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError(null);
     try { onChange(await api.request(`/reclaim/portal/jobs/${caseId}/meeting`, "PUT", {kind, url: kind === "link" ? url.trim() : "", at: new Date(`${date}T${time}`).toISOString()})); setOpen(false); }
@@ -40,8 +41,8 @@ export function MeetingCard({caseId, meeting, canSet, onChange}: {caseId: string
         <label className={kind === "jitsi" ? "is-on" : ""}><input type="radio" name="meeting-kind" checked={kind === "jitsi"} onChange={() => setKind("jitsi")}/>Create a Jitsi room</label></div>
       {kind === "link" ? <label>Meeting link<input type="url" required maxLength={500} placeholder="https://meet.google.com/…" value={url} onChange={e => setUrl(e.target.value)}/><small>Google Meet, Zoom, WhatsApp or any https link.</small></label>
         : <p className="muted">SevaSutra makes a private Jitsi room. The first person to join may be asked to sign in with Google or GitHub to open it.</p>}
-      <div className="rcl-field"><span className="rcl-picker-label">Date</span><DatePicker label="Meeting date" value={date} onChange={x => x && setDate(x)} min={localInput(new Date()).slice(0, 10)}/></div>
-      <div className="rcl-field"><span className="rcl-picker-label">Time</span><TimeSlots label="Meeting time" value={time} onChange={setTime}/></div>
+      <div className="rcl-field"><WhenPicker label="Meeting" day={date} time={time} onChange={(d, t) => { if (d) setDate(d); setTime(t); }} min={today} max={yearAhead}
+        open={whenOpen} onToggle={() => setWhenOpen(o => !o)}/></div>
       <div className="rcl-row"><button className="button-primary" disabled={busy}>{busy ? "Saving…" : "Save meeting"}</button><button type="button" className="button-text" onClick={() => setOpen(false)}>Cancel</button></div></form>}
     <Problem error={error}/></section>;
 }

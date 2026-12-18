@@ -9,7 +9,7 @@ import {PortalFrame, Problem, StatusBanner, day, rupees, usePortal} from "./port
 import {CaseCard, StatusPill, careFacts, when, type CaseSummary} from "./requests";
 import {JobPanel, type Job} from "./job";
 import {History, type Event} from "./history";
-import {DatePicker} from "./pickers";
+import {DayPicker} from "./pickers";
 import {ReviewItem, type Review} from "./profile";
 
 type MyResponse = {id: string; price: string; kind: "accept" | "counter"; included: string[]; note: string; available_on: string | null; status: "sent" | "withdrawn" | "accepted" | "declined"; created_at: string};
@@ -43,6 +43,7 @@ export function ReclaimWorkCase() { return <PortalFrame><WorkCasePage/></PortalF
 function WorkCasePage() {
   const {id} = useParams<{id: string}>(); const [c, setC] = useState<WorkCase | null>(null); const [error, setError] = useState<unknown>(null); const [busy, setBusy] = useState(false);
   const [v, setV] = useState({price: "", available_on: "", included: [] as string[], note: ""}); const [mode, setMode] = useState<"choose" | "confirm" | "terms">("choose");
+  const [dateOpen, setDateOpen] = useState(false);
   const load = useCallback(() => api.request<WorkCase>(`/reclaim/portal/work/${id}`).then(setC).catch(setError), [id]);
   useEffect(() => { void load(); }, [load]);
   async function send(body: unknown) {
@@ -57,7 +58,7 @@ function WorkCasePage() {
   const back = <Link className="button-text rcl-back" href="/reclaim-portal/work"><ArrowLeft aria-hidden="true"/>Work</Link>;
   if (!c) return <>{back}<Problem error={error}/>{!error && <p>Loading…</p>}</>;
   const r = c.my_response; const canSend = c.status === "open" && (!r || r.status === "withdrawn" || r.status === "declined");
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10); const ahead = new Date(); ahead.setDate(ahead.getDate() + 364); const yearAhead = ahead.toISOString().slice(0, 10);
   return <>{back}<div className="rcl-title"><div><p className="rcl-eyebrow">{c.code} · {c.service}</p><h1>{c.title}</h1></div><StatusPill c={c}/></div>{mode !== "terms" && <Problem error={error}/>}
     {r?.status === "accepted" && <section className="rcl-card rcl-chosen"><h2><CheckCircle2 aria-hidden="true"/>You were chosen</h2><p>Your price {rupees(r.price)}{r.available_on && ` · ${day(r.available_on)}`}</p>
       {c.requester ? <><p className="rcl-contact"><Phone aria-hidden="true"/><a href={`tel:${c.requester.phone}`}>{c.requester.name}: {c.requester.phone}</a></p>{c.requester.address && <p><MapPin aria-hidden="true"/> {c.requester.address}</p>}
@@ -81,8 +82,8 @@ function WorkCasePage() {
             <button type="button" className="button-secondary" onClick={() => { setError(null); setMode("terms"); }}>Offer different terms</button></div>}</section>}
     {canSend && mode === "terms" && <form method="post" className="rcl-card" onSubmit={offer}><h2>Offer different terms</h2><fieldset disabled={busy} className="rcl-plain"><div className="rcl-fields">
       <label>Your price in ₹<input type="number" inputMode="decimal" required min={1} step="1" value={v.price} onChange={e => setV({...v, price: e.target.value})}/><small>The requester offered {rupees(c.budget)}.</small></label>
-      <div className="rcl-wide rcl-field"><span className="rcl-picker-label">Date you can do it</span>
-        <DatePicker label="Date you can do it" value={v.available_on} onChange={x => setV({...v, available_on: x})} min={today} emptyLabel="Same as asked"/>
+      <div className="rcl-wide rcl-field"><DayPicker label="Date you can do it" day={v.available_on} onChange={x => setV({...v, available_on: x})} min={today} max={yearAhead}
+          anyLabel="Same as asked" open={dateOpen} onToggle={() => setDateOpen(o => !o)}/>
         <small>{c.preferred_date ? `They asked for ${day(c.preferred_date)}.` : "They are flexible."}</small></div></div>
       <div className="rcl-choices" role="group" aria-label="Your price includes"><p className="rcl-legend">Your price includes</p>
         <div className="rcl-chips">{Object.entries(c.included_options).map(([key, label]) => <label key={key} className="rcl-chip"><input type="checkbox" checked={v.included.includes(key)}

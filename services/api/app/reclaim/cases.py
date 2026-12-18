@@ -7,7 +7,7 @@
 - A case is shown first to approved providers serving its place. While nobody has answered, each further response window
   (provider_response_hours) widens it by RING_KM, and at least to the next nearest place.
 - Subscription services are shown only to providers with an active subscription.
-- Family care requests say the kind of place, when care starts and ends, and the person's special needs. They are shown only to providers
+- Family care requests say the kind of place, when care starts and ends, the person's age and special needs, and the attendant the family would prefer. They are shown only to providers
   whose police verification staff have checked."""
 import re
 import uuid
@@ -49,6 +49,7 @@ PLACE_TYPES = {'home': 'Home', 'hospital': 'Hospital or clinic', 'worship': 'Tem
 NEEDS = {'wheelchair': 'Uses a wheelchair', 'walking': 'Needs help walking (stick or walker)', 'bedridden': 'Bedridden or needs lifting',
          'vision': 'Low vision or blind', 'hearing': 'Hard of hearing or deaf', 'speech': 'Speech difficulty', 'memory': 'Memory loss or dementia',
          'medical': 'Uses medical equipment (e.g. oxygen)', 'diet': 'Special diet (e.g. diabetic)'}
+ATTENDANTS = {'any': 'No preference', 'female': 'A woman', 'male': 'A man'}
 CARE_DAYS = 31   # longest single family care booking
 RING_KM = 20   # how much further an unanswered request reaches with each response window
 STATUS_TEXT = {'open': 'Open: providers can respond', 'in_review': 'Being checked by SevaSutra', 'returned': 'Returned: please change and send again',
@@ -69,6 +70,8 @@ class CaseInput(Input):
     ends_at: datetime | None = None
     needs: list[Literal['wheelchair', 'walking', 'bedridden', 'vision', 'hearing', 'speech', 'memory', 'medical', 'diet']] = Field(default_factory=list, max_length=9)
     needs_note: str = Field(default='', max_length=500)
+    person_age: int | None = Field(default=None, ge=1, le=120)    # family care: the person being cared for
+    attendant: Literal['any', 'female', 'male'] = 'any'           # family care: the attendant the family would prefer
     budget: Decimal = Field(gt=0, le=10_000_000, max_digits=12, decimal_places=2)   # what the requester will pay; providers accept it or offer other terms
     location: Place | None = None      # where the requester is when posting, if they share it; only staff see it
 
@@ -147,7 +150,9 @@ def care_terms(service, data):
     Other services do not keep these."""
     if service.category != FAMILY:
         data.place_type, data.starts_at, data.ends_at, data.needs, data.needs_note = '', None, None, [], ''
+        data.person_age, data.attendant = None, 'any'
         return
+    if not data.person_age: fail(422, 'age_required', "Give the age of the person who needs care.")
     if not data.place_type: fail(422, 'place_type_required', 'Choose the kind of place: home, hospital, temple…')
     if not data.starts_at or not data.ends_at: fail(422, 'times_required', 'Give the date and time care starts and ends.')
     if not data.starts_at.tzinfo or not data.ends_at.tzinfo: fail(422, 'times_required', 'Give the times with their time zone.')
@@ -234,6 +239,7 @@ def public_case(db, case, service=None):
             'details': case.details, 'locality': case.locality, 'preferred_date': case.preferred_date, 'budget': case.budget,
             'place_type': case.place_type, 'place_type_text': PLACE_TYPES.get(case.place_type, ''), 'starts_at': case.starts_at, 'ends_at': case.ends_at,
             'needs': case.needs or [], 'needs_text': [NEEDS[x] for x in case.needs or [] if x in NEEDS], 'needs_note': case.needs_note,
+            'person_age': case.person_age, 'attendant': case.attendant, 'attendant_text': ATTENDANTS.get(case.attendant, ''),
             'published_at': case.published_at, 'created_at': case.created_at}
 
 

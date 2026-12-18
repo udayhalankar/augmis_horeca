@@ -227,6 +227,8 @@ class Case(Owned, Base):
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     needs: Mapped[list] = mapped_column(JSONB, default=list)                    # family care: special needs (cases.NEEDS); providers see them
     needs_note: Mapped[str] = mapped_column(Text, default='')                   # family care: other needs, in the person's words
+    person_age: Mapped[int | None] = mapped_column(Integer, nullable=True)       # family care: age of the person cared for
+    attendant: Mapped[str] = mapped_column(String(10), default='any')           # family care: preferred attendant (cases.ATTENDANTS)
     budget: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     status: Mapped[str] = mapped_column(String(20), index=True)
     flags: Mapped[list] = mapped_column(JSONB, default=list)    # why it waits for a reviewer

@@ -1,5 +1,5 @@
 "use client";
-/* RECLAIM's own pickers, made for phones: a row of cards with left/right arrows, a month calendar, time slots, and a service chooser. */
+/* RECLAIM's own pickers, made for phones: a row of cards with left/right arrows, a strip of days, time slots, and a service chooser. */
 import {Children, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode} from "react";
 import {ArrowLeft, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Landmark, Map as MapIcon, MapPin, Search, X} from "lucide-react";
 import {api} from "@/lib/api";
@@ -60,30 +60,6 @@ export function Modal({title, onClose, children, keep, onClick}: {title: string;
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const parse = (x: string) => { const [y, m, d] = x.split("-").map(Number); return new Date(y, m - 1, d); };
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-/** A month calendar with round day buttons. value and min/max are YYYY-MM-DD; empty value means none chosen. */
-export function DatePicker({label, value, onChange, min, max, emptyLabel}: {label: string; value: string; onChange: (x: string) => void; min?: string; max?: string; emptyLabel?: string}) {
-  const start = value ? parse(value) : min ? parse(min) : new Date();
-  const [month, setMonth] = useState(() => new Date(start.getFullYear(), start.getMonth(), 1));
-  const first = (month.getDay() + 6) % 7;   // Monday first
-  const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const cells = [...Array(first).fill(null), ...Array.from({length: count}, (_, n) => new Date(month.getFullYear(), month.getMonth(), n + 1))];
-  const minM = min ? new Date(parse(min).getFullYear(), parse(min).getMonth(), 1) : null; const maxM = max ? new Date(parse(max).getFullYear(), parse(max).getMonth(), 1) : null;
-  const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1));
-  const today = iso(new Date());
-  return <div className="rcl-calendar" role="group" aria-label={label}>
-    <div className="rcl-cal-head">
-      <span className="rcl-chip is-dark"><CalendarDays aria-hidden="true"/>{month.toLocaleDateString("en-IN", {month: "long", year: "numeric"})}</span>
-      {emptyLabel && <button type="button" className={`rcl-chip${value ? "" : " is-dark"}`} aria-pressed={!value} onClick={() => onChange("")}>{!value && <Check aria-hidden="true"/>}{emptyLabel}</button>}
-      <span className="rcl-cal-nav"><button type="button" aria-label="Previous month" disabled={!!minM && month <= minM} onClick={() => shift(-1)}><ChevronLeft aria-hidden="true"/></button>
-        <button type="button" aria-label="Next month" disabled={!!maxM && month >= maxM} onClick={() => shift(1)}><ChevronRight aria-hidden="true"/></button></span></div>
-    <div className="rcl-cal-grid">{DAYS.map(d => <span key={d} className="rcl-cal-day" aria-hidden="true">{d}</span>)}
-      {cells.map((d, n) => { if (!d) return <span key={`gap-${n}`}/>; const key = iso(d); const off = (!!min && key < min) || (!!max && key > max);
-        return <button key={key} type="button" disabled={off} aria-pressed={key === value} aria-label={d.toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"})}
-          className={`rcl-cal-date${key === value ? " is-on" : ""}${key === today ? " is-today" : ""}`} onClick={() => onChange(key)}>{d.getDate()}</button>; })}</div>
-    <p className="rcl-cal-picked" aria-live="polite">{value ? parse(value).toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"}) : emptyLabel || "Choose a date"}</p></div>;
-}
 
 /** A field that shows its value, and opens in place when tapped (one at a time: the parent says which is open). */
 export function Expander({label, value, placeholder, icon, open, onToggle, children}: {label: string; value: string; placeholder: string; icon?: ReactNode; open: boolean; onToggle: () => void; children: ReactNode}) {
@@ -98,22 +74,35 @@ const time12 = (x: string) => { const [h, m] = x.split(":").map(Number); return 
 /** "Sun, 10 Jan 2027, 9:00 am" */
 export const dayTime = (day: string, time: string) => day ? `${parse(day).toLocaleDateString("en-IN", {weekday: "short", day: "numeric", month: "short", year: "numeric"})}${time ? `, ${time12(time)}` : ""}` : "";
 
+/** Days as a row of cards scrolled sideways ("Today", "Tomorrow", "Sun 27 Dec"), the chosen one brought into view; "Any date" first if allowed. */
+function DayStrip({label, day, onPick, min, max, anyLabel}: {label: string; day: string; onPick: (d: string) => void; min: string; max: string; anyLabel?: string}) {
+  const days = useMemo(() => { const out: string[] = []; for (let d = parse(min); iso(d) <= max; d.setDate(d.getDate() + 1)) out.push(iso(d)); return out; }, [min, max]);
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = strip.current; const card = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (el && card) el.scrollLeft = card.offsetLeft - el.offsetLeft - 8;
+  }, []);
+  const today = iso(new Date()); const next = parse(today); next.setDate(next.getDate() + 1); const tomorrow = iso(next);
+  return <div className="rcl-days" ref={strip} role="group" aria-label={label}>
+    {anyLabel && <button type="button" aria-pressed={!day} className={`rcl-day is-any${day ? "" : " is-on"}`} onClick={() => onPick("")}><small>No fixed day</small><strong>{anyLabel}</strong></button>}
+    {days.map(d => { const x = parse(d); return <button key={d} type="button" aria-pressed={d === day}
+      className={`rcl-day${d === day ? " is-on" : ""}`} aria-label={x.toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"})} onClick={() => onPick(d)}>
+      <small>{d === today ? "Today" : d === tomorrow ? "Tomorrow" : x.toLocaleDateString("en-IN", {weekday: "short"})}</small><strong>{x.getDate()} {x.toLocaleDateString("en-IN", {month: "short"})}</strong></button>; })}</div>;
+}
+
+/** A date alone (no time), shown when the field is tapped; closes once chosen. */
+export function DayPicker({label, day, onChange, min, max, anyLabel, open, onToggle}: {label: string; day: string; onChange: (d: string) => void; min: string; max: string;
+  anyLabel?: string; open: boolean; onToggle: () => void}) {
+  return <Expander label={label} value={day ? dayTime(day, "") : anyLabel || ""} placeholder="Choose a date" icon={<CalendarDays aria-hidden="true"/>} open={open} onToggle={onToggle}>
+    <DayStrip label={label} day={day} min={min} max={max} anyLabel={anyLabel} onPick={d => { onChange(d); onToggle(); }}/></Expander>;
+}
+
 /** A day as a row of cards scrolled sideways, then a time as chips; shown when the field is tapped. Closes once both are chosen. */
 export function WhenPicker({label, day, time, onChange, min, max, open, onToggle}: {label: string; day: string; time: string; onChange: (day: string, time: string) => void;
   min: string; max: string; open: boolean; onToggle: () => void}) {
-  const days = useMemo(() => { const out: string[] = []; for (let d = parse(min); iso(d) <= max; d.setDate(d.getDate() + 1)) out.push(iso(d)); return out; }, [min, max]);
-  const strip = useRef<HTMLDivElement>(null);
-  useEffect(() => {   // the chosen day in view when it opens
-    const el = strip.current; const card = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (el && card) el.scrollLeft = card.offsetLeft - el.offsetLeft - 8;
-  }, [open]);
-  const today = iso(new Date()); const next = parse(today); next.setDate(next.getDate() + 1); const tomorrow = iso(next);
   const value = day ? dayTime(day, time) + (time ? "" : " · choose a time") : "";
   return <Expander label={label} value={value} placeholder="Choose the day and time" icon={<CalendarDays aria-hidden="true"/>} open={open} onToggle={onToggle}>
-    <div className="rcl-days" ref={strip} role="group" aria-label={`Day ${label.toLowerCase()}`}>{days.map(d => { const x = parse(d); return <button key={d} type="button" aria-pressed={d === day}
-      className={`rcl-day${d === day ? " is-on" : ""}`} aria-label={x.toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"})}
-      onClick={() => { onChange(d, time); if (time) onToggle(); }}>
-      <small>{d === today ? "Today" : d === tomorrow ? "Tomorrow" : x.toLocaleDateString("en-IN", {weekday: "short"})}</small><strong>{x.getDate()} {x.toLocaleDateString("en-IN", {month: "short"})}</strong></button>; })}</div>
+    <DayStrip label={`Day ${label.toLowerCase()}`} day={day} min={min} max={max} onPick={d => { onChange(d, time); if (time) onToggle(); }}/>
     <p className="rcl-legend">Time</p>
     <TimeSlots label={`Time ${label.toLowerCase()}`} value={time} onChange={t => { onChange(day, t); if (day) onToggle(); }} from={0} to={24}/>
   </Expander>;
