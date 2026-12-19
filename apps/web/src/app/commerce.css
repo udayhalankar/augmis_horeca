@@ -266,6 +266,11 @@
   .shop-topbar .shop-container>span{display:none}
   .shop-topbar .shop-container{justify-content:flex-end}
   .shop-brand-text small{max-width:150px}
+  .shop-brand{overflow:hidden}
+  .shop-brand-text{min-width:0;font-size:17px}
+  .shop-brand-text small{max-width:100%}
+  .shop-account{gap:6px}
+  .shop-account>.button-primary{padding:6px 12px;min-height:36px;font-size:var(--fs-sm);white-space:nowrap}
   .shop-user>span:last-child{display:none}
   .shop-search-button span{display:none}
   .shop-usps .shop-container{grid-template-columns:minmax(0,1fr);gap:8px}

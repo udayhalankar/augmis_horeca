@@ -7,6 +7,8 @@ import {
   Activity, BadgeCheck, Building2, ChartColumn, ChevronDown, ChevronRight, CircleCheckBig, ClipboardList, Contact, Database, FileSearch,
   FileText, Gauge, Gavel, Handshake, Headset, History, IndianRupee, Landmark, LayoutDashboard, ListTodo, LogOut, Menu, Palette, PanelLeftClose,
   PanelLeftOpen, Radar, Radio, ReceiptText, Search, Settings, Shield, ShieldCheck, Store, Truck, Upload, Users, Warehouse, Zap, type LucideIcon,
+  MapPinned,
+  Waypoints,
 } from "lucide-react";
 import { NotificationLink } from "./work/notification-link";
 import { BUSINESS_NAVIGATION, hasPermission, visibleModules } from "@nexahoreca/shared";
@@ -20,7 +22,7 @@ const ICONS: Record<string, LucideIcon> = {
   sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, "auction-board": Radio, srm: ClipboardList,
   wms: Warehouse, logistics: Truck, finance: Landmark, masters: Database, service: Headset, approvals: CircleCheckBig,
   work: ListTodo, documents: FileText, users: Users, organisation: Building2, roles: ShieldCheck, admin: Settings,
-  migration: Upload, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar, reclaim: Handshake, "reclaim-accounts": BadgeCheck, "reclaim-cases": ClipboardList,
+  migration: Upload, "market-data": MapPinned, territories: Waypoints, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar, reclaim: Handshake, "reclaim-accounts": BadgeCheck, "reclaim-cases": ClipboardList,
 };
 const HUES: Record<string, [string, string]> = {
   "Enterprise / Control Tower": ["var(--sky-500)", "var(--sky-50)"],
@@ -40,6 +42,7 @@ function ToReclaimPortal() {
   return <main className="centered"><p>Opening SevaSutra…</p></main>;
 }
 
+const DEFAULT_GROUP = "Enterprise / Control Tower";
 const SHORT_GROUP: Record<string, string> = { "Enterprise / Control Tower": "Enterprise", "Sales / O2C": "Sales" };
 
 function readStored<T>(key: string, fallback: T): T {
@@ -70,7 +73,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => { live = false; clearInterval(timer); };
   }, [user, pathname]);
   const [collapsed, setCollapsed] = useState(() => readStored("nx.sidebar.collapsed", false));
-  const [closedGroups, setClosedGroups] = useState<string[]>(() => readStored("nx.sidebar.closedGroups", []));
+  // menu sections work as an accordion: one open at a time, Control Tower to begin with
+  const [openGroup, setOpenGroup] = useState<string | null>(DEFAULT_GROUP);
   const [accountOpen, setAccountOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const account = useRef<HTMLDivElement>(null);
@@ -97,6 +101,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const items: NavItem[] = [
     { id: "dashboard", name: "Overview", icon: "▦", href: "/dashboard" },
+    { id: "phone-home", name: "Home", icon: "⌂", href: "/m" },   // the Staff app's home; not in the menu
+    ...(hasPermission(user.permissions, "wms.view") ? [{ id: "scan", name: "Scan a barcode", icon: "▥", href: "/m/scan" }] : []),
+    ...(hasPermission(user.permissions, "crm.manage") ? [{ id: "market-data", name: "Market data", icon: "⌖", href: "/crm/market-data" }, { id: "territories", name: "Territory planner", icon: "◫", href: "/crm/territories" }] : []),
     ...(hasPermission(user.permissions, "migration.view") ? [{ id: "migration", name: "Data migration", icon: "⇥", href: "/migration" }] : []),
     ...(hasPermission(user.permissions, "onboarding.view") ? [{ id: "onboarding", name: "Supplier onboarding", icon: "✓", href: "/onboarding" }] : []),
     ...visibleModules(user.permissions).map((item) => ({ ...item, href: item.id === "operations" ? "/operations" : item.id === "reports" ? "/reports" : item.id === "owner" ? "/control-tower" : item.id === "srm" ? (user.permissions.includes("srm.portal") ? "/supplier" : "/procurement/purchasing") : item.id === "documents" ? "/documents" : item.id === "work" ? "/work" : item.id === "approvals" ? "/approvals" : item.id === "service" ? "/service" : item.id === "finance" ? "/finance" : item.id === "logistics" ? "/logistics" : item.id === "wms" ? "/wms" : item.id === "masters" ? "/masters" : item.id === "crm" ? "/crm" : item.id === "commerce" ? "/commerce" : item.id === "sales" ? "/sales" : "/control-tower" })),
@@ -123,7 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const hue = (group?: string) => { const [color, soft] = HUES[group || ""] || ["var(--brand-500)", "var(--brand-50)"]; return { "--nav-hue": color, "--crumb-hue": color, "--crumb-soft": soft } as CSSProperties; };
   const externalPortal = user.permissions.includes("srm.portal") && !user.permissions.includes("srm.internal") || user.permissions.includes("commerce.customer") && !user.permissions.includes("commerce.manage");
   const toggleCollapsed = () => { const next = !collapsed; setCollapsed(next); store("nx.sidebar.collapsed", next); };
-  const toggleGroup = (label: string) => { const next = closedGroups.includes(label) ? closedGroups.filter((g) => g !== label) : [...closedGroups, label]; setClosedGroups(next); store("nx.sidebar.closedGroups", next); };
+  const toggleGroup = (label: string) => setOpenGroup((open) => open === label ? null : label);
   const quick = ["dashboard", "work", "approvals", "sales", "srm", "finance"].map((id) => items.find((item) => item.id === id)).filter((item): item is NavItem => !!item).slice(0, 3);
   const roles = user.roles.map((role) => role.replaceAll("_", " ")).join(", ");
 
@@ -142,9 +149,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav aria-label="Main navigation">{BUSINESS_NAVIGATION.map((group) => {
         const links = items.filter((item) => (group.ids as readonly string[]).includes(item.id)); if (!links.length) return null;
         if (externalPortal) return links.map((link) => renderLink(link, group.label));
-        const open = !closedGroups.includes(group.label) || group.label === currentGroup;
+        const open = collapsed || openGroup === group.label;   // icon-only sidebar shows every icon
         const label = group.label === "Supply Chain" ? "Supply Chain" : group.label;
-        return <section key={group.label} aria-label={label} className="nx-group">
+        return <section key={group.label} aria-label={label} className={`nx-group${group.label === currentGroup ? " is-current" : ""}`}>
           <button type="button" className="nx-group-toggle" aria-expanded={open} onClick={() => toggleGroup(group.label)}>{group.label}<ChevronDown aria-hidden="true" /></button>
           <div className="nx-group-items" hidden={!open}>
             {"children" in group ? group.children.map((child) => {

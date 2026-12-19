@@ -34,6 +34,7 @@ test("login uses HTTP-only cookies, refresh rotates, and signout removes access"
 test("sales role has limited navigation and direct finance access is denied", async ({ page }) => {
   await login(page, "sales");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await nav.getByRole("button", { name: "Sales / O2C", exact: true }).click();
   await expect(nav.getByRole("link", { name: "Sales CRM" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Finance", exact: true })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Users", exact: true })).toHaveCount(0);
@@ -67,6 +68,7 @@ test("mobile browser shell exposes navigation", async ({ page }) => {
   await login(page, "sales");
   await expect(page.getByRole("navigation", { name: "Quick navigation" })).toBeVisible();
   await page.getByRole("button", { name: "Toggle navigation" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Sales / O2C", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Sales CRM" })).toBeVisible();
 });
 

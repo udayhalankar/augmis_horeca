@@ -23,6 +23,7 @@ import {ArrowRight, BadgePercent, Building2, Check, CreditCard, Eye, Gavel, Head
 import { ApiError, type UserInfo, type StoreInfo, type StoreProduct, type PortalIdentity, type PortalCart, type PortalQuote, type PortalOrder, type PortalAccount, type PackagingEnquiry, type Page, type PortalPrice, type StoreItem } from "@nexahoreca/api-client";
 import { addCartQuantity, createCommandIssuer, formatPostalAddress } from "@nexahoreca/shared";
 import { api } from "@/lib/api";
+import { useInApp } from "@/lib/device";
 import { ErrorMessage } from "@/components/masters/master-workspace";
 const emptyCart: PortalCart = { id: null, version: null, lines: [] };
 /* Guests shop like on any online store: the cart lives in this browser until they sign in, then merges into their business cart. */
@@ -126,7 +127,8 @@ export function Storefront({ slug, productKey, infoPage, initial }: { slug?: str
   const runSearch = (event: React.FormEvent) => { event.preventDefault(); if (away && slug) { router.push(`/shop/${slug}?q=${encodeURIComponent(search)}`); return; } setQuery(search); setPage(1); if (section !== "catalogue") navigate("catalogue"); };
   const pickCategories = (ids: string[]) => { if (away && slug) { router.push(`/shop/${slug}${ids.length ? `?category=${ids.join(",")}` : ""}`); return; } setPicked(ids); setPage(1); setPickerOpen(false); navigate("catalogue"); requestAnimationFrame(() => document.getElementById("shop-catalogue")?.scrollIntoView({behavior:"smooth",block:"start"})); };
   const togglePicked = (id: string) => { setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id]); setPage(1); };
-  const conf = store?.config; const feature = (k: keyof NonNullable<typeof conf>["features"]) => conf ? conf.features[k] : true;
+  const conf = store?.config; const shopApp = useInApp() === "shop";   // the Shop app opens only the shop: no supplier portal links in it
+  const feature = (k: keyof NonNullable<typeof conf>["features"]) => k === "supplier_auctions_link" && shopApp ? false : conf ? conf.features[k] : true;
   const featured = conf?.home.featured_category_ids || [];
   const topCategories = categories.filter((c) => !c.parent_id).sort((a, b) => { const x = featured.indexOf(a.id), y = featured.indexOf(b.id); return (x < 0 ? 1e6 : x) - (y < 0 ? 1e6 : y); });
   const pageSize = products?.page_size || conf?.catalogue.page_size || 24;

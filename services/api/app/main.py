@@ -339,3 +339,5 @@ app.include_router(operations_router)
 
 from app.operations.locations import router as locations_router
 app.include_router(locations_router)
+from app.market_data.routes import router as market_data_router  # noqa: E402
+app.include_router(market_data_router)

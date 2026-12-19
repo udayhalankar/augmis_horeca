@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { getDevicePosition, inApp } from "@/lib/device";
 import { ApiError, type CRMFieldState, type CRMPosition, type CRMRecord, type CRMVisitFinish } from "@nexahoreca/api-client";
 import { enqueueCRMNote, synchronizeCRMNotes, type CRMNoteDraft, type CRMNoteStore } from "@nexahoreca/shared";
 import { api } from "@/lib/api";
@@ -22,6 +23,7 @@ const draftStore: CRMNoteStore = {
   },
 };
 export function getBrowserPosition(): Promise<CRMPosition> {
+  if (inApp()) return getDevicePosition().then((p) => ({ latitude: p.latitude, longitude: p.longitude, accuracy_metres: p.accuracy_m, captured_at: p.captured_at }));   // the NexaHORECA app reads it
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) { reject(new Error("Geolocation is unavailable on this device.")); return; }
     navigator.geolocation.getCurrentPosition((p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude, accuracy_metres: p.coords.accuracy, captured_at: new Date(p.timestamp).toISOString() }),

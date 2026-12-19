@@ -1,0 +1,5 @@
+<resources>
+    <!-- Shop app: teal -->
+    <color name="brand">#0F766E</color>
+    <color name="brand_dark">#134E4A</color>
+</resources>

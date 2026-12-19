@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shop: a shopping bag -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M36,44 L72,44 L75,76 Q75,80 71,80 L37,80 Q33,80 33,76 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:fillColor="#00000000" android:strokeLineCap="round" android:pathData="M44,48 L44,40 Q44,30 54,30 Q64,30 64,40 L64,48" />
+    <path android:fillColor="@color/brand" android:pathData="M44,58 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M64,58 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+</vector>

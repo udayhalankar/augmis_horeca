@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+// One project, three apps: each opens its own part of NexaHORECA and accepts only its own kind of account.
+android {
+    namespace 'com.nexahoreca.app'
+    compileSdk 36
+    defaultConfig {
+        minSdk 29          // Android 10 and later
+        targetSdk 36
+        versionCode 1
+        versionName '0.1-pilot'
+    }
+    buildFeatures { buildConfig true }
+    flavorDimensions 'app'
+    productFlavors {
+        shop {
+            dimension 'app'
+            applicationId 'com.nexahoreca.shop'          // Play Store IDs are permanent once published
+            resValue 'string', 'app_name', 'NexaHORECA Shop'
+            buildConfigField 'String', 'MODE', '"shop"'
+            buildConfigField 'String', 'TITLE', '"NexaHORECA Shop"'
+            buildConfigField 'String', 'START', '"/shop"'
+            buildConfigField 'String', 'PATHS', '"/shop,/support,/reset-password"'
+        }
+        supplier {
+            dimension 'app'
+            applicationId 'com.nexahoreca.supplier'
+            resValue 'string', 'app_name', 'NexaHORECA Supplier'
+            buildConfigField 'String', 'MODE', '"supplier"'
+            buildConfigField 'String', 'TITLE', '"NexaHORECA Supplier"'
+            buildConfigField 'String', 'START', '"/supplierlogin"'
+            buildConfigField 'String', 'PATHS', '"/supplier,/supplierlogin,/supplier-registration,/supplier-opt-out,/auction-board,/reset-password"'
+        }
+        staff {
+            dimension 'app'
+            applicationId 'com.nexahoreca.staff'
+            resValue 'string', 'app_name', 'NexaHORECA Staff'
+            buildConfigField 'String', 'MODE', '"staff"'
+            buildConfigField 'String', 'TITLE', '"NexaHORECA Staff"'
+            buildConfigField 'String', 'START', '"/m"'
+            buildConfigField 'String', 'PATHS', '""'          // every workspace page except the customer, supplier and SevaSutra ones
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

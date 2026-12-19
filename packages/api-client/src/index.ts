@@ -63,7 +63,7 @@ export function createApiClient(options: Options) {
     try {
       response = await transport(`${options.baseUrl.replace(/\/$/, "")}${path}`, {
         method, headers, body: body === undefined ? undefined : multipart ? body as FormData : JSON.stringify(body),
-        cache: "no-store", signal: AbortSignal.timeout(path === "/crm/prospects/import" ? 75000 : 15000),
+        cache: "no-store", signal: AbortSignal.timeout(path === "/market-data/post-offices/import" || path === "/market-data/outlets/fill-pincodes" ? 600000 : path === "/crm/prospects/import" || path === "/market-data/outlets/batch" || path.startsWith("/market-data/territories") ? 75000 : 15000),
       });
     } catch {
       throw new ApiError(0, "network_unavailable", "Cannot connect. Check your connection and try again.");

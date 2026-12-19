@@ -13,6 +13,7 @@ test("product master creates, edits, searches and attaches an authenticated docu
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await login(page);
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Master Data", exact: true }).click();
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Master Data", exact: true }).click();
   await page.getByRole("link", { name: /Products View & manage/ }).click();
   await page.getByRole("button", { name: "+ Add Product", exact: true }).click();

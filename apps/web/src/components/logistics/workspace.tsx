@@ -1,5 +1,6 @@
 "use client";
 import {KeyValues} from '@/components/ui/display';
+import {getDevicePosition} from '@/lib/device';
 import {LocationEvidenceReview} from '@/components/ui/location-picker';
 import {RelatedDocuments} from '@/components/documents/related-documents';
 import {FormDialogFrame,DialogForm} from "../ui/form-dialog";
@@ -42,7 +43,7 @@ export function LogisticsWorkspace(){
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);requestEpoch.current+=1;};},[load]);
 
  function open(kind:Tab,record?:Item,action?:LogisticsAction){setModal({kind,record,action});setError('');setPosition(null);setFiles([]);issuer.current.acknowledge();if(action){const v=defaults(action.schema) as Record<string,unknown>;if(record){for(const key of Object.keys(action.schema.properties||{})){if(key in record)v[key]=(record as unknown as Record<string,unknown>)[key];}v.version=record.version;if('stops'in record&&action.schema.properties?.delivery_ids)v.delivery_ids=record.stops.map(s=>s.id);if('lines'in record&&action.schema.properties?.lines)v.lines=record.lines.map(l=>({order_line_id:l.order_line_id,quantity:action.key==='return'?l.remaining:0}));}if('planned_date'in v&&!v.planned_date)v.planned_date=today();if('run_date'in v&&!v.run_date)v.run_date=today();setValues(v);}}
- async function locate(){setBusy(true);setError('');try{const p=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,maximumAge:0,timeout:20000}));setPosition({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy_m:p.coords.accuracy,captured_at:new Date(p.timestamp).toISOString()});}catch(e){setError(errorText(e));}finally{setBusy(false);}}
+ async function locate(){setBusy(true);setError('');try{setPosition(await getDevicePosition());}catch(e){setError(errorText(e));}finally{setBusy(false);}}
  async function upload(file:Blob,kind:'photo'|'signature',name:string){if(!modal?.record)return;setBusy(true);setError('');try{const body=new FormData();body.append('file',file,name);const result=await api.request<{id:string;filename:string}>(`/logistics/deliveries/${modal.record.id}/evidence?kind=${kind}`,'POST',body);setFiles(previous=>[...previous.filter(f=>f.id!==result.id),result]);}catch(e){setError(errorText(e));}finally{setBusy(false);}}
  async function save(event:FormEvent){event.preventDefault();if(!modal?.action)return;setBusy(true);setError('');try{const a=modal.action;const body={...values,...(a.schema.properties?.position?{position}:{}),...(a.key==='pod'?{evidence_ids:files.map(f=>f.id)}:{})};let path=`/logistics/${modal.kind}`;if(modal.record){const suffix=a.key==='run-edit'?'edit':a.key;path+=`/${modal.record.id}/${suffix}`;}const command_id=issuer.current.issue(path,body);await api.request(path,'POST',{...body,command_id});issuer.current.acknowledge();setModal(null);await load();}catch(e){setError(errorText(e));}finally{setBusy(false);}}
  async function openFinanceSource(record:LogisticsFinance){

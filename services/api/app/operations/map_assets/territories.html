@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><link rel="stylesheet" href="leaflet.css"><title>Sales territories</title><style>html,body,#map{height:100%;margin:0}#notice{position:absolute;bottom:22px;left:8px;z-index:1000;background:white;padding:5px 7px;font:12px sans-serif;max-width:80%;border-radius:4px}.code{background:rgba(255,255,255,.85);border:0;box-shadow:none;font:600 11px sans-serif;padding:1px 4px}.code:before{display:none}</style></head><body><div id="map" role="application" aria-label="Map of sales territories; select a pincode to select its territory"></div><div id="notice">Loading territories…</div><script src="leaflet.js"></script><script>
+(function(){
+var COLOURS=['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#17becf'];
+var map,tiles,areas,labels,selected=null;
+function send(v){parent.postMessage(v,location.origin);}
+function style(f){var p=f.properties,on=selected&&p.territory===selected;return{color:on?'#111':'#fff',weight:on?2.5:1,fillColor:COLOURS[(p.colour|0)%COLOURS.length],fillOpacity:selected&&!on?.25:.55,dashArray:p.approximate?'4 3':null};}
+function focus(){if(!areas||!selected)return;var b=null;areas.eachLayer(function(l){if(l.feature.properties.territory===selected){b=b?b.extend(l.getBounds()):L.latLngBounds(l.getBounds().getSouthWest(),l.getBounds().getNorthEast());l.bringToFront();}});if(b)map.flyToBounds(b,{padding:[40,40],maxZoom:15,duration:.6});}
+function text(s){return String(s==null?'':s);}
+function tip(p){var d=document.createElement('div');[['b',p.territory+' · '+p.pincode],['span',p.office],['span',Number(p.people).toLocaleString('en-IN')+' people · '+p.outlets+' restaurants'],['span',p.approximate?'Outline approximate':'']].forEach(function(r){if(!r[1])return;var e=document.createElement(r[0]);e.textContent=text(r[1]);d.appendChild(e);d.appendChild(document.createElement('br'));});return d;}
+window.nexaMap=function(data){
+ if(!data||data.type!=='configure')return;
+ if(!map){map=L.map('map').setView([22.5,79],5);}
+ if(!tiles&&typeof data.tile_url==='string'&&data.tile_url.startsWith('https://')){tiles=L.tileLayer(data.tile_url,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Pincodes: India Post (OGL India)'}).addTo(map);}
+ selected=typeof data.selected==='string'?data.selected:null;
+ if(data.geojson&&Array.isArray(data.geojson.features)){
+  if(areas)map.removeLayer(areas);if(labels)map.removeLayer(labels);
+  areas=L.geoJSON(data.geojson,{style:style,onEachFeature:function(f,layer){layer.bindTooltip(tip(f.properties),{sticky:true});layer.on('click',function(){send({type:'select',territory:text(f.properties.territory)});});}}).addTo(map);
+  labels=L.layerGroup();(Array.isArray(data.territories)?data.territories:[]).forEach(function(t){if(!Number.isFinite(t.latitude)||!Number.isFinite(t.longitude))return;L.tooltip({permanent:true,direction:'center',className:'code',interactive:false}).setLatLng([t.latitude,t.longitude]).setContent(text(t.code).replace(/^[A-Z]+-/,'')).addTo(labels);});labels.addTo(map);
+  if(areas.getLayers().length){map.fitBounds(areas.getBounds(),{padding:[16,16]});document.getElementById('notice').textContent=areas.getLayers().length+' pincodes. Dashed outlines are approximate. Select a pincode to highlight its territory.';}
+  else document.getElementById('notice').textContent='No territories for this city yet.';
+  focus();
+ }else if(areas){areas.setStyle(style);if(selected)focus();else if(areas.getLayers().length)map.flyToBounds(areas.getBounds(),{padding:[16,16],duration:.6});}
+ setTimeout(function(){map.invalidateSize();},50);
+};
+window.addEventListener('message',function(e){if(e.source===parent&&e.origin===location.origin)window.nexaMap(e.data);});send({type:'ready'});
+})();
+</script></body></html>

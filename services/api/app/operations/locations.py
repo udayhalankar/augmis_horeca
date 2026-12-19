@@ -225,6 +225,6 @@ def map_asset(filename: str):
     from pathlib import Path
     from fastapi.responses import FileResponse
     # Fixed public renderer assets carry no credentials or business data.
-    if filename not in {'picker.html','leaflet.js','leaflet.css','LICENSE'}:
+    if filename not in {'picker.html','territories.html','leaflet.js','leaflet.css','LICENSE'}:
         fail(404,'asset_missing','Unknown map asset.')
     return FileResponse(Path(__file__).parent/'map_assets'/filename,headers={'Cache-Control':'public, max-age=604800'})

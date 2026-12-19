@@ -1,0 +1,5 @@
+<resources>
+    <!-- Supplier app: amber -->
+    <color name="brand">#B45309</color>
+    <color name="brand_dark">#78350F</color>
+</resources>

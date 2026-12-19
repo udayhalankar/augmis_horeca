@@ -6,6 +6,9 @@ test('shared business navigation and compact ad hoc service request retain budge
  test.setTimeout(120000);const data=await setup(page);
  const navigation=page.getByRole('navigation',{name:'Main navigation'});
  await expect(navigation.getByRole('region',{name:'Sales / O2C',exact:true})).toBeVisible();
+ await expect(navigation.getByRole('button',{name:'Enterprise / Control Tower',exact:true})).toHaveAttribute('aria-expanded','true');   // only Control Tower is open at first
+ await expect(navigation.getByRole('button',{name:'Sales / O2C',exact:true})).toHaveAttribute('aria-expanded','false');
+ await navigation.getByRole('button',{name:'Supply Chain',exact:true}).click();await expect(navigation.getByRole('button',{name:'Enterprise / Control Tower',exact:true})).toHaveAttribute('aria-expanded','false');
  const supply=navigation.getByRole('region',{name:'Supply Chain',exact:true});await expect(supply.getByRole('region',{name:'SRM & Sourcing',exact:true})).toBeVisible();await expect(supply.getByRole('region',{name:'Purchasing / P2P',exact:true})).toBeVisible();
  await page.goto('/procurement/sourcing');await expect(page.getByRole('tab',{name:'RFQs',exact:true})).toHaveAttribute('aria-selected','true');await expect(page.getByRole('tab',{name:'Requisitions',exact:true})).toHaveCount(0);
  const category=await post(page,'masters/product-categories',{code:'SERVICE-'+data.stamp,name:'Facility services '+data.stamp});
