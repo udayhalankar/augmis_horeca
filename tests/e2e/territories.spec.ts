@@ -8,12 +8,24 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
+const places = "id,name,kind,cuisines,diet,locality,city,state,pincode,address,lat,lon,hours,cost_for_two,price_band,menu_items,url\n"
+  + "E2E-TP1,E2E Bandra Bistro,restaurant,continental,,Bandra West,Mumbai,Maharashtra,400050,Hill Road,19.0544,72.8340,,1200,3,,https://example.com/b1\n"
+  + "E2E-TP2,E2E Bandra Beans,cafe,coffee,,Bandra West,Mumbai,Maharashtra,400050,Carter Road,19.0650,72.8230,,600,2,,https://example.com/b2\n";
+
 test("owner makes a territory plan and sees a city's territories on the map", async ({ page }) => {
   test.setTimeout(180000);
   page.on("dialog", (d) => void d.accept());
   await login(page);
+  await page.goto("/crm/market-data");
+  await page.locator('input[type=file][accept=".csv"]').setInputFiles({ name: "bandra-e2e.csv", mimeType: "text/csv", buffer: Buffer.from(places) });
+  await expect(page.getByText(/Done: 2 places saved/)).toBeVisible({ timeout: 60000 });
   await page.goto("/crm/territories");
   await expect(page.getByRole("heading", { name: "Territory planner" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await nav.getByRole("button", { name: "Sales / O2C" }).click();
+  const planning = nav.getByRole("region", { name: "Planning & Analytics" });
+  await expect(planning.getByRole("link", { name: "Market data" })).toBeVisible();
+  await expect(planning.getByRole("link", { name: "Territory planner" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Mumbai A/ })).toBeVisible();
   await page.getByRole("button", { name: /Make (a new|territory) plan/ }).click();
   await expect(page.getByText(/territories proposed in \d+ cities/)).toBeVisible({ timeout: 120000 });
@@ -28,7 +40,18 @@ test("owner makes a territory plan and sees a city's territories on the map", as
   await expect(page.getByRole("status", { name: "Territory MUM-02" })).toContainText("Pincodes");
   await page.getByRole("searchbox", { name: "Search territories" }).fill("Bandra");
   await page.getByRole("list", { name: "Matching territories" }).getByRole("button").first().click();
-  await expect(page.getByRole("status", { name: /^Territory MUM-/ })).toContainText(/Bandra/i);
+  const card = page.getByRole("status", { name: /^Territory MUM-/ });
+  await expect(card).toContainText(/Bandra/i);
+  await expect(card.getByRole("region", { name: /^Places in MUM-/ })).toContainText("E2E Bandra Bistro");
+  await card.getByRole("group", { name: "Type of place" }).getByRole("button", { name: /Cafés/ }).click();
+  await expect(card.getByRole("region", { name: /^Places in MUM-/ })).not.toContainText("E2E Bandra Bistro");
+  await expect(card.getByRole("region", { name: /^Places in MUM-/ })).toContainText("E2E Bandra Beans");
+  const download = page.waitForEvent("download");
+  await card.getByRole("button", { name: /Download these as CSV/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/^territory-MUM-\d+-places\.csv$/);
+  await card.getByRole("group", { name: "Type of place" }).getByRole("button", { name: /^All/ }).click();
+  await page.waitForTimeout(1000);
+  await card.screenshot({ path: "artifacts/territory-places.png" });
   await page.getByRole("searchbox", { name: "Search territories" }).fill("110001");
   await page.getByRole("list", { name: "Matching territories" }).getByRole("button", { name: /DEL-/ }).first().click();
   await expect(page.getByRole("heading", { name: /Delhi: \d+ territories/ })).toBeVisible();

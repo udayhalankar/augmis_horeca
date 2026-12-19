@@ -17,9 +17,9 @@ from .territories import generate as generate_territories
 from .sheets import SheetError, key, read_rows
 
 router = APIRouter(prefix='/api/v1/market-data', tags=['Market data'])
-view = require_permission('crm.view')
-manage = require_permission('crm.manage')
-owner = require_permission('platform.owner.manage')   # post offices are shared by every company on the server
+# Market data and territory planning are for the business owner only (post offices are also shared by every company).
+owner = require_permission('platform.owner.manage')
+view = manage = owner
 
 MAX_FILE = 30 * 1024 * 1024
 PIN = re.compile(r'^[1-9]\d{5}$')
@@ -253,3 +253,28 @@ def search_territories(q: str = Query(min_length=2, max_length=60), user: User =
         else:
             found[t.id] = {'city': t.city, 'code': t.code, 'name': t.name, 'match': match}
     return {'items': list(found.values())[:30]}
+
+
+@router.get('/territories/{code}/outlets')
+def territory_outlets(code: str, q: str = Query('', max_length=100), kind: str = Query('', max_length=40), page: int = Query(1, ge=1, le=10000),
+                      size: int = Query(50, ge=1, le=10000), user: User = Depends(view), db: Session = Depends(get_db)):
+    """Restaurants and other food places inside one territory (by pincode), with counts per kind."""
+    T, P, O = m.MarketTerritory, m.MarketTerritoryPincode, m.MarketOutlet
+    territory = db.scalar(select(T).where(T.company_id == user.company_id, T.code == code))
+    if not territory:
+        fail(404, 'territory_missing', 'Territory not found.')
+    pins = select(P.pincode).where(P.company_id == user.company_id, P.territory_id == territory.id)
+    base = [O.company_id == user.company_id, O.pincode.in_(pins)]
+    kinds = [{'kind': k or 'other', 'count': n} for k, n in db.execute(select(O.kind, func.count()).where(*base).group_by(O.kind).order_by(func.count().desc()))]
+    where = list(base)
+    if kind:
+        where.append(O.kind == kind)
+    if q.strip():
+        like = '%' + q.strip().replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
+        where.append(or_(O.name.ilike(like), O.locality.ilike(like), O.cuisines.ilike(like), O.pincode == q.strip()))
+    total = db.scalar(select(func.count()).select_from(O).where(*where))
+    rows = db.scalars(select(O).where(*where).order_by(O.locality, O.name).offset((page - 1) * size).limit(size)).all()
+    return {'territory': code, 'total': total, 'page': page, 'size': size, 'kinds': kinds,
+            'items': [{'id': o.id, 'name': o.name, 'kind': o.kind, 'cuisines': o.cuisines, 'diet': o.diet, 'locality': o.locality, 'pincode': o.pincode,
+                       'address': o.address, 'latitude': o.latitude, 'longitude': o.longitude, 'hours': o.hours, 'cost_for_two': o.cost_for_two,
+                       'price_band': o.price_band, 'url': o.url} for o in rows]}

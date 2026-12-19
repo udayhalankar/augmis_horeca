@@ -203,15 +203,30 @@ def test_territories_are_contiguous_lots_and_cities_grow_without_swallowing_each
     assert [h['city'] for h in by_name] == ['Pytest South'] and 'Pytest Office 34' in by_name[0]['match']
     assert {h['code'] for h in client.get('/api/v1/market-data/territories/search', params={'q': 'PYS-0'}).json()['items']} == {'PYS-01', 'PYS-02'}
     assert client.get('/api/v1/market-data/territories/search', params={'q': '50%'}).json()['items'] == []
+    north = {t['code']: t['pincodes'] for t in client.get('/api/v1/market-data/territories', params={'city': 'Pytest North'}).json()['items']}
+    first = north['PYN-01'][0]
+    db.add_all([m.MarketOutlet(company_id=company, source_id=f'TP-{i}', name=f'Pytest Dosa {i}', kind=k, cuisines='south indian', pincode=p, latitude=20, longitude=75)
+                for i, (k, p) in enumerate([('restaurant', first), ('restaurant', first), ('cafe', first), ('cafe', pin(3, 4))])])
+    db.commit()
+    got = client.get('/api/v1/market-data/territories/PYN-01/outlets').json()
+    assert got['total'] == 3 and got['kinds'] == [{'kind': 'restaurant', 'count': 2}, {'kind': 'cafe', 'count': 1}]
+    assert client.get('/api/v1/market-data/territories/PYN-01/outlets', params={'kind': 'cafe'}).json()['total'] == 1
+    assert client.get('/api/v1/market-data/territories/PYN-01/outlets', params={'q': 'dosa 1'}).json()['items'][0]['name'] == 'Pytest Dosa 1'
+    assert client.get('/api/v1/market-data/territories/PYN-01/outlets', params={'size': 2}).json()['items'].__len__() == 2
     as_user(client, accounts, 'other')
+    assert client.get('/api/v1/market-data/territories/PYN-01/outlets').status_code == 404
     assert client.get('/api/v1/market-data/territories', params={'city': 'Pytest North'}).json()['items'] == []
     assert client.get('/api/v1/market-data/territories/search', params={'q': 'Pytest'}).json()['items'] == []
 
 
-def test_territory_cities_list_grades_and_only_managers_make_a_plan(client, accounts, db):
+def test_territory_cities_list_grades_and_only_the_owner_sees_market_data(client, accounts, db):
     as_user(client, accounts, 'field')
+    for path in ('summary', 'outlets', 'territories/cities', 'territories?city=Mumbai', 'territories/map?city=Mumbai', 'territories/search?q=Bandra', 'territories/MUM-01/outlets'):
+        assert client.get('/api/v1/market-data/' + path).status_code == 403, path
+    assert client.post('/api/v1/market-data/territories/generate', json={}).status_code == 403
+    assert client.post('/api/v1/market-data/outlets/fill-pincodes', json={}).status_code == 403
+    as_user(client, accounts)
     cities = {c['city']: c for c in client.get('/api/v1/market-data/territories/cities').json()['cities']}
     assert (cities['Mumbai']['grade'], cities['Mumbai']['people_per_territory'], cities['Mumbai']['planned']) == ('A', 500_000, 30)
     assert (cities['Pune']['grade'], cities['Pune']['people_per_territory']) == ('B', 400_000)
     assert (cities['Salem']['grade'], cities['Salem']['people_per_territory']) == ('C', 300_000)
-    assert client.post('/api/v1/market-data/territories/generate', json={}).status_code == 403

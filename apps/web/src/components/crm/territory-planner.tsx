@@ -2,8 +2,10 @@
 /* Territory planner: proposes sales territories from pincode populations and shows them on a map.
    Each territory is one connected lot of pincodes inside a city with about the same number of people. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Map as MapIcon, RefreshCw, Search, X } from "lucide-react";
+import { Download, ExternalLink, Map as MapIcon, RefreshCw, Search, Store, X } from "lucide-react";
+import { hasPermission } from "@nexahoreca/shared";
 import { api } from "@/lib/api";
+import { useSession } from "@/components/session-provider";
 import { DataTable } from "@/components/ui/data-table";
 import "./market-data.css";
 
@@ -13,14 +15,43 @@ type Territory = { id: string; code: string; name: string; grade: string; popula
   area_km2: number; latitude: number | null; longitude: number | null; colour: number; people_per_territory: number; pincodes: string[] };
 type GenerateResult = { cities: number; territories: number; pincodes: number; cities_without_data: string[] };
 type MapConfig = { tile_url: string };
+type Place = { id: string; name: string; kind: string; cuisines: string; diet: string; locality: string; pincode: string | null; address: string;
+  latitude: number | null; longitude: number | null; hours: string; cost_for_two: number | null; price_band: number | null; url: string };
+type Places = { territory: string; total: number; kinds: { kind: string; count: number }[]; items: Place[] };
 type Hit = { city: string; code: string; name: string; match: string };
 type Shape = { properties: { pincode: string; territory: string; office: string; people: number; outlets: number; approximate: boolean } };
 
 const n = (v: number) => v.toLocaleString("en-IN");
 const lakh = (v: number) => v >= 1e7 ? `${(v / 1e7).toFixed(2)} crore` : `${(v / 1e5).toFixed(1)} lakh`;
+const PAGE = 50;
+const KIND: Record<string, string> = { restaurant: "Restaurants", cafe: "Cafés", "fast-food": "Fast food", bakery: "Bakeries", sweets: "Sweet shops", bar: "Bars",
+  "food-court": "Food courts", "cloud-kitchen": "Cloud kitchens", dhaba: "Dhabas", other: "Other" };
+const kindName = (k: string) => KIND[k] ?? k.replace(/-/g, " ");
+const safeUrl = (u: string) => /^https?:\/\//i.test(u) ? u : "";
+
+function download(code: string, rows: Place[]) {
+  const cols: (keyof Place)[] = ["name", "kind", "cuisines", "diet", "locality", "pincode", "address", "latitude", "longitude", "hours", "cost_for_two", "price_band", "url"];
+  const cell = (v: unknown) => { const t = v == null ? "" : String(v); const s = /^[=+\-@\t\r]/.test(t) ? "'" + t : t; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const text = [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv;charset=utf-8" }));
+  link.download = `territory-${code}-places.csv`;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
 const COLOURS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17becf"];
 
+/** Only the business owner sees market data and territory planning. */
 export function TerritoryPlanner() {
+  const { user } = useSession();
+  if (!user) return null;
+  if (!hasPermission(user.permissions, "platform.owner.manage")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Territory planner</h1>
+    <p className="muted">Only the business owner can open this page.</p></div></div></div>;
+  return <TerritoryPlannerPage />;
+}
+
+function TerritoryPlannerPage() {
   const [cities, setCities] = useState<CityRow[]>([]);
   const [source, setSource] = useState("");
   const [city, setCity] = useState("");
@@ -35,6 +66,10 @@ export function TerritoryPlanner() {
   const pending = useRef<string | null>(null);   // territory to select once its city has loaded
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
+  const [places, setPlaces] = useState<Places | null>(null);
+  const [kind, setKind] = useState("");
+  const [find, setFind] = useState("");
+  const [page, setPage] = useState(1);
 
   const loadCities = useCallback(() => api.request<{ cities: CityRow[]; source: string }>("/market-data/territories/cities").then((r) => {
     setCities(r.cities); setSource(r.source);
@@ -79,6 +114,20 @@ export function TerritoryPlanner() {
     return () => window.removeEventListener("message", listener);
   }, [sendShapes]);
 
+  // Places in the selected territory: loaded once, then filtered and paged here.
+  useEffect(() => {
+    if (!selected) return;
+    let live = true;
+    api.request<Places>(`/market-data/territories/${encodeURIComponent(selected)}/outlets?size=10000`)
+      .then((r) => { if (live) { setPlaces(r); setKind(""); setFind(""); setPage(1); } })
+      .catch((e: Error) => { if (live) setMessage({ text: e.message, failed: true }); });
+    return () => { live = false; };
+  }, [selected]);
+  const shown = places && places.territory === selected ? places : null;
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ type: "places", places: (shown?.items ?? []).map((p) => ({ latitude: p.latitude, longitude: p.longitude, name: p.name, kind: kindName(p.kind) })) }, window.location.origin);
+  }, [shown]);
+
   useEffect(() => {
     const term = query.trim();
     if (term.length < 2) return;
@@ -109,13 +158,18 @@ export function TerritoryPlanner() {
   }
 
   const current = cities.find((c) => c.city === city);
+  const term = find.trim().toLowerCase();
+  const filtered = (shown?.items ?? []).filter((p) => (!kind || p.kind === kind) && (!term || p.name.toLowerCase().includes(term) || p.locality.toLowerCase().includes(term)
+    || p.cuisines.toLowerCase().includes(term) || p.pincode === term));
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const onPage = filtered.slice((Math.min(page, pages) - 1) * PAGE, Math.min(page, pages) * PAGE);
   const chosen = items.find((t) => t.code === selected);
   const shapes = ((geojson as { features?: Shape[] } | null)?.features ?? []).filter((f) => f.properties.territory === selected)
     .sort((a, b) => b.properties.people - a.properties.people);
   const made = cities.some((c) => c.territories > 0);
 
   return <div className="mkd-page">
-    <div className="page-heading"><div><p className="eyebrow">SALES PLANNING</p><h1>Territory planner</h1>
+    <div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Territory planner</h1>
       <p className="muted">Proposes sales territories: groups of neighbouring pincodes with about the same number of people. Grade A cities get one territory per 5 lakh people, grade B per 4 lakh, grade C per 3 lakh.</p></div></div>
 
     {made && <section className="panel tp-search" aria-labelledby="tp-find">
@@ -151,6 +205,25 @@ export function TerritoryPlanner() {
         <DataTable label={`Pincodes in ${chosen.code}`}><thead><tr><th>Pincode</th><th>Post office</th><th className="num">People</th><th className="num">Restaurants</th></tr></thead>
           <tbody>{shapes.map((f) => <tr key={f.properties.pincode}><td>{f.properties.pincode}</td><td>{f.properties.office}{f.properties.approximate ? <small className="muted"> (outline approximate)</small> : null}</td>
             <td className="num">{n(f.properties.people)}</td><td className="num">{n(f.properties.outlets)}</td></tr>)}</tbody></DataTable>
+        <div className="tp-places" aria-labelledby="tp-places">
+          <div className="mkd-section-head"><h3 id="tp-places"><Store aria-hidden="true" />Restaurants and food places{shown ? ` (${n(shown.total)})` : ""}</h3>
+            {shown && shown.items.length > 0 && <button type="button" className="button-secondary" onClick={() => download(chosen.code, filtered)}><Download aria-hidden="true" />Download {filtered.length === shown.items.length ? "all" : "these"} as CSV</button>}</div>
+          {!shown ? <p className="muted mkd-small" role="status">Loading places…</p> : shown.total === 0 ? <p className="muted mkd-small">No places from the uploaded restaurant lists fall in this territory&apos;s pincodes.</p> : <>
+            <div className="tp-kinds" role="group" aria-label="Type of place">
+              <button type="button" aria-pressed={!kind} onClick={() => { setKind(""); setPage(1); }}>All {n(shown.total)}</button>
+              {shown.kinds.map((k) => <button key={k.kind} type="button" aria-pressed={kind === k.kind} onClick={() => { setKind(k.kind); setPage(1); }}>{kindName(k.kind)} {n(k.count)}</button>)}
+            </div>
+            <input type="search" className="tp-find" value={find} placeholder="Name, locality, cuisine or pincode" aria-label="Search places in this territory" onChange={(e) => { setFind(e.target.value); setPage(1); }} />
+            {shown.items.length < shown.total && <p className="muted mkd-small">Showing the first {n(shown.items.length)} of {n(shown.total)} places.</p>}
+            <DataTable label={`Places in ${chosen.code}`} pageSize={PAGE}><thead><tr><th>Name</th><th>Type</th><th>Cuisines</th><th>Locality</th><th>Pincode</th><th className="num">Cost for two</th><th>Link</th></tr></thead>
+              <tbody>{onPage.map((p) => <tr key={p.id}><td><strong>{p.name}</strong>{p.address && <small className="tp-address">{p.address}</small>}</td><td>{kindName(p.kind)}</td>
+                <td>{p.cuisines}</td><td>{p.locality}</td><td>{p.pincode}</td><td className="num">{p.cost_for_two ? `₹${n(p.cost_for_two)}` : ""}</td>
+                <td>{safeUrl(p.url) && <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer" aria-label={`Open ${p.name}`}><ExternalLink aria-hidden="true" className="tp-link" /></a>}</td></tr>)}</tbody></DataTable>
+            <nav className="tp-pager" aria-label="Places pages"><span>{filtered.length ? `${n((Math.min(page, pages) - 1) * PAGE + 1)}–${n(Math.min(page, pages) * PAGE > filtered.length ? filtered.length : Math.min(page, pages) * PAGE)} of ${n(filtered.length)}` : "No places match."}</span>
+              <button type="button" className="button-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
+              <button type="button" className="button-secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></nav>
+          </>}
+        </div>
       </div> : <p className="muted mkd-small">Select a territory on the map or in the table to zoom in and see its pincodes.</p>}
       <DataTable label={`${current.city} territories`}><thead><tr><th>Territory</th><th>Name</th><th className="num">People</th><th className="num">Restaurants</th><th className="num">Area (km²)</th><th>Pincodes</th></tr></thead>
         <tbody>{items.map((t) => {

@@ -4,7 +4,9 @@
    the post office workbook is sent whole and read on the server. */
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FileSpreadsheet, MapPinned, Store, Upload } from "lucide-react";
+import { hasPermission } from "@nexahoreca/shared";
 import { api } from "@/lib/api";
+import { useSession } from "@/components/session-provider";
 import { DataTable } from "@/components/ui/data-table";
 import "./market-data.css";
 
@@ -41,7 +43,16 @@ function* csvRows(text: string): Generator<string[]> {
   if (field !== "" || row.length) { row.push(field); yield row; }
 }
 
+/** Only the business owner sees market data and territory planning. */
 export function MarketData() {
+  const { user } = useSession();
+  if (!user) return null;
+  if (!hasPermission(user.permissions, "platform.owner.manage")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Market data</h1>
+    <p className="muted">Only the business owner can open this page.</p></div></div></div>;
+  return <MarketDataPage />;
+}
+
+function MarketDataPage() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState("");
   const [jobs, setJobs] = useState<FileJob[]>([]);
@@ -114,7 +125,7 @@ export function MarketData() {
   }
 
   return <div className="mkd-page">
-    <div className="page-heading"><div><p className="eyebrow">SALES PLANNING</p><h1>Market data</h1>
+    <div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Market data</h1>
       <p className="muted">Upload India Post offices (pincodes) and restaurant and hotel lists. They are the base for sales territories.</p></div></div>
     {error && <p role="alert" className="error-message">{error}</p>}
 
