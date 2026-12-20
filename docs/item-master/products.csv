@@ -1,0 +1,462 @@
+source_key,code,name,description,category_code,subcategory_code,uom_code,purchase_uom_code,sales_uom_code,hsn_sac,item_type,catalogue_status,procurement_eligible,sales_eligible
+HM-PKG-PP-001,HM-PKG-PP-001,PP round container with lid 100 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-002,HM-PKG-PP-002,PP round container with lid 250 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-003,HM-PKG-PP-003,PP round container with lid 300 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-004,HM-PKG-PP-004,PP round container with lid 500 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-005,HM-PKG-PP-005,PP round container with lid 650 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-006,HM-PKG-PP-006,PP round container with lid 750 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-007,HM-PKG-PP-007,PP round container with lid 1000 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-008,HM-PKG-PP-008,PP rectangular container with lid 250 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-009,HM-PKG-PP-009,PP rectangular container with lid 500 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-010,HM-PKG-PP-010,PP rectangular container with lid 650 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-011,HM-PKG-PP-011,PP rectangular container with lid 750 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-012,HM-PKG-PP-012,PP rectangular container with lid 1000 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-013,HM-PKG-PP-013,PP 2-compartment meal tray with lid,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-014,HM-PKG-PP-014,PP 3-compartment meal tray with lid,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-015,HM-PKG-PP-015,PP 5-compartment thali tray with lid,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-016,HM-PKG-PP-016,PP biryani handi container 1000 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-017,HM-PKG-PP-017,PP microwave-safe black base container 750 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-018,HM-PKG-PP-018,Clear PET salad bowl with lid 750 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-019,HM-PKG-PP-019,Clear PET dessert cup with dome lid 250 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-PP-020,HM-PKG-PP-020,Hinged clear clamshell box (burger / pastry),"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-PP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-FOIL-001,HM-PKG-FOIL-001,Aluminium foil container with lid 250 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-FOIL-002,HM-PKG-FOIL-002,Aluminium foil container with lid 450 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-FOIL-003,HM-PKG-FOIL-003,Aluminium foil container with lid 660 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-FOIL-004,HM-PKG-FOIL-004,Aluminium foil container with lid 750 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-FOIL-005,HM-PKG-FOIL-005,Aluminium foil container with lid 1000 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-FOIL-006,HM-PKG-FOIL-006,Aluminium foil container with lid 1500 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-FOIL-007,HM-PKG-FOIL-007,Aluminium foil round container 8 inch with lid,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Hotel.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-FOIL-008,HM-PKG-FOIL-008,Aluminium foil tray half-size (gastronorm) with lid,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Hotel.",HM-PKG,HM-PKG-FOIL,PACK,PACK,PACK,7615,stock_goods,draft,true,true
+HM-PKG-ECO-001,HM-PKG-ECO-001,Bagasse clamshell box 6 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-002,HM-PKG-ECO-002,Bagasse clamshell box 8 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-003,HM-PKG-ECO-003,Bagasse clamshell box 9 inch 3-compartment,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-004,HM-PKG-ECO-004,Bagasse round container with lid 500 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-005,HM-PKG-ECO-005,Bagasse round container with lid 750 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-006,HM-PKG-ECO-006,Bagasse rectangular container with lid 750 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-007,HM-PKG-ECO-007,Bagasse 4-compartment meal tray,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-008,HM-PKG-ECO-008,Bagasse 5-compartment meal tray,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-009,HM-PKG-ECO-009,Kraft paper bowl with lid 500 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-010,HM-PKG-ECO-010,Kraft paper bowl with lid 750 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-011,HM-PKG-ECO-011,Kraft paper bowl with lid 1000 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-012,HM-PKG-ECO-012,Kraft noodle box 26 oz,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-ECO-013,HM-PKG-ECO-013,Kraft salad box with window,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-ECO,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-PKG-BOX-001,HM-PKG-BOX-001,Pizza box 7 inch (corrugated),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-002,HM-PKG-BOX-002,Pizza box 10 inch (corrugated),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-003,HM-PKG-BOX-003,Pizza box 12 inch (corrugated),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-004,HM-PKG-BOX-004,Burger box (paperboard),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-005,HM-PKG-BOX-005,Wrap / roll sleeve (paper),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-006,HM-PKG-BOX-006,French fries scoop (paper),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-007,HM-PKG-BOX-007,Sandwich wedge box (kraft with window),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-008,HM-PKG-BOX-008,Cake box 0.5 kg with window,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-009,HM-PKG-BOX-009,Cake box 1 kg with window,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-010,HM-PKG-BOX-010,Sweet box 250 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-011,HM-PKG-BOX-011,Sweet box 500 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-012,HM-PKG-BOX-012,Sweet box 1 kg,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-013,HM-PKG-BOX-013,Pastry box single,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-014,HM-PKG-BOX-014,Donut box 6 pieces,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-015,HM-PKG-BOX-015,Kraft takeaway box medium,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-BOX-016,HM-PKG-BOX-016,Corrugated delivery outer carton (shipper),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-BOX,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-PKG-DIP-001,HM-PKG-DIP-001,Dip / sauce cup with lid 30 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-DIP-002,HM-PKG-DIP-002,Dip / sauce cup with lid 50 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-DIP-003,HM-PKG-DIP-003,Dip / sauce cup with lid 100 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-PKG-DIP-004,HM-PKG-DIP-004,Paper portion cup 2 oz,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-PKG-DIP-005,HM-PKG-DIP-005,Kraft stand-up zip pouch 250 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-PKG-DIP-006,HM-PKG-DIP-006,Kraft stand-up zip pouch 500 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-PKG-DIP-007,HM-PKG-DIP-007,Laminated soup / gravy pouch 500 ml,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-PKG-DIP-008,HM-PKG-DIP-008,Tamper-proof sticker seal,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-PKG-DIP-009,HM-PKG-DIP-009,Cup sealing film roll (for sealing machine),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-PKG,HM-PKG-DIP,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-PAPER-001,HM-CUP-PAPER-001,Paper cup single wall 65 ml (tea),"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-002,HM-CUP-PAPER-002,Paper cup single wall 110 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-003,HM-CUP-PAPER-003,Paper cup single wall 150 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-004,HM-CUP-PAPER-004,Paper cup single wall 200 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-005,HM-CUP-PAPER-005,Paper cup single wall 250 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-006,HM-CUP-PAPER-006,Paper cup single wall 350 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-007,HM-CUP-PAPER-007,Paper cup double wall (hot) 8 oz,"Pack: 25 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-008,HM-CUP-PAPER-008,Paper cup double wall (hot) 12 oz,"Pack: 25 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-009,HM-CUP-PAPER-009,Paper cup double wall (hot) 16 oz,"Pack: 25 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,4823,stock_goods,draft,true,true
+HM-CUP-PAPER-010,HM-CUP-PAPER-010,Ripple wall coffee cup 8 oz,"Pack: 50 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-PAPER-011,HM-CUP-PAPER-011,Ripple wall coffee cup 12 oz,"Pack: 50 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-PAPER-012,HM-CUP-PAPER-012,Paper cold drink cup 16 oz,"Pack: 50 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-PAPER-013,HM-CUP-PAPER-013,Paper soup cup with lid 350 ml,"Pack: 50 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-PAPER-014,HM-CUP-PAPER-014,Paper ice-cream cup 100 ml,"Pack: 50 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-PAPER-015,HM-CUP-PAPER-015,Kulhad (clay cup) 100 ml,"Pack: 50 pcs. Typical buyers: Café, Cloud kitchen, Restaurant.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-PAPER-016,HM-CUP-PAPER-016,"Clear PET cold beverage cup 350 ml (thick, reusable grade)","Pack: 50 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-CUP-PAPER-017,HM-CUP-PAPER-017,"Clear PET cold beverage cup 500 ml (thick, reusable grade)","Pack: 50 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-PAPER,PACK,PACK,PACK,3923,stock_goods,draft,true,true
+HM-CUP-LID-001,HM-CUP-LID-001,Sip lid 80 mm (for 8 oz),"Pack: 100 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-LID,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-LID-002,HM-CUP-LID-002,Sip lid 90 mm (for 12–16 oz),"Pack: 100 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-LID,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-LID-003,HM-CUP-LID-003,Dome lid for cold cup,"Pack: 100 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-LID,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-LID-004,HM-CUP-LID-004,Flat lid with straw slot,"Pack: 100 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-LID,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-LID-005,HM-CUP-LID-005,Paper cup sleeve,"Pack: 100 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-LID,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-LID-006,HM-CUP-LID-006,Paper cup carrier 2 cups,"Pack: 100 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-LID,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-LID-007,HM-CUP-LID-007,Paper cup carrier 4 cups,"Pack: 100 pcs. Typical buyers: Café, Cloud kitchen.",HM-CUP,HM-CUP-LID,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-STRAW-001,HM-CUP-STRAW-001,Paper straw 6 mm (wrapped),"Pack: 100 pcs. Typical buyers: Café, Bar, Restaurant.",HM-CUP,HM-CUP-STRAW,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-STRAW-002,HM-CUP-STRAW-002,Paper straw 8 mm (wrapped),"Pack: 100 pcs. Typical buyers: Café, Bar, Restaurant.",HM-CUP,HM-CUP-STRAW,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-STRAW-003,HM-CUP-STRAW-003,Paper straw 12 mm (bubble tea),"Pack: 100 pcs. Typical buyers: Café, Bar, Restaurant.",HM-CUP,HM-CUP-STRAW,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-STRAW-004,HM-CUP-STRAW-004,Wooden coffee stirrer 140 mm,"Pack: 100 pcs. Typical buyers: Café, Bar, Restaurant.",HM-CUP,HM-CUP-STRAW,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CUP-STRAW-005,HM-CUP-STRAW-005,Bamboo straw (reusable),"Pack: 100 pcs. Typical buyers: Café, Bar, Restaurant.",HM-CUP,HM-CUP-STRAW,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-001,HM-DSP-PLATE-001,Paper plate 7 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-002,HM-DSP-PLATE-002,Paper plate 9 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-003,HM-DSP-PLATE-003,Paper plate 10 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-004,HM-DSP-PLATE-004,Silver-coated paper plate 10 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-005,HM-DSP-PLATE-005,Bagasse plate 7 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-006,HM-DSP-PLATE-006,Bagasse plate 10 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-007,HM-DSP-PLATE-007,Bagasse 3-compartment plate,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-008,HM-DSP-PLATE-008,Bagasse bowl 180 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-009,HM-DSP-PLATE-009,Bagasse bowl 360 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-010,HM-DSP-PLATE-010,Areca leaf plate 6 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-011,HM-DSP-PLATE-011,Areca leaf plate 10 inch,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-012,HM-DSP-PLATE-012,Paper bowl 150 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-013,HM-DSP-PLATE-013,Paper bowl 250 ml,"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-014,HM-DSP-PLATE-014,Paper boat tray (chaat / snacks),"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-PLATE-015,HM-DSP-PLATE-015,Paper donna (cup bowl),"Pack: 50 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-PLATE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-001,HM-DSP-CUT-001,Wooden spoon 160 mm,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-002,HM-DSP-CUT-002,Wooden fork 160 mm,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-003,HM-DSP-CUT-003,Wooden knife 160 mm,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-004,HM-DSP-CUT-004,Wooden ice-cream spoon,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-005,HM-DSP-CUT-005,"Wooden cutlery kit (spoon, fork, napkin)","Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-006,HM-DSP-CUT-006,CPLA compostable spoon,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-007,HM-DSP-CUT-007,CPLA compostable fork,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-008,HM-DSP-CUT-008,Bamboo chopsticks (wrapped pair),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-009,HM-DSP-CUT-009,Wooden skewer 6 inch,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-CUT-010,HM-DSP-CUT-010,Wooden toothpick (wrapped),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-DSP,HM-DSP-CUT,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-001,HM-DSP-TIS-001,Paper napkin 1-ply 30x30 cm,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-002,HM-DSP-TIS-002,Paper napkin 2-ply 30x30 cm,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-003,HM-DSP-TIS-003,Cocktail napkin 25x25 cm,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-004,HM-DSP-TIS-004,Dinner napkin 40x40 cm (2-ply),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-005,HM-DSP-TIS-005,Tissue paper box (face tissue),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-006,HM-DSP-TIS-006,Kitchen towel roll 2-ply,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-007,HM-DSP-TIS-007,Toilet roll 2-ply,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-008,HM-DSP-TIS-008,M-fold hand towel,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-009,HM-DSP-TIS-009,Jumbo toilet roll,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-DSP-TIS-010,HM-DSP-TIS-010,Wet wipes (individually packed),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-DSP,HM-DSP-TIS,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-PAPER-001,HM-BAG-PAPER-001,Kraft paper bag flat small 6x8 inch,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-002,HM-BAG-PAPER-002,Kraft paper bag flat medium 8x10 inch,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-003,HM-BAG-PAPER-003,Kraft paper bag flat large 10x12 inch,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-004,HM-BAG-PAPER-004,Kraft paper bag with twisted handle small,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-005,HM-BAG-PAPER-005,Kraft paper bag with twisted handle large,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-006,HM-BAG-PAPER-006,Kraft paper bag with flat handle medium,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-007,HM-BAG-PAPER-007,Brown SOS bag (square bottom) 1 kg,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-008,HM-BAG-PAPER-008,Brown SOS bag (square bottom) 2 kg,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-009,HM-BAG-PAPER-009,Greaseproof sandwich / burger bag,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-PAPER-010,HM-BAG-PAPER-010,Paper bread bag (long),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café.",HM-BAG,HM-BAG-PAPER,PACK,PACK,PACK,4819,stock_goods,draft,true,true
+HM-BAG-CARRY-001,HM-BAG-CARRY-001,Non-woven carry bag small (75 GSM),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-BAG,HM-BAG-CARRY,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-CARRY-002,HM-BAG-CARRY-002,Non-woven carry bag large (75 GSM),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-BAG,HM-BAG-CARRY,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-CARRY-003,HM-BAG-CARRY-003,Non-woven box bag for meal boxes,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-BAG,HM-BAG-CARRY,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-CARRY-004,HM-BAG-CARRY-004,Plastic carry bag 120 micron and above (compliant),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-BAG,HM-BAG-CARRY,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-CARRY-005,HM-BAG-CARRY-005,Compostable carry bag (certified),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-BAG,HM-BAG-CARRY,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-CARRY-006,HM-BAG-CARRY-006,Insulated delivery bag (reusable),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-BAG,HM-BAG-CARRY,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-CARRY-007,HM-BAG-CARRY-007,Thermal pouch with zip (reusable),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant.",HM-BAG,HM-BAG-CARRY,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-001,HM-BAG-WASTE-001,Garbage bag small 17x19 inch,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-002,HM-BAG-WASTE-002,Garbage bag medium 19x21 inch,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-003,HM-BAG-WASTE-003,Garbage bag large 24x32 inch,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-004,HM-BAG-WASTE-004,Garbage bag extra large 30x37 inch,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-005,HM-BAG-WASTE-005,Biodegradable garbage bag medium,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-006,HM-BAG-WASTE-006,Zip lock bag small,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-007,HM-BAG-WASTE-007,Zip lock bag medium,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-008,HM-BAG-WASTE-008,Zip lock bag large,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-009,HM-BAG-WASTE-009,Vacuum sealer bag roll,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-BAG-WASTE-010,HM-BAG-WASTE-010,Ice bag,"Pack: 30 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-BAG,HM-BAG-WASTE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-WRP-FILM-001,HM-WRP-FILM-001,Aluminium foil roll 9 m,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-002,HM-WRP-FILM-002,Aluminium foil roll 72 m,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-003,HM-WRP-FILM-003,Cling film roll 30 cm x 300 m,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-004,HM-WRP-FILM-004,Cling film roll 45 cm x 300 m,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-005,HM-WRP-FILM-005,Butter paper roll,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-006,HM-WRP-FILM-006,Butter paper sheets 10x10 inch,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-007,HM-WRP-FILM-007,Baking parchment paper roll,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-008,HM-WRP-FILM-008,Food wrapping paper (burger / wrap),"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-FILM-009,HM-WRP-FILM-009,Silicone baking mat,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-FILM,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-001,HM-WRP-LBL-001,Thermal paper billing roll 79 mm,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-002,HM-WRP-LBL-002,Thermal paper billing roll 57 mm,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-003,HM-WRP-LBL-003,KOT printer roll,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-004,HM-WRP-LBL-004,Food label sticker (date / item) roll,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-005,HM-WRP-LBL-005,Day-of-week colour label set,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-006,HM-WRP-LBL-006,Brown packing tape 2 inch,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-007,HM-WRP-LBL-007,Clear packing tape 2 inch,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-008,HM-WRP-LBL-008,Masking tape 1 inch,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-WRP-LBL-009,HM-WRP-LBL-009,Food-safe marker pen,"Pack: 1 roll. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-WRP,HM-WRP-LBL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-PPE-001,HM-KIT-PPE-001,Nitrile gloves powder-free (M),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-002,HM-KIT-PPE-002,Nitrile gloves powder-free (L),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-003,HM-KIT-PPE-003,Transparent food-handling gloves,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-004,HM-KIT-PPE-004,Latex gloves (M),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-005,HM-KIT-PPE-005,Hair net / bouffant cap,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-006,HM-KIT-PPE-006,Disposable chef cap,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-007,HM-KIT-PPE-007,Disposable face mask,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-008,HM-KIT-PPE-008,Disposable apron,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-009,HM-KIT-PPE-009,Heat-resistant oven gloves (pair),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-PPE-010,HM-KIT-PPE-010,Cut-resistant glove,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-PPE,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-KIT-SMALL-001,HM-KIT-SMALL-001,Piping bag disposable,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-002,HM-KIT-SMALL-002,Gas lighter (kitchen),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-003,HM-KIT-SMALL-003,Scrub-proof chopping board (colour-coded set),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-004,HM-KIT-SMALL-004,Stainless steel ladle,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-005,HM-KIT-SMALL-005,Stainless steel serving spoon,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-006,HM-KIT-SMALL-006,Kitchen tongs,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-007,HM-KIT-SMALL-007,Food thermometer probe,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-008,HM-KIT-SMALL-008,Measuring cup set,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-009,HM-KIT-SMALL-009,Measuring spoon set,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-010,HM-KIT-SMALL-010,Portion scoop (ice-cream / rice),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-011,HM-KIT-SMALL-011,Kitchen scissors,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-012,HM-KIT-SMALL-012,Chef knife 8 inch,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-013,HM-KIT-SMALL-013,Vegetable peeler,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-014,HM-KIT-SMALL-014,Strainer / sieve,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-015,HM-KIT-SMALL-015,Whisk,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-016,HM-KIT-SMALL-016,Gastronorm pan 1/1,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-017,HM-KIT-SMALL-017,Gastronorm pan 1/3,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-018,HM-KIT-SMALL-018,Sauce squeeze bottle 500 ml,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-019,HM-KIT-SMALL-019,Oil dispenser bottle,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-SMALL-020,HM-KIT-SMALL-020,Spice container set,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-SMALL,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-STORE-001,HM-KIT-STORE-001,Food storage container 5 L with lid,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-STORE,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-STORE-002,HM-KIT-STORE-002,Food storage container 10 L with lid,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-STORE,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-STORE-003,HM-KIT-STORE-003,Food storage container 20 L with lid,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-STORE,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-STORE-004,HM-KIT-STORE-004,Ingredient bin with lid,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-STORE,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-STORE-005,HM-KIT-STORE-005,Dough proofing box,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-STORE,EA,EA,EA,,stock_goods,draft,true,true
+HM-KIT-STORE-006,HM-KIT-STORE-006,Plastic crate (vegetables),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-KIT,HM-KIT-STORE,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-001,HM-CLN-CHEM-001,Dishwash liquid 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-002,HM-CLN-CHEM-002,Dishwash bar,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-003,HM-CLN-CHEM-003,Dishwasher detergent (machine) 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-004,HM-CLN-CHEM-004,Rinse aid (machine) 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-005,HM-CLN-CHEM-005,Floor cleaner 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-006,HM-CLN-CHEM-006,Surface sanitiser (food-contact safe) 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-007,HM-CLN-CHEM-007,Hand wash liquid 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-008,HM-CLN-CHEM-008,Hand sanitiser 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-009,HM-CLN-CHEM-009,Glass cleaner 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-010,HM-CLN-CHEM-010,Kitchen degreaser 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-011,HM-CLN-CHEM-011,Toilet cleaner 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-012,HM-CLN-CHEM-012,Phenyl 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-013,HM-CLN-CHEM-013,Oven & grill cleaner 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-CHEM-014,HM-CLN-CHEM-014,Fruit & vegetable wash 5 L,"Pack: 1 can. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-CHEM,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-001,HM-CLN-TOOL-001,Scrub pad (green),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-002,HM-CLN-TOOL-002,Steel scrubber,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-003,HM-CLN-TOOL-003,Sponge scrub,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-004,HM-CLN-TOOL-004,Microfibre cloth,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-005,HM-CLN-TOOL-005,Kitchen duster cloth,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-006,HM-CLN-TOOL-006,Floor mop (flat),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-007,HM-CLN-TOOL-007,Mop refill,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-008,HM-CLN-TOOL-008,Wet mop with bucket and wringer,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-009,HM-CLN-TOOL-009,Floor wiper (squeegee),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-010,HM-CLN-TOOL-010,Broom (soft),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-011,HM-CLN-TOOL-011,Toilet brush,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-012,HM-CLN-TOOL-012,Dustpan,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-013,HM-CLN-TOOL-013,Dustbin with lid 20 L,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-014,HM-CLN-TOOL-014,Pedal dustbin 30 L,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-TOOL-015,HM-CLN-TOOL-015,Wet floor caution sign,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-TOOL,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-WASH-001,HM-CLN-WASH-001,Air freshener spray,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-WASH,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-WASH-002,HM-CLN-WASH-002,Urinal cubes,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-WASH,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-WASH-003,HM-CLN-WASH-003,Hand towel dispenser,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-WASH,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-WASH-004,HM-CLN-WASH-004,Soap dispenser (wall),"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-WASH,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-WASH-005,HM-CLN-WASH-005,Toilet roll dispenser,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-WASH,EA,EA,EA,,stock_goods,draft,true,true
+HM-CLN-WASH-006,HM-CLN-WASH-006,Sanitary bin with lid,"Pack: 1 pc. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CLN,HM-CLN-WASH,EA,EA,EA,,stock_goods,draft,true,true
+HM-CND-001,HM-CND-001,Tomato ketchup sachet 8 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-002,HM-CND-002,Chilli sauce sachet 8 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-003,HM-CND-003,Mayonnaise sachet 10 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-004,HM-CND-004,Mustard sachet,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-005,HM-CND-005,Sugar sachet 5 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-006,HM-CND-006,Sugar-free sachet,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-007,HM-CND-007,Salt sachet 1 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-008,HM-CND-008,Pepper sachet 0.5 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-009,HM-CND-009,Oregano seasoning sachet,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-010,HM-CND-010,Chilli flakes sachet,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-011,HM-CND-011,Mint chutney portion pack,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-012,HM-CND-012,Butter portion pack 10 g,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-013,HM-CND-013,Jam portion pack,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-014,HM-CND-014,Honey portion pack,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-015,HM-CND-015,Coffee creamer portion,"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-CND-016,HM-CND-016,Tea bags (individually wrapped),"Pack: 100 pcs. Typical buyers: Cloud kitchen, Restaurant, Café, Hotel.",HM-CND,,PACK,PACK,PACK,,stock_goods,draft,true,true
+HM-TBL-GLASS-001,HM-TBL-GLASS-001,Water tumbler 300 ml,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-002,HM-TBL-GLASS-002,Highball glass 350 ml,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-003,HM-TBL-GLASS-003,Juice glass 250 ml,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-004,HM-TBL-GLASS-004,Beer mug 400 ml,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-005,HM-TBL-GLASS-005,Wine glass 300 ml,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-006,HM-TBL-GLASS-006,Whisky glass (rocks) 300 ml,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-007,HM-TBL-GLASS-007,Shot glass 30 ml,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-008,HM-TBL-GLASS-008,Cocktail / martini glass,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-009,HM-TBL-GLASS-009,Mason jar glass with handle,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-GLASS-010,HM-TBL-GLASS-010,Glass water jug 1.5 L,"Pack: 6 pcs. Typical buyers: Restaurant, Bar, Hotel, Café.",HM-TBL,HM-TBL-GLASS,EA,EA,EA,7013,stock_goods,draft,true,true
+HM-TBL-CROCK-001,HM-TBL-CROCK-001,Dinner plate 10.5 inch (porcelain),"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-002,HM-TBL-CROCK-002,Quarter plate 7.5 inch,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-003,HM-TBL-CROCK-003,Soup bowl,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-004,HM-TBL-CROCK-004,Rice bowl,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-005,HM-TBL-CROCK-005,Dessert bowl,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-006,HM-TBL-CROCK-006,Pasta plate,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-007,HM-TBL-CROCK-007,Tea cup and saucer,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-008,HM-TBL-CROCK-008,Coffee mug,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-009,HM-TBL-CROCK-009,Serving platter oval,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-010,HM-TBL-CROCK-010,Melamine plate 10 inch,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-CROCK-011,HM-TBL-CROCK-011,Melamine bowl,"Pack: 1 pc. Typical buyers: Restaurant, Hotel, Café.",HM-TBL,HM-TBL-CROCK,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-001,HM-TBL-STEEL-001,Table spoon (steel),"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-002,HM-TBL-STEEL-002,Dessert spoon (steel),"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-003,HM-TBL-STEEL-003,Table fork (steel),"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-004,HM-TBL-STEEL-004,Table knife (steel),"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-005,HM-TBL-STEEL-005,Tea spoon (steel),"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-006,HM-TBL-STEEL-006,Steel thali plate,"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-007,HM-TBL-STEEL-007,Steel katori (small bowl),"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-008,HM-TBL-STEEL-008,Steel water glass,"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-009,HM-TBL-STEEL-009,Steel serving bucket (balti),"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-010,HM-TBL-STEEL-010,Copper-finish serving handi,"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-TBL-STEEL-011,HM-TBL-STEEL-011,Sizzler plate with wooden base,"Pack: 12 pcs. Typical buyers: Restaurant, Hotel.",HM-TBL,HM-TBL-STEEL,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-001,HM-BAR-001,Cocktail shaker (Boston),"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-002,HM-BAR-002,Bar jigger 30/60 ml,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-003,HM-BAR-003,Bar spoon,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-004,HM-BAR-004,Hawthorne strainer,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-005,HM-BAR-005,Muddler,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-006,HM-BAR-006,Ice bucket with tongs,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-007,HM-BAR-007,Ice scoop,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-008,HM-BAR-008,Bottle opener,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-009,HM-BAR-009,Wine opener (waiter's friend),"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-010,HM-BAR-010,Pour spout,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-011,HM-BAR-011,Bar mat,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-012,HM-BAR-012,Coasters (paper),"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-013,HM-BAR-013,Cocktail picks (bamboo),"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-014,HM-BAR-014,Bar towel,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-BAR-015,HM-BAR-015,Speed rail bottle rack,"Pack: 1 pc. Typical buyers: Bar, Restaurant, Hotel.",HM-BAR,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-001,HM-FOH-001,Menu card holder (acrylic),"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-002,HM-FOH-002,Table number stand,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-003,HM-FOH-003,Bill folder,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-004,HM-FOH-004,Table tent card stand,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-005,HM-FOH-005,Napkin holder,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-006,HM-FOH-006,Toothpick holder,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-007,HM-FOH-007,Salt and pepper shaker set,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-008,HM-FOH-008,Sugar dispenser,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-009,HM-FOH-009,Condiment caddy,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-010,HM-FOH-010,Tray (non-slip serving),"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-011,HM-FOH-011,Waiter order pad (KOT book),"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-012,HM-FOH-012,Reserved table sign,"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-013,HM-FOH-013,Water bottle 500 ml (packaged),"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-FOH-014,HM-FOH-014,Water bottle 1 L (packaged),"Pack: 1 pc. Typical buyers: Restaurant, Café, Hotel.",HM-FOH,,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-001,HM-HTL-ROOM-001,Room fragrance diffuser,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-002,HM-HTL-ROOM-002,Electric kettle (guestroom),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-003,HM-HTL-ROOM-003,Tea and coffee tray set,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-004,HM-HTL-ROOM-004,Mini bar refrigerator,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-005,HM-HTL-ROOM-005,Electronic room safe,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-006,HM-HTL-ROOM-006,Hair dryer (guestroom),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-007,HM-HTL-ROOM-007,Iron and ironing board,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-008,HM-HTL-ROOM-008,Luggage rack (foldable),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-009,HM-HTL-ROOM-009,Coat hangers (wooden),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-010,HM-HTL-ROOM-010,Laundry bag,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-011,HM-HTL-ROOM-011,Do Not Disturb door hanger,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-012,HM-HTL-ROOM-012,Guest information folder,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-013,HM-HTL-ROOM-013,Notepad and pen set,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-014,HM-HTL-ROOM-014,"Guest slippers (disposable, pair)",Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-015,HM-HTL-ROOM-015,Bathrobe,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-016,HM-HTL-ROOM-016,Shoe horn,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-017,HM-HTL-ROOM-017,Shoe shine kit,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-018,HM-HTL-ROOM-018,Sewing kit,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-019,HM-HTL-ROOM-019,Guest umbrella,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-020,HM-HTL-ROOM-020,Water bottle holder,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-021,HM-HTL-ROOM-021,Room thermostat,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-022,HM-HTL-ROOM-022,Air purifier (room),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-023,HM-HTL-ROOM-023,Mobile charging station,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-024,HM-HTL-ROOM-024,Clock radio,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-025,HM-HTL-ROOM-025,Room heater (portable),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-ROOM-026,HM-HTL-ROOM-026,Portable fan,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-ROOM,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-001,HM-HTL-BATH-001,Shampoo bottle 30 ml (guest),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-002,HM-HTL-BATH-002,Conditioner bottle 30 ml (guest),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-003,HM-HTL-BATH-003,Shower gel bottle 30 ml (guest),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-004,HM-HTL-BATH-004,Body lotion bottle 30 ml (guest),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-005,HM-HTL-BATH-005,Soap bar 25 g (guest),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-006,HM-HTL-BATH-006,Dental kit (toothbrush and paste),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-007,HM-HTL-BATH-007,Shaving kit,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-008,HM-HTL-BATH-008,Shower cap,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-009,HM-HTL-BATH-009,"Vanity kit (cotton buds, pads)",Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-010,HM-HTL-BATH-010,Comb,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-011,HM-HTL-BATH-011,Bath salts,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-012,HM-HTL-BATH-012,Shampoo bulk refill 5 L,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-013,HM-HTL-BATH-013,Hand wash bulk refill 5 L,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-014,HM-HTL-BATH-014,Wall-mounted shampoo / gel dispenser,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-015,HM-HTL-BATH-015,Bath mat,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-016,HM-HTL-BATH-016,Shower curtain with hooks,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-017,HM-HTL-BATH-017,Towel rack,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-018,HM-HTL-BATH-018,Bathrobe hook,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-019,HM-HTL-BATH-019,Soap dish,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-020,HM-HTL-BATH-020,Vanity mirror (magnifying),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-021,HM-HTL-BATH-021,Toilet paper holder,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BATH-022,HM-HTL-BATH-022,Hand dryer (washroom),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-BATH,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-001,HM-HTL-LINEN-001,Bed sheet king (cotton),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-002,HM-HTL-LINEN-002,Bed sheet queen (cotton),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-003,HM-HTL-LINEN-003,Bed sheet single (cotton),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-004,HM-HTL-LINEN-004,Duvet cover king,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-005,HM-HTL-LINEN-005,Duvet insert king,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-006,HM-HTL-LINEN-006,Pillow (hollow fibre),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-007,HM-HTL-LINEN-007,Pillow (memory foam),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-008,HM-HTL-LINEN-008,Pillow cover,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-009,HM-HTL-LINEN-009,Pillow protector,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-010,HM-HTL-LINEN-010,Mattress protector (waterproof) king,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-011,HM-HTL-LINEN-011,Bed runner,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-012,HM-HTL-LINEN-012,Bed skirt,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-013,HM-HTL-LINEN-013,Throw blanket,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-014,HM-HTL-LINEN-014,Bath towel,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-015,HM-HTL-LINEN-015,Hand towel,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-016,HM-HTL-LINEN-016,Face towel,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-017,HM-HTL-LINEN-017,Pool towel,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-018,HM-HTL-LINEN-018,Spa robe,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-019,HM-HTL-LINEN-019,Blackout curtain,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-020,HM-HTL-LINEN-020,Table cloth,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-LINEN-021,HM-HTL-LINEN-021,Cloth napkin,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-LINEN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-001,HM-HTL-FURN-001,King bed frame,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-002,HM-HTL-FURN-002,Mattress king (pocket spring),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-003,HM-HTL-FURN-003,Mattress queen,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-004,HM-HTL-FURN-004,Bedside table,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-005,HM-HTL-FURN-005,Work desk,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-006,HM-HTL-FURN-006,Desk chair,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-007,HM-HTL-FURN-007,Armchair,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-008,HM-HTL-FURN-008,Coffee table,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-009,HM-HTL-FURN-009,Wardrobe,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-010,HM-HTL-FURN-010,Luggage bench,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-011,HM-HTL-FURN-011,Bedside lamp,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-012,HM-HTL-FURN-012,Desk lamp,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-013,HM-HTL-FURN-013,Reading light,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-014,HM-HTL-FURN-014,Wall art (framed),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-015,HM-HTL-FURN-015,Wall clock,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-016,HM-HTL-FURN-016,Full-length mirror,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-017,HM-HTL-FURN-017,Room divider,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-018,HM-HTL-FURN-018,Sofa (lounge),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-019,HM-HTL-FURN-019,Lobby lounge chair,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-020,HM-HTL-FURN-020,Reception desk,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-FURN-021,HM-HTL-FURN-021,TV console,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-FURN,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-001,HM-HTL-HK-001,Housekeeping cart,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-002,HM-HTL-HK-002,Laundry cart,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-003,HM-HTL-HK-003,Luggage trolley (bell cart),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-004,HM-HTL-HK-004,Commercial vacuum cleaner,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-005,HM-HTL-HK-005,Floor scrubber,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-006,HM-HTL-HK-006,Carpet cleaner,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-007,HM-HTL-HK-007,Window cleaning kit,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-008,HM-HTL-HK-008,Linen trolley,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-009,HM-HTL-HK-009,Umbrella stand,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-010,HM-HTL-HK-010,Key card (RFID),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-011,HM-HTL-HK-011,Key card holder,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-012,HM-HTL-HK-012,Electronic door lock,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-013,HM-HTL-HK-013,Staff uniform,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-014,HM-HTL-HK-014,Two-way radio,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-015,HM-HTL-HK-015,Luggage tag,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-HK-016,HM-HTL-HK-016,Luggage scale,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-HK,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-001,HM-HTL-SAFE-001,Fire extinguisher (ABC) 4 kg,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-002,HM-HTL-SAFE-002,Fire extinguisher (CO2) 4.5 kg,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-003,HM-HTL-SAFE-003,Smoke detector,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-004,HM-HTL-SAFE-004,Emergency exit sign (illuminated),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-005,HM-HTL-SAFE-005,Emergency light,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-006,HM-HTL-SAFE-006,Fire evacuation plan poster,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-007,HM-HTL-SAFE-007,First aid kit,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-008,HM-HTL-SAFE-008,CCTV camera,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-009,HM-HTL-SAFE-009,Metal detector (handheld),Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-010,HM-HTL-SAFE-010,Fire blanket,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-SAFE-011,HM-HTL-SAFE-011,Safety signage set,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-SAFE,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-001,HM-HTL-BANQ-001,Chafing dish (rectangular),"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-002,HM-HTL-BANQ-002,Chafing dish (round),"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-003,HM-HTL-BANQ-003,Chafing fuel can,"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-004,HM-HTL-BANQ-004,Buffet riser,"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-005,HM-HTL-BANQ-005,Banquet table (foldable),"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-006,HM-HTL-BANQ-006,Banquet chair,"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-007,HM-HTL-BANQ-007,Chair cover,"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-008,HM-HTL-BANQ-008,Food warmer (electric),"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-009,HM-HTL-BANQ-009,Beverage dispenser,"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-010,HM-HTL-BANQ-010,Room service tray,"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-011,HM-HTL-BANQ-011,Room service trolley,"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-BANQ-012,HM-HTL-BANQ-012,High chair (kids),"Pack: 1 pc. Typical buyers: Hotel, Restaurant.",HM-HTL,HM-HTL-BANQ,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-001,HM-HTL-OUT-001,Pool lounger,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-002,HM-HTL-OUT-002,Patio umbrella,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-003,HM-HTL-OUT-003,Outdoor dining set,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-004,HM-HTL-OUT-004,Garden chair,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-005,HM-HTL-OUT-005,Outdoor heater,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-006,HM-HTL-OUT-006,Pool cleaning kit,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-007,HM-HTL-OUT-007,Sauna bench,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-008,HM-HTL-OUT-008,Spa massage table,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true
+HM-HTL-OUT-009,HM-HTL-OUT-009,Massage oil 5 L,Pack: 1 pc. Typical buyers: Hotel.,HM-HTL,HM-HTL-OUT,EA,EA,EA,,stock_goods,draft,true,true

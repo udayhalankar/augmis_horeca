@@ -1,0 +1,46 @@
+source_key,code,name,parent_code
+HM-BAG,HM-BAG,Bags,
+HM-BAR,HM-BAR,Bar supplies,
+HM-CLN,HM-CLN,Cleaning & hygiene,
+HM-CND,HM-CND,Condiment sachets & portion packs,
+HM-CUP,HM-CUP,"Cups, lids & straws",
+HM-DSP,HM-DSP,Disposable tableware,
+HM-FOH,HM-FOH,Front of house & service,
+HM-HTL,HM-HTL,Hotel supplies,
+HM-KIT,HM-KIT,Kitchen consumables & smallwares,
+HM-PKG,HM-PKG,Takeaway & delivery packaging,
+HM-TBL,HM-TBL,Tableware & glassware,
+HM-WRP,HM-WRP,"Wraps, films & labels",
+HM-BAG-CARRY,HM-BAG-CARRY,Carry & delivery bags,HM-BAG
+HM-BAG-PAPER,HM-BAG-PAPER,Paper bags,HM-BAG
+HM-BAG-WASTE,HM-BAG-WASTE,Garbage & storage bags,HM-BAG
+HM-CLN-CHEM,HM-CLN-CHEM,Cleaning chemicals,HM-CLN
+HM-CLN-TOOL,HM-CLN-TOOL,Cleaning tools,HM-CLN
+HM-CLN-WASH,HM-CLN-WASH,Washroom supplies,HM-CLN
+HM-CUP-LID,HM-CUP-LID,"Lids, sleeves & carriers",HM-CUP
+HM-CUP-PAPER,HM-CUP-PAPER,Paper cups & glasses,HM-CUP
+HM-CUP-STRAW,HM-CUP-STRAW,Paper straws & wooden stirrers,HM-CUP
+HM-DSP-CUT,HM-DSP-CUT,Wooden & compostable cutlery,HM-DSP
+HM-DSP-PLATE,HM-DSP-PLATE,"Paper, bagasse & leaf plates and bowls",HM-DSP
+HM-DSP-TIS,HM-DSP-TIS,Napkins & tissues,HM-DSP
+HM-HTL-BANQ,HM-HTL-BANQ,Banquet & buffet,HM-HTL
+HM-HTL-BATH,HM-HTL-BATH,Bathroom amenities & toiletries,HM-HTL
+HM-HTL-FURN,HM-HTL-FURN,Guestroom furniture & lighting,HM-HTL
+HM-HTL-HK,HM-HTL-HK,Housekeeping & operations,HM-HTL
+HM-HTL-LINEN,HM-HTL-LINEN,Bed & bath linen,HM-HTL
+HM-HTL-OUT,HM-HTL-OUT,"Outdoor, pool & spa",HM-HTL
+HM-HTL-ROOM,HM-HTL-ROOM,Guestroom amenities,HM-HTL
+HM-HTL-SAFE,HM-HTL-SAFE,Safety & security,HM-HTL
+HM-KIT-PPE,HM-KIT-PPE,"Gloves, caps & aprons",HM-KIT
+HM-KIT-SMALL,HM-KIT-SMALL,Kitchen smallwares,HM-KIT
+HM-KIT-STORE,HM-KIT-STORE,Food storage,HM-KIT
+HM-PKG-BOX,HM-PKG-BOX,Paper boxes & cartons,HM-PKG
+HM-PKG-DIP,HM-PKG-DIP,"Dip cups, pouches & seals",HM-PKG
+HM-PKG-ECO,HM-PKG-ECO,Bagasse & eco packaging,HM-PKG
+HM-PKG-FOIL,HM-PKG-FOIL,Aluminium foil containers,HM-PKG
+HM-PKG-PP,HM-PKG-PP,Plastic food containers (reusable PP),HM-PKG
+HM-TBL-CROCK,HM-TBL-CROCK,Crockery,HM-TBL
+HM-TBL-GLASS,HM-TBL-GLASS,Glassware,HM-TBL
+HM-TBL-STEEL,HM-TBL-STEEL,Cutlery & steel serveware,HM-TBL
+HM-WRP-FILM,HM-WRP-FILM,"Foil, cling film & baking paper",HM-WRP
+HM-WRP-LBL,HM-WRP-LBL,"Labels, tapes & printing rolls",HM-WRP
