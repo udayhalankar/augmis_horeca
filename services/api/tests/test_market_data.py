@@ -121,11 +121,11 @@ def test_missing_pincodes_are_filled_from_the_address_or_nearby_places_and_kept_
     targets = [row('A1', pincode='', address='Main Road, Tamil Nadu 603319', lat='12.4301', lon='79.8301'),   # address wins over neighbours
                row('B1', pincode='', address='Next to the bus stand', lat='12.4302', lon='79.8302'),           # neighbours agree
                row('C1', pincode='', address='Far away', lat='13.5', lon='80.5'),                              # nobody nearby
-               row('D1', pincode='', address='Wrong pin 999999 here', lat='13.5', lon='80.5')]                 # not a real pincode
+               row('D1', 'Hotel Saravana', pincode='', address='Wrong pin 999999 here', lat='13.5', lon='80.5')]                 # not a real pincode
     client.post('/api/v1/market-data/outlets/batch', json={'rows': near + targets})
     r = client.post('/api/v1/market-data/outlets/fill-pincodes')
     assert r.status_code == 200, r.text
-    assert r.json() == {'from_address': 1, 'from_nearby': 1, 'left_empty': 2}
+    assert r.json() == {'from_address': 1, 'from_nearby': 1, 'left_empty': 2, 'merged': 0}
     db.expire_all()
     got = {o.source_id: (o.pincode, o.pincode_source, o.pincode_confidence) for o in db.scalars(select(m.MarketOutlet).where(m.MarketOutlet.source_id.in_(['A1', 'B1', 'C1', 'N0'])))}
     assert got['A1'] == ('603319', 'address', None) and got['B1'] == ('603301', 'nearby', 100)
@@ -135,6 +135,59 @@ def test_missing_pincodes_are_filled_from_the_address_or_nearby_places_and_kept_
     assert db.scalar(select(m.MarketOutlet).where(m.MarketOutlet.source_id == 'B1')).pincode == '603301'
     city = client.get('/api/v1/market-data/summary').json()['outlets'][0]
     assert (city['from_address'], city['from_nearby']) == (1, 1)
+
+
+def test_duplicate_outlets_are_merged_keeping_the_most_complete_record(client, accounts, db):
+    as_user(client, accounts)
+    rows = [row('DUP-1', 'Sri Krishna Sweets', pincode='', hours='', cuisines='', lat='12.5000', lon='79.9000'),     # less complete
+            row('DUP-2', 'SRI KRISHNA  SWEETS.', lat='12.50001', lon='79.90002'),                                   # same outlet, most complete
+            row('DUP-3', 'Sri Krishna Sweets', lat='12.5100', lon='79.9000'),                                       # another branch 1 km away
+            row('HIN-1', 'श्री कृष्ण मिष्ठान', lat='12.5200', lon='79.9000'),                                         # names in other scripts
+            row('HIN-2', 'राम भोजनालय', lat='12.5200', lon='79.9000'),                                               # differ: both kept
+            row('HIN-3', 'राम भोजनालय', pincode='', lat='12.5200', lon='79.9000')]                                  # same as HIN-2
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': rows})
+    r = client.post('/api/v1/market-data/outlets/fill-pincodes')
+    assert r.status_code == 200, r.text
+    assert r.json()['merged'] == 2
+    db.expire_all()
+    left = set(db.scalars(select(m.MarketOutlet.source_id).where(m.MarketOutlet.source_id.in_([x['id'] for x in rows]))))
+    assert left == {'DUP-2', 'DUP-3', 'HIN-1', 'HIN-2'}
+
+
+def test_places_list_filters_by_city_type_and_search_and_names_the_source(client, accounts):
+    as_user(client, accounts)
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': [
+        row('IRR-L1', 'Lake View Cafe', kind='cafe', city='Testpur', cuisines='Coffee', url='https://indiarestros.com/p/1'),
+        row('OVT-L2', 'Hotel Testpur Residency', kind='hotel', city='Testpur', phones='+91 80 1234 5678; call 9876543210', email='Stay@Residency.IN',
+            website='https://residency.example'),
+        row('OVT-L3', 'Testpur Caterers', kind='catering', city='Testpur', pincode='999001'),
+        row('U-L4', 'Other Town Diner', kind='restaurant', city='Elsewhere')]})
+    r = client.get('/api/v1/market-data/outlets?city=Testpur')
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out['total'] == 3 and {k['kind']: k['count'] for k in out['kinds']} == {'cafe': 1, 'hotel': 1, 'catering': 1}
+    assert {i['name']: i['source'] for i in out['items']} == {'Lake View Cafe': 'IndiaRestros', 'Hotel Testpur Residency': 'Overture Maps', 'Testpur Caterers': 'Overture Maps'}
+    hotels = client.get('/api/v1/market-data/outlets?city=Testpur&kind=hotel').json()
+    assert hotels['total'] == 1 and len(hotels['kinds']) == 3
+    assert client.get('/api/v1/market-data/outlets?q=coffee').json()['total'] == 1
+    assert [i['name'] for i in client.get('/api/v1/market-data/outlets?q=999001').json()['items']] == ['Testpur Caterers']
+    assert client.get('/api/v1/market-data/outlets?q=100%25').json()['total'] == 0
+    assert client.get('/api/v1/market-data/outlets?size=500').status_code == 422
+    hotel = hotels['items'][0]
+    assert (hotel['phone'], hotel['email'], hotel['website']) == ('+91 80 1234 5678, 9876543210', 'stay@residency.in', 'https://residency.example')
+    assert client.get('/api/v1/market-data/outlets?city=Testpur&contact=email').json()['total'] == 1
+    assert client.get('/api/v1/market-data/outlets?contact=bogus').status_code == 422
+    # Re-uploading a file without contact details keeps the ones saved earlier.
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': [row('OVT-L2', 'Hotel Testpur Residency', kind='hotel', city='Testpur')]})
+    assert client.get('/api/v1/market-data/outlets?city=Testpur&kind=hotel').json()['items'][0]['phone'] == '+91 80 1234 5678, 9876543210'
+    r = client.get('/api/v1/market-data/outlets/export.csv?city=Testpur&contact=any')
+    assert r.status_code == 200 and r.headers['content-type'].startswith('text/csv')
+    lines = r.text.lstrip('\ufeff').strip().splitlines()
+    assert lines[0].startswith('name,kind,phone,email,website') and len(lines) == 2
+    assert lines[1].startswith('Hotel Testpur Residency,hotel,"+91 80 1234 5678, 9876543210",stay@residency.in,https://residency.example')
+    as_user(client, accounts, 'field')
+    assert client.get('/api/v1/market-data/outlets').status_code == 403
+    assert client.get('/api/v1/market-data/outlets/export.csv').status_code == 403
 
 
 def test_pincode_areas_load_and_show_in_the_summary(client, accounts, db):
@@ -230,3 +283,75 @@ def test_territory_cities_list_grades_and_only_the_owner_sees_market_data(client
     assert (cities['Mumbai']['grade'], cities['Mumbai']['people_per_territory'], cities['Mumbai']['planned']) == ('A', 500_000, 30)
     assert (cities['Pune']['grade'], cities['Pune']['people_per_territory']) == ('B', 400_000)
     assert (cities['Salem']['grade'], cities['Salem']['people_per_territory']) == ('C', 300_000)
+
+
+def test_places_can_be_viewed_added_edited_and_sorted_and_edits_survive_uploads(client, accounts):
+    as_user(client, accounts)
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': [row('IRR-E1', 'Zed Bar', city='Sortpur', cost_for_two='900'),
+                                                                     row('IRR-E2', 'Alpha Dhaba', city='Sortpur', cost_for_two='200')]})
+    names = lambda qs: [i['name'] for i in client.get(f'/api/v1/market-data/outlets?city=Sortpur&{qs}').json()['items']]
+    assert names('sort=name') == ['Alpha Dhaba', 'Zed Bar'] and names('sort=cost_for_two&direction=desc') == ['Zed Bar', 'Alpha Dhaba']
+    assert client.get('/api/v1/market-data/outlets?sort=password').status_code == 422
+    r = client.post('/api/v1/market-data/outlets', json={'name': 'New Cafe', 'kind': 'cafe', 'city': 'Sortpur', 'pincode': '603319',
+                                                         'phone': '+91 98765 43210', 'email': 'Owner@NewCafe.in', 'website': 'https://newcafe.in'})
+    assert r.status_code == 201, r.text
+    new = r.json()
+    assert new['source'] == 'Added by hand' and new['email'] == 'owner@newcafe.in' and new['phone'] == '+91 98765 43210' and new['edited']
+    assert client.post('/api/v1/market-data/outlets', json={'name': 'Bad', 'city': 'X', 'email': 'not-an-email'}).status_code == 422
+    assert client.post('/api/v1/market-data/outlets', json={'name': 'Bad', 'city': 'X', 'website': 'javascript:alert(1)'}).status_code == 422
+    zed = next(i for i in client.get('/api/v1/market-data/outlets?city=Sortpur&q=Zed').json()['items'])
+    one = client.get(f"/api/v1/market-data/outlets/{zed['id']}").json()
+    assert one['source_id'] == 'IRR-E1' and one['menu_items'] == ''
+    body = {k: one[k] for k in ('name', 'kind', 'cuisines', 'diet', 'locality', 'city', 'state', 'address', 'latitude', 'longitude', 'hours', 'cost_for_two', 'price_band', 'phone', 'email', 'website')}
+    r = client.put(f"/api/v1/market-data/outlets/{zed['id']}", json={**body, 'pincode': one['pincode'] or '', 'name': 'Zed Bar & Kitchen', 'phone': '044 2345 6789'})
+    assert r.status_code == 200, r.text
+    # Uploading the source file again does not undo the correction.
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': [row('IRR-E1', 'Zed Bar', city='Sortpur')]})
+    again = client.get(f"/api/v1/market-data/outlets/{zed['id']}").json()
+    assert again['name'] == 'Zed Bar & Kitchen' and again['phone'] == '044 2345 6789'
+    as_user(client, accounts, 'other')
+    assert client.get(f"/api/v1/market-data/outlets/{zed['id']}").status_code == 404
+
+
+def test_do_not_contact_list_keeps_blocked_addresses_out_of_mailers_and_calling_lists(client, accounts, db, monkeypatch):
+    from app.market_data import contacts
+    monkeypatch.setattr(contacts, 'domain_accepts_mail', lambda d: {'good.in': True, 'dead.in': False}.get(d))
+    as_user(client, accounts)
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': [
+        row('M-1', 'Mail One', city='Mailpur', email='a@good.in', phone='9876500001'),
+        row('M-2', 'Mail Two', city='Mailpur', email='b@good.in', phone='+91 98765 00002'),
+        row('M-3', 'Mail Three', city='Mailpur', email='c@dead.in'),
+        row('M-4', 'Mail Four', city='Mailpur', email='d@slow.in')]})
+    r = client.post('/api/v1/market-data/contact-blocks', json={'values': ['B@Good.in', '098765 00002', 'nonsense'], 'reason': 'unsubscribed'})
+    assert r.json() == {'added': 2, 'already_listed': 0, 'invalid': ['nonsense'], 'invalid_count': 1}
+    assert client.post('/api/v1/market-data/contact-blocks', json={'values': ['b@good.in'], 'reason': 'manual'}).json()['already_listed'] == 1
+    up = client.post('/api/v1/market-data/contact-blocks/import', data={'reason': 'dnd'}, files={'file': ('scrub.csv', b'number,status\n9876500001,DND\n', 'text/csv')})
+    assert up.status_code == 200 and up.json()['added'] == 1
+    listed = client.get('/api/v1/market-data/contact-blocks').json()
+    assert listed['total'] == 3 and listed['counts']['dnd'] == 1 and listed['counts']['unsubscribed'] == 2
+    item = next(i for i in client.get('/api/v1/market-data/outlets?city=Mailpur&sort=name').json()['items'] if i['name'] == 'Mail Two')
+    assert item['blocked'] == {'b@good.in': 'unsubscribed', '+91 98765 00002': 'unsubscribed'}
+    # Email check: the dead domain is marked, the one that did not answer stays unchecked.
+    checked = client.post('/api/v1/market-data/outlets/check-emails', json={'city': 'Mailpur'}).json()
+    assert (checked['valid'], checked['no_mail_server'], checked['not_answered']) == (2, 1, 1)
+    mailer = client.get('/api/v1/market-data/outlets/export.csv?city=Mailpur&purpose=mailer').text.lstrip('﻿').strip().splitlines()
+    assert len(mailer) == 3 and mailer[0].endswith('unsubscribe_url')   # a@good.in and d@slow.in; b is unsubscribed, c bounces
+    assert not any('b@good.in' in x or 'c@dead.in' in x for x in mailer)
+    calling = client.get('/api/v1/market-data/outlets/export.csv?city=Mailpur&purpose=calling').text
+    assert '9876500001' not in calling and '98765 00002' not in calling
+    # Any mailing list can be checked before it is sent.
+    report = client.post('/api/v1/market-data/contact-blocks/check-list', json={'emails': ['a@good.in', 'A@good.in', 'b@good.in', 'c@dead.in', 'x@', 'd@slow.in']}).json()
+    assert [i['status'] for i in report['items']] == ['ok', 'duplicate', 'unsubscribed', 'no_mail_server', 'invalid', 'unchecked']
+    # The unsubscribe link in a mailer adds the address; a forged link does nothing.
+    link = next(x for x in mailer if 'a@good.in' in x).rsplit(',', 1)[1]
+    from urllib.parse import parse_qs, urlparse
+    qs = {k: v[0] for k, v in parse_qs(urlparse(link).query).items()}
+    assert client.post('/api/v1/public/unsubscribe', json={**qs, 't': '0' * 32}).status_code == 404
+    client.cookies.clear()
+    assert client.post('/api/v1/public/unsubscribe', json=qs).json() == {'unsubscribed': True, 'email': 'a@good.in'}
+    as_user(client, accounts)
+    assert client.get('/api/v1/market-data/contact-blocks?q=a@good').json()['items'][0]['reason'] == 'unsubscribed'
+    gone = client.get('/api/v1/market-data/contact-blocks?reason=dnd').json()['items'][0]
+    assert client.delete(f"/api/v1/market-data/contact-blocks/{gone['id']}").json() == {'deleted': True}
+    as_user(client, accounts, 'field')
+    assert client.get('/api/v1/market-data/contact-blocks').status_code == 403

@@ -290,7 +290,7 @@ def _availability(db, row, supply):
 
 def card(db, store, row, supply, images):
     uom = db.get(master.Uom, row.sales_uom_id); web = product_web(row)
-    return {'id': row.id, 'kind': 'simple', 'code': row.code, 'name': row.name, 'description': web['short_description'] or row.description,
+    return {'id': row.id, 'kind': 'simple', 'code': row.code, 'name': row.name, 'brand': row.brand or '', 'description': web['short_description'] or row.description,
         'category_id': row.category_id, 'subcategory_id': row.subcategory_id, 'uom_id': uom.id, 'uom_code': uom.code, 'quantity_decimal_places': uom.decimal_places,
         'images': [{'id': i, 'url': f'/public/stores/{store.slug}/images/{i}'} for i in images.get(row.id, [])],
         'availability': _availability(db, row, supply), 'url_key': url_key(row), 'is_new': web['is_new'], 'featured': web['featured'], 'options': web['options']}
@@ -303,7 +303,7 @@ def family_card(db, store, family, children, supply, images):
     best = next((a for a in states if a['status'] == 'in_stock'), next((a for a in states if a.get('can_order') is not False), states[0]))
     uom = db.get(master.Uom, first.sales_uom_id)
     summary = ' · '.join(f"{len(a['values'])} {a['name'].lower()}{'s' if len(a['values']) != 1 and not a['name'].endswith('s') else ''}" for a in web['attributes'])
-    return {'id': family.id, 'kind': 'configurable', 'code': family.code, 'name': family.name, 'description': web['short_description'] or family.description,
+    return {'id': family.id, 'kind': 'configurable', 'code': family.code, 'name': family.name, 'brand': next((r.brand for r in children if r.brand), ''), 'description': web['short_description'] or family.description,
         'category_id': first.category_id, 'subcategory_id': first.subcategory_id, 'uom_id': uom.id, 'uom_code': uom.code, 'quantity_decimal_places': uom.decimal_places,
         'images': [{'id': i, 'url': f'/public/stores/{store.slug}/images/{i}'} for i in images.get(pictured.id, [])],
         'availability': best, 'url_key': url_key(family), 'is_new': web['is_new'], 'featured': web['featured'], 'variant_count': len(children), 'options_summary': summary}
@@ -438,6 +438,7 @@ def entry_facts(db, store, found, supply):
             label, value = str(spec.get('label') or '').strip(), str(spec.get('value') or '').strip()
             if label and value and len(value) <= 60: attrs.setdefault(label[:40], set()).add(value)
         for r in rows:
+            if (r.brand or '').strip(): attrs.setdefault('Brand', set()).add(r.brand.strip()[:60])
             for k, v in described(r.description).items():
                 if k not in attrs or kind != 'product': attrs.setdefault(k, set()).add(v)
             for k, v in (product_web(r).get('options') or {}).items():
@@ -645,6 +646,7 @@ def _row(db, kind, item, kids, images, stock):
     web = product_web(item) if kind == 'product' else family_web(item)
     prices = [r.standard_selling_price for r in rows]
     return {'kind': 'configurable' if kind == 'family' else ('virtual' if item.item_type == 'service' else 'simple'), 'id': item.id, 'code': item.code, 'name': item.name,
+        'brand': next((r.brand for r in rows if r.brand), ''),
         'image_id': image, 'image_product_id': next((r.id for r in rows if images.get(r.id)), None), 'category': category.name if category else '',
         'price_from': min(prices) if prices else None, 'price_to': max(prices) if prices else None, 'variant_count': len(kids) if kind == 'family' else None,
         'stock': sum(stock.get(r.id, {}).get('available', 0) for r in rows), 'visibility': web['visibility'], 'url_key': url_key(item),

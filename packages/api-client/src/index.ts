@@ -63,7 +63,7 @@ export function createApiClient(options: Options) {
     try {
       response = await transport(`${options.baseUrl.replace(/\/$/, "")}${path}`, {
         method, headers, body: body === undefined ? undefined : multipart ? body as FormData : JSON.stringify(body),
-        cache: "no-store", signal: AbortSignal.timeout(path === "/market-data/post-offices/import" || path === "/market-data/outlets/fill-pincodes" ? 600000 : path === "/crm/prospects/import" || path === "/market-data/outlets/batch" || path.startsWith("/market-data/territories") ? 75000 : 15000),
+        cache: "no-store", signal: AbortSignal.timeout(path === "/market-data/post-offices/import" || path === "/market-data/outlets/fill-pincodes" || path === "/market-data/outlets/check-emails" || path === "/market-data/contact-blocks/check-list" || path === "/commerce/admin/catalog/import" ? 600000 : path === "/crm/prospects/import" || path === "/market-data/outlets/batch" || path.startsWith("/market-data/territories") ? 75000 : 15000),
       });
     } catch {
       throw new ApiError(0, "network_unavailable", "Cannot connect. Check your connection and try again.");
@@ -225,7 +225,7 @@ export type StorePages = { about_heading: string; about: string; show_careers: b
 export type StoreInfo = { slug: string; title: string; introduction: string; is_enabled?: boolean; version?: number | null; fulfilment?: {out_of_stock:string;warehouse_ids:string[];disclose_quantity:boolean;fulfilment_policy:string}; config?: StoreConfig };
 export type StoreCategory = { id: string; name: string; parent_id: string | null; product_count?: number; image_url?: string | null };
 export type StoreAvailability = { status: string; label: string; available_quantity: string | null;policy?:string;can_order?:boolean;estimated_lead_days?:number|null };
-export type StoreProduct = { rating?: StoreRating | null; id: string; code: string; name: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: StoreAvailability;
+export type StoreProduct = { rating?: StoreRating | null; id: string; code: string; name: string; brand?: string; description: string; category_id: string | null; subcategory_id: string | null; uom_id: string; uom_code: string; quantity_decimal_places: number; images: { id: string; url: string }[]; availability: StoreAvailability;
   kind?: "simple" | "configurable" | "grouped" | "bundle"; url_key?: string; is_new?: boolean; featured?: boolean; options?: Record<string, string>; variant_count?: number; options_summary?: string };
 export type StoreVariant = { id: string; code: string; name: string; options: Record<string, string>; uom_id: string; uom_code: string; quantity_decimal_places: number; availability: StoreAvailability; images: { id: string; url: string }[]; url_key: string };
 export type StoreItem = StoreProduct & { short_description: string; specs: { label: string; value: string }[]; breadcrumb: { id: string; name: string }[]; meta_title: string; meta_description: string; related: StoreProduct[];

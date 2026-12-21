@@ -20,7 +20,7 @@ type FileJob = { name: string; size: number; done: number; total: number; saved:
 
 const BATCH = 500;
 const COLUMNS = ["id", "name"];
-const n = (v: number) => v.toLocaleString("en-IN");
+const n = (v: number | null | undefined) => (v ?? 0).toLocaleString("en-IN");
 const when = (v: string | null) => v ? new Date(v).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
 
 /** CSV rows from text, honouring quotes and line breaks inside quoted fields. */
@@ -85,10 +85,10 @@ function MarketDataPage() {
   }
 
   async function fillPincodes() {
-    setFilling({ busy: true, message: "Working out missing pincodes. This takes a minute or two…" });
+    setFilling({ busy: true, message: "Tidying the places: filling missing pincodes and merging duplicates. This takes a minute or two…" });
     try {
-      const r = await api.request<{ from_address: number; from_nearby: number; left_empty: number }>("/market-data/outlets/fill-pincodes", "POST", {});
-      setFilling({ busy: false, message: `Filled ${n(r.from_address)} pincodes from addresses and ${n(r.from_nearby)} from nearby places. ${n(r.left_empty)} places were left without a pincode, because nothing nearby agreed on one.` });
+      const r = await api.request<{ from_address: number; from_nearby: number; left_empty: number; merged: number }>("/market-data/outlets/fill-pincodes", "POST", {});
+      setFilling({ busy: false, message: `Filled ${n(r.from_address)} pincodes from addresses and ${n(r.from_nearby)} from nearby places. ${n(r.left_empty)} places were left without a pincode, because nothing nearby agreed on one. ${n(r.merged)} duplicate records of the same outlet were merged.` });
       void load();
     } catch (err) { setFilling({ busy: false, failed: true, message: (err as Error).message }); }
   }
@@ -122,6 +122,7 @@ function MarketDataPage() {
       } catch (err) { update(i, { state: "failed", error: (err as Error).message }); }
     }
     void load();
+    if (!stop.current) void fillPincodes();   // tidy straight away: pincodes, duplicates and territory counts
   }
 
   return <div className="mkd-page">
@@ -161,8 +162,8 @@ function MarketDataPage() {
 
     {summary && summary.outlets.length > 0 && <section className="panel" aria-labelledby="mkd-cities">
       <div className="mkd-section-head"><h2 id="mkd-cities">Places by city</h2>
-        {summary.outlets.some((c) => c.with_pincode < c.count) && <button type="button" className="button-secondary" disabled={filling.busy || busy} onClick={() => void fillPincodes()}><MapPinned aria-hidden="true" />{filling.busy ? "Filling pincodes…" : "Fill missing pincodes"}</button>}</div>
-      <p className="muted mkd-small">Missing pincodes are taken from the address when it has one, otherwise from the nearest places with a known pincode, but only when most of them agree (about 9 in 10 correct in testing). Places where neighbours disagree are left empty.</p>
+        {summary.outlet_total > 0 && <button type="button" className="button-secondary" disabled={filling.busy || busy} onClick={() => void fillPincodes()}><MapPinned aria-hidden="true" />{filling.busy ? "Tidying…" : "Tidy places"}</button>}</div>
+      <p className="muted mkd-small">Missing pincodes are taken from the address when it has one, otherwise from the nearest places with a known pincode, but only when most of them agree (about 9 in 10 correct in testing). Places where neighbours disagree are left empty. Tidying also merges the same outlet listed twice (same name at the same spot, keeping the most complete record) and recounts territory outlets. It runs by itself after an upload.</p>
       {filling.message && <p role={filling.failed ? "alert" : "status"} className={filling.failed ? "error-message" : "mkd-note"}>{filling.message}</p>}
       <DataTable label="Places by city"><thead><tr><th>City</th><th className="num">Places</th><th className="num">With pincode</th><th className="num">Of which from address</th><th className="num">From nearby places</th><th className="num">Still missing</th><th>Last updated</th></tr></thead>
         <tbody>{summary.outlets.map((c) => <tr key={c.city}><td>{c.city}</td><td className="num">{n(c.count)}</td><td className="num">{n(c.with_pincode)}</td><td className="num">{n(c.from_address)}</td><td className="num">{n(c.from_nearby)}</td><td className="num">{n(c.count - c.with_pincode)}</td><td>{when(c.updated_at)}</td></tr>)}</tbody></DataTable>

@@ -341,3 +341,12 @@ from app.operations.locations import router as locations_router
 app.include_router(locations_router)
 from app.market_data.routes import router as market_data_router  # noqa: E402
 app.include_router(market_data_router)
+from app.market_data.contacts import public as market_public_router, router as market_contacts_router  # noqa: E402
+app.include_router(market_contacts_router)
+app.include_router(market_public_router)
+from app.procurement.product_history import router as product_history_router  # noqa: E402
+app.include_router(product_history_router)
+from app.commerce.approvals import router as catalogue_approvals_router  # noqa: E402
+app.include_router(catalogue_approvals_router)
+from app.commerce.catalog_import import router as catalogue_import_router  # noqa: E402
+app.include_router(catalogue_import_router)

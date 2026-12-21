@@ -13,6 +13,7 @@ from app.db.session import get_db
 from . import models as m
 from .cities import CITIES, PEOPLE_PER_TERRITORY, grade
 from .pincodes import fill_missing
+from .tidy import merge_duplicates, refresh_territory_counts
 from .territories import generate as generate_territories
 from .sheets import SheetError, key, read_rows
 
@@ -40,6 +41,29 @@ def pincode(value: object) -> str | None:
         value = int(value)
     s = text(value, 10).replace(' ', '')
     return s if PIN.match(s) else None
+
+
+EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}')
+PHONE = re.compile(r'\+?[0-9][0-9 ()-]{6,}[0-9]')
+
+
+def phones(value: object) -> str:
+    """Phone numbers as '+91 80 1234 5678, ...': digits, spaces and a leading + only; anything else is dropped."""
+    found = [re.sub(r'[ ()-]+', ' ', p).strip() for p in PHONE.findall(text(value, 500))]
+    return ', '.join(dict.fromkeys(found))[:100]
+
+
+def emails(value: object) -> str:
+    return ', '.join(dict.fromkeys(e.lower() for e in EMAIL.findall(text(value, 1000))))[:200]
+
+
+def website(value: object) -> str:
+    s = text(value, 500).split(' ')[0] if value else ''
+    return s if re.match(r'^https?://[^\s]+$', s, re.I) else ''
+
+
+def first(r: dict[str, Any], *names: str) -> object:
+    return next((r[n] for n in names if r.get(n) not in (None, '')), None)
 
 
 def number(value: object, low: float, high: float) -> float | None:
@@ -73,8 +97,12 @@ def summary(user: User = Depends(view), db: Session = Depends(get_db)):
 
 @router.post('/outlets/fill-pincodes')
 def fill_pincodes(user: User = Depends(manage), db: Session = Depends(get_db)):
-    """Fill in missing pincodes from the address text, or from nearby places with a known pincode."""
-    return fill_missing(db, user.company_id)
+    """Tidy uploaded places: fill in missing pincodes (from the address text, or from nearby places with a known pincode),
+    merge duplicate outlets, and recount the outlets in each territory."""
+    filled = fill_missing(db, user.company_id)
+    merged = merge_duplicates(db, user.company_id)
+    refresh_territory_counts(db, user.company_id)
+    return {**filled, 'merged': merged}
 
 
 @router.post('/post-offices/import')
@@ -138,14 +166,18 @@ def save_outlets(data: OutletBatch, user: User = Depends(manage), db: Session = 
                         'diet': text(r.get('diet'), 100), 'locality': text(r.get('locality'), 150), 'city': text(r.get('city'), 100), 'state': text(r.get('state'), 100),
                         'pincode': (pin := pincode(r.get('pincode'))), 'pincode_source': 'file' if pin else '', 'address': text(r.get('address'), 2000), 'latitude': number(r.get('lat'), -90, 90),
                         'longitude': number(r.get('lon'), -180, 180), 'hours': text(r.get('hours'), 300), 'cost_for_two': whole(r.get('costfortwo'), 0, 10_000_000),
-                        'price_band': whole(r.get('priceband'), 0, 9), 'menu_items': text(r.get('menuitems'), 10000), 'url': text(r.get('url'), 500), 'updated_at': now}
+                        'price_band': whole(r.get('priceband'), 0, 9), 'menu_items': text(r.get('menuitems'), 10000), 'url': text(r.get('url'), 500),
+                        'phone': phones(first(r, 'phone', 'phones', 'mobile', 'phonenumber', 'contact')), 'email': emails(first(r, 'email', 'emails', 'emailid')),
+                        'website': website(first(r, 'website', 'websites', 'web')), 'updated_at': now}
     if rows:
         stmt = insert(m.MarketOutlet).values(list(rows.values()))
         O = m.MarketOutlet
         given = stmt.excluded.pincode.is_not(None)   # a file without a pincode keeps one filled in earlier
-        db.execute(stmt.on_conflict_do_update(constraint='uq_market_outlet_source', set_={
+        db.execute(stmt.on_conflict_do_update(constraint='uq_market_outlet_source', where=O.manual_edit.is_(False), set_={
+            'email_status': case((func.coalesce(func.nullif(stmt.excluded.email, ''), O.email) == O.email, O.email_status), else_=''),
             **{c: stmt.excluded[c] for c in ('name', 'kind', 'cuisines', 'diet', 'locality', 'city', 'state', 'address', 'latitude', 'longitude',
                                              'hours', 'cost_for_two', 'price_band', 'menu_items', 'url', 'updated_at')},
+            **{c: func.coalesce(func.nullif(stmt.excluded[c], ''), getattr(O, c)) for c in ('phone', 'email', 'website')},   # a file without them keeps earlier ones
             'pincode': func.coalesce(stmt.excluded.pincode, O.pincode),
             'pincode_source': case((given, 'file'), else_=O.pincode_source),
             'pincode_confidence': case((given, None), else_=O.pincode_confidence)}))
@@ -153,19 +185,9 @@ def save_outlets(data: OutletBatch, user: User = Depends(manage), db: Session = 
     return {'saved': len(rows), 'skipped': len(problems), 'problems': problems[:20]}
 
 
-@router.get('/outlets')
-def list_outlets(city: str = Query('', max_length=100), q: str = Query('', max_length=100), page: int = Query(1, ge=1, le=10000),
-                 user: User = Depends(view), db: Session = Depends(get_db)):
-    where = [m.MarketOutlet.company_id == user.company_id]
-    if city:
-        where.append(m.MarketOutlet.city == city)
-    if q.strip():
-        like = f"%{q.strip()}%"
-        where.append(or_(m.MarketOutlet.name.ilike(like), m.MarketOutlet.locality.ilike(like), m.MarketOutlet.pincode == q.strip()))
-    total = db.scalar(select(func.count()).select_from(m.MarketOutlet).where(*where))
-    items = db.scalars(select(m.MarketOutlet).where(*where).order_by(m.MarketOutlet.city, m.MarketOutlet.locality, m.MarketOutlet.name).offset((page - 1) * 50).limit(50)).all()
-    return {'total': total, 'page': page, 'items': [{'id': o.id, 'name': o.name, 'kind': o.kind, 'cuisines': o.cuisines, 'locality': o.locality, 'city': o.city,
-                                                       'pincode': o.pincode, 'cost_for_two': o.cost_for_two, 'price_band': o.price_band} for o in items]}
+def source_of(source_id: str) -> str:
+    """Where a place came from, for the credit shown next to it."""
+    return 'IndiaRestros' if source_id.startswith('IRR-') else 'Overture Maps' if source_id.startswith('OVT-') else 'Uploaded'
 
 
 @router.get('/post-offices')

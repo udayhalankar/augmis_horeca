@@ -22,7 +22,7 @@ const ICONS: Record<string, LucideIcon> = {
   sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, "auction-board": Radio, srm: ClipboardList,
   wms: Warehouse, logistics: Truck, finance: Landmark, masters: Database, service: Headset, approvals: CircleCheckBig,
   work: ListTodo, documents: FileText, users: Users, organisation: Building2, roles: ShieldCheck, admin: Settings,
-  migration: Upload, "market-data": MapPinned, territories: Waypoints, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar, reclaim: Handshake, "reclaim-accounts": BadgeCheck, "reclaim-cases": ClipboardList,
+  migration: Upload, "market-data": MapPinned, places: Store, territories: Waypoints, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar, reclaim: Handshake, "reclaim-accounts": BadgeCheck, "reclaim-cases": ClipboardList,
 };
 const HUES: Record<string, [string, string]> = {
   "Enterprise / Control Tower": ["var(--sky-500)", "var(--sky-50)"],
@@ -103,12 +103,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { id: "dashboard", name: "Overview", icon: "▦", href: "/dashboard" },
     { id: "phone-home", name: "Home", icon: "⌂", href: "/m" },   // the Staff app's home; not in the menu
     ...(hasPermission(user.permissions, "wms.view") ? [{ id: "scan", name: "Scan a barcode", icon: "▥", href: "/m/scan" }] : []),
-    ...(hasPermission(user.permissions, "platform.owner.manage") ? [{ id: "market-data", name: "Market data", icon: "⌖", href: "/crm/market-data" }, { id: "territories", name: "Territory planner", icon: "◫", href: "/crm/territories" }] : []),
+    ...(hasPermission(user.permissions, "platform.owner.manage") ? [{ id: "market-data", name: "Market data", icon: "⌖", href: "/crm/market-data" }, { id: "places", name: "Places", icon: "⌂", href: "/crm/places" }, { id: "territories", name: "Territory planner", icon: "◫", href: "/crm/territories" }] : []),
     ...(hasPermission(user.permissions, "migration.view") ? [{ id: "migration", name: "Data migration", icon: "⇥", href: "/migration" }] : []),
     ...(hasPermission(user.permissions, "onboarding.view") ? [{ id: "onboarding", name: "Supplier onboarding", icon: "✓", href: "/onboarding" }] : []),
     ...visibleModules(user.permissions).map((item) => ({ ...item, href: item.id === "operations" ? "/operations" : item.id === "reports" ? "/reports" : item.id === "owner" ? "/control-tower" : item.id === "srm" ? (user.permissions.includes("srm.portal") ? "/supplier" : "/procurement/purchasing") : item.id === "documents" ? "/documents" : item.id === "work" ? "/work" : item.id === "approvals" ? "/approvals" : item.id === "service" ? "/service" : item.id === "finance" ? "/finance" : item.id === "logistics" ? "/logistics" : item.id === "wms" ? "/wms" : item.id === "masters" ? "/masters" : item.id === "crm" ? "/crm" : item.id === "commerce" ? "/commerce" : item.id === "sales" ? "/sales" : "/control-tower" })),
     ...(hasPermission(user.permissions, "srm.internal") ? [{ id: "sourcing", name: "RFQs & supplier offers", icon: "◇", href: "/procurement/sourcing" }] : []),
     ...(hasPermission(user.permissions, "commerce.view") && hasPermission(user.permissions, "masters.products.view") ? [{ id: "store-products", name: "Store products", icon: "▤", href: "/commerce/products" }] : []),
+    ...(hasPermission(user.permissions, "masters.products.approve") ? [{ id: "product-approvals", name: "Product approvals", icon: "✓", href: "/commerce/products/approvals" }] : []),
     ...(hasPermission(user.permissions, "pricing.view") ? [{ id: "pricing", name: "Pricing & commercial", icon: "₹", href: "/pricing" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") ? [{ id: "auctions", name: "Reverse auctions", icon: "⇣", href: "/auctions" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") || hasPermission(user.permissions, "auctions.bid") ? [{ id: "auction-board", name: "Auction board", icon: "◉", href: "/auction-board" }] : []),

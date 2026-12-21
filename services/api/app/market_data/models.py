@@ -55,6 +55,12 @@ class MarketOutlet(Base):
     price_band: Mapped[int | None] = mapped_column(SmallInteger)
     menu_items: Mapped[str] = mapped_column(Text, default='')
     url: Mapped[str] = mapped_column(String(500), default='')
+    phone: Mapped[str] = mapped_column(String(100), default='')     # one or more numbers, comma separated
+    email: Mapped[str] = mapped_column(String(200), default='')
+    website: Mapped[str] = mapped_column(String(500), default='')   # the place's own site; url is the listing page at the source
+    email_status: Mapped[str] = mapped_column(String(20), default='')   # '' not checked, valid, invalid (bad address), no_mail_server (domain takes no mail)
+    email_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    manual_edit: Mapped[bool] = mapped_column(Boolean, default=False)   # edited or added by hand: later file uploads leave it alone
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
@@ -106,3 +112,19 @@ class MarketTerritoryPincode(Base):
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('companies.id'), primary_key=True)
     pincode: Mapped[str] = mapped_column(String(6), primary_key=True)
     territory_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('market_territories.id', ondelete='CASCADE'), index=True)
+
+
+class ContactBlock(Base):
+    """Email addresses and phone numbers that must not be contacted: unsubscribes, bounces, complaints, DND (NCPR) numbers and manual blocks.
+    Every mailer and calling list is checked against this list before it goes out."""
+    __tablename__ = 'market_contact_blocks'
+    __table_args__ = (UniqueConstraint('company_id', 'channel', 'value', name='uq_market_contact_block'),)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('companies.id'), index=True)
+    channel: Mapped[str] = mapped_column(String(10))            # email or phone
+    value: Mapped[str] = mapped_column(String(200))             # lower-case email, or the last 10 digits of an Indian number
+    reason: Mapped[str] = mapped_column(String(20))             # unsubscribed, bounced, complaint, dnd, manual
+    note: Mapped[str] = mapped_column(String(300), default='')
+    source: Mapped[str] = mapped_column(String(30), default='') # page, import, unsubscribe link
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

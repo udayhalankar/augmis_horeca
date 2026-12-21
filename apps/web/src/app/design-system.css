@@ -392,3 +392,9 @@ dl dd[data-tone=neutral]{background:var(--gray-100);color:var(--gray-600);border
 
 /* Page-level action row: right-aligned buttons above the page content */
 .page-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 16px}
+.ui-data-table th.is-sortable{cursor:pointer;user-select:none}
+.ui-data-table th.is-sortable:hover{color:var(--text)}
+.ui-data-table th.is-sortable:focus-visible{outline:2px solid var(--brand-600);outline-offset:-2px}
+.ui-data-table th.is-sortable::after{content:"↕";margin-left:4px;opacity:.3;font-size:.9em}
+.ui-data-table th[aria-sort=ascending]::after{content:"▲";opacity:.8;font-size:.75em}
+.ui-data-table th[aria-sort=descending]::after{content:"▼";opacity:.8;font-size:.75em}

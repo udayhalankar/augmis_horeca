@@ -200,6 +200,7 @@ class ProductInput(ReplenishmentInput):
     sales_uom_id: UUID = ref('uoms', 'Sales UOM', ...)
     conversion_factor: Factor = Field(default=Decimal(1), description='Base units per purchase unit')
     sales_conversion_factor: Factor = Field(default=Decimal(1), description='Base units per sales unit')
+    brand: str = Field(default='', max_length=100, description='Brand or make, for example the manufacturer name.')
     hsn_sac: str = Field(default='', max_length=20)
     tax_code_id: UUID | None = ref('tax-codes')
     gst_rate: Rate = Decimal(0)

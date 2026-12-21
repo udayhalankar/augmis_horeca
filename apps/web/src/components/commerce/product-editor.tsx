@@ -11,6 +11,7 @@ import {formatNumber} from "@/lib/format";
 import {ReferenceInput} from "@/components/ui/reference-input";
 import {ErrorMessage} from "@/components/masters/master-workspace";
 import {RelatedDocuments} from "@/components/documents/related-documents";
+import {PurchaseInfo} from "./purchase-info";
 import "./product-editor.css";
 
 type Kind = "simple" | "virtual" | "configurable" | "grouped" | "bundle";
@@ -216,7 +217,7 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
       if (type === "grouped") setWeb(w => ({...w, items: [newItem(), newItem()]}));
       if (type === "bundle") setWeb(w => ({...w, bundle_options: [{title: "Choose a size", input: "radio", required: true, items: [newItem(), newItem()]}]}));
       setValues({name: "", code: "", description: "", is_active: true, item_type: type === "virtual" ? "service" : "stock_goods", in_catalogue: true, catalogue_status: "approved", sales_eligible: true, procurement_eligible: type !== "virtual",
-        publish_to_ecommerce: type !== "virtual", standard_selling_price: "0", standard_cost: "0", gst_rate: "18", hsn_sac: "", category_id: null, subcategory_id: null,
+        publish_to_ecommerce: type !== "virtual", standard_selling_price: "0", standard_cost: "0", gst_rate: "18", hsn_sac: "", brand: "", category_id: null, subcategory_id: null,
         uom_id: uom, purchase_uom_id: uom, sales_uom_id: uom, conversion_factor: "1", sales_conversion_factor: "1", commerce_policy: {out_of_stock: "inherit", backorder_lead_days: null}});
       const suggestion = new URLSearchParams(window.location.search).get("suggestion");
       if (suggestion && /^[0-9a-f-]{36}$/.test(suggestion)) void prefillFromSuggestion(suggestion).catch(setError);
@@ -346,6 +347,7 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
             {isSet && <p className="pe-hint is-wide">{kind === "grouped" ? "A grouped product has no price, unit or stock of its own: each member keeps its own." : "Dynamic pricing: the kit costs the customer’s agreed prices of the chosen components. Stock is checked per component."}</p>}
             {!isSet && <><Field label="GST rate (%)"><select value={String(Number(values.gst_rate ?? 18))} onChange={e => set({gst_rate: e.target.value})}>{["0", "5", "12", "18", "28"].map(r => <option key={r} value={r}>{r}%</option>)}</select></Field>
             <Field label="HSN / SAC"><input maxLength={20} value={String(values.hsn_sac || "")} onChange={e => set({hsn_sac: e.target.value})}/></Field>
+            <Field label="Brand" hint={kind === "configurable" ? "Shared by every variant." : "Maker or brand name, if any."}><input maxLength={100} value={String(values.brand || "")} onChange={e => set({brand: e.target.value})} placeholder="e.g. Hindware"/></Field>
             <Field label="Base unit" required><ReferenceInput label="Base unit" resource="uoms" value={values.uom_id} onChange={v => set({uom_id: v, sales_uom_id: values.sales_uom_id || v, purchase_uom_id: values.purchase_uom_id || v})}/></Field>
             <Field label="Sales unit" required hint="The unit customers order in."><ReferenceInput label="Sales unit" resource="uoms" value={values.sales_uom_id} onChange={v => set({sales_uom_id: v})}/></Field>
             <Field label="Base units per sales unit"><input inputMode="decimal" value={String(values.sales_conversion_factor ?? "1")} onChange={e => set({sales_conversion_factor: e.target.value})}/></Field>
@@ -476,6 +478,7 @@ export function ProductEditor({productId, familyId, setId}: {productId?: string;
       </div>
 
       <aside className="pe-side">
+        {editing && !isSet && <PurchaseInfo productIds={kind === "configurable" ? variants.map(v => v.id || "").filter(Boolean) : productId ? [productId] : []}/>}
         <section className="pe-card pe-status">
           <h2>Status</h2>
           {editing && kind !== "configurable" && <p className={`pe-live ${live ? "is-live" : "is-off"}`}>{live ? <><CheckCircle2 aria-hidden="true"/>Live in the storefront</> : <><AlertTriangle aria-hidden="true"/>Not live in the storefront</>}</p>}

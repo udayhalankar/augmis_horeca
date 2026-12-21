@@ -156,6 +156,7 @@ class Product(ReplenishmentFields, MasterMixin, Base):
     sales_uom_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('uoms.id'))
     conversion_factor: Mapped[Decimal] = mapped_column(Numeric(18, 6), default=1)
     sales_conversion_factor: Mapped[Decimal] = mapped_column(Numeric(18, 6), default=1)
+    brand: Mapped[str] = mapped_column(String(100), default='', server_default='')
     hsn_sac: Mapped[str] = mapped_column(String(20), default='')
     tax_code_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('tax_codes.id'), nullable=True)
     gst_rate: Mapped[Decimal] = mapped_column(Numeric(7, 4), default=0)

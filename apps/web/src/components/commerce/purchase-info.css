@@ -1,0 +1,15 @@
+.pi-card{display:grid;gap:10px}
+.pi-card h2{display:flex;align-items:center;gap:8px}
+.pi-card h2 svg{width:18px;height:18px;color:var(--brand-600)}
+.pi-facts{display:grid;gap:8px;margin:0}
+.pi-facts>div{display:grid;gap:2px}
+.pi-facts dt{font-size:var(--fs-xs);color:var(--text-muted)}
+.pi-facts dd{margin:0;font-weight:600;display:grid;gap:2px}
+.pi-facts small,.pi-recent small{display:block;font-weight:400;color:var(--text-muted);font-size:var(--fs-xs)}
+.pi-muted{margin:0;color:var(--text-muted);font-size:var(--fs-sm)}
+.pi-recent summary{cursor:pointer;font-size:var(--fs-sm);color:var(--brand-700,#0f766e)}
+.pi-recent table{width:100%;border-collapse:collapse;font-size:var(--fs-xs);margin-top:6px}
+.pi-recent th,.pi-recent td{padding:4px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+.pi-num{text-align:right!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pi-compact{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 0;font-size:var(--fs-xs);color:var(--text-muted)}
+.pi-compact b{font-weight:600;color:var(--text)}

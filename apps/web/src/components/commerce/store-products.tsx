@@ -6,6 +6,7 @@ import {AlertTriangle, Boxes, CheckCircle2, ChevronDown, CircleSlash, ExternalLi
 import {api} from "@/lib/api";
 import {formatMoney, formatNumber} from "@/lib/format";
 import {ErrorMessage} from "@/components/masters/master-workspace";
+import {CatalogImport} from "./catalog-import";
 import "./store-products.css";
 
 export type CatalogRow = {kind: "simple" | "virtual" | "configurable" | "grouped" | "bundle"; id: string; code: string; name: string; image_id: string | null; image_product_id: string | null; category: string;
@@ -74,5 +75,5 @@ export function StoreProducts({standalone = false, storeSlug, context = "store"}
   if (!standalone) return body;
   const masters = context === "masters";
   return <div className="spx-page">{masters && <Link className="spx-back" href="/masters">← Master Data</Link>}<div className="page-heading"><div><p className="eyebrow">{masters ? "MASTER DATA" : "CUSTOMER E-COMMERCE"}</p><h1>Products</h1><p className="muted">{masters ? `${data?.total ?? "…"} shared records. One Product Master record per item, used by Sales, Purchasing, the warehouse and the storefront.` : "Every product is one Product Master record shared with Sales, Purchasing and the warehouse. This view shows how each appears in the storefront."}</p></div>
-    <div className="spx-head-actions">{masters ? <Link className="button-secondary" href="/commerce/products">Storefront view</Link> : <><Link className="button-secondary" href="/commerce/products/reviews">Reviews</Link><Link className="button-secondary" href="/commerce">Storefront administration</Link></>}<AddProductMenu from={from}/></div></div>{body}</div>;
+    <div className="spx-head-actions">{masters ? <Link className="button-secondary" href="/commerce/products">Storefront view</Link> : <><CatalogImport/><Link className="button-secondary" href="/commerce/products/approvals">Approvals</Link><Link className="button-secondary" href="/commerce/products/reviews">Reviews</Link><Link className="button-secondary" href="/commerce">Storefront administration</Link></>}<AddProductMenu from={from}/></div></div>{body}</div>;
 }

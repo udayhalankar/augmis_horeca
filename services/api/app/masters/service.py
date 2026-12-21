@@ -262,6 +262,9 @@ def _save(db, resource, payload, user, request_id, record_id=None):
     else:
         data.pop('version', None)
     data['code'] = data['code'].upper()
+    if resource.key == 'products' and data.get('catalogue_status') == 'approved' and (not item or item.catalogue_status != 'approved'):
+        if 'masters.products.approve' not in permission_codes(user):
+            fail(403, 'product_approval_required', 'Only a product approver can approve products for the catalogue. Save it as a draft for approval.')
     if item:
         from app.wms.models import Balance
         from app.procurement.models import Line as PurchaseLine

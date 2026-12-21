@@ -26,6 +26,7 @@
 /* Info */
 .pp-info{display:flex;flex-direction:column;gap:14px;min-width:0}
 .pp-sku{font-family:var(--font-code);font-size:var(--fs-xs);color:var(--text-muted)}
+.pp-brand{display:block;font-size:var(--fs-xs,.8rem);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent,var(--text-muted))}
 .pp-info h1{margin:0;font-size:clamp(1.4rem,2.4vw,2rem);line-height:1.2;letter-spacing:-.01em}
 .pp-lead{margin:0;font-size:var(--fs-md);color:var(--gray-700);line-height:1.5}
 .pp-info>.shop-stock{align-self:flex-start}

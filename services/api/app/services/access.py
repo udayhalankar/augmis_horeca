@@ -88,6 +88,10 @@ for role in ('sales_executive', 'sales_manager', 'operations', 'finance', 'custo
     extend(role, {'pricing.view'})
 extend('sales_manager', {'pricing.simulate'})
 
+PERMISSIONS['masters.products.approve'] = 'Approve products for the catalogue and storefront'
+for role in ('owner', 'system_admin', 'catalog_admin'):
+    extend(role, {'masters.products.approve'})
+
 
 def permission_codes(user: User) -> set[str]:
     return {permission.code for role in user.roles if role.company_id is None or role.company_id == user.company_id

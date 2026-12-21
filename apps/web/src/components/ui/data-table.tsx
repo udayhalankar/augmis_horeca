@@ -75,10 +75,42 @@ function records(table: HTMLTableElement) {
   return groups;
 }
 
+export type TableSort = {column: string; direction: 'asc' | 'desc'};
+
+/** A comparable value for a cell: numbers (₹ and Indian digit grouping allowed) and dates sort as such, blanks last. */
+function sortValue(cell: HTMLTableCellElement | undefined): {blank: boolean; num: number | null; text: string} {
+  const text = (cell ? RAW_TEXT(cell) : '').replace(/\s+/g, ' ').trim();
+  if (!text || text === '—' || text === '-') return {blank: true, num: null, text: ''};
+  const plain = text.replace(/^[₹$]\s?/, '').replace(/,/g, '').replace(/%$/, '');
+  if (/^-?\d+(\.\d+)?$/.test(plain)) return {blank: false, num: Number(plain), text};
+  if (/^\d{4}-\d{2}-\d{2}/.test(text) && !Number.isNaN(Date.parse(text))) return {blank: false, num: Date.parse(text), text};
+  return {blank: false, num: null, text: text.toLowerCase()};
+}
+
+/** Reorder body records by one column. Rows are moved within their own tbody only, so React keeps working with the same nodes. */
+function sortRows(table: HTMLTableElement, column: number, direction: 'asc' | 'desc') {
+  const body = table.tBodies[0];
+  if (!body) return;
+  const groups = records(table);
+  const keyed = groups.map((group, index) => ({group, index, value: sortValue(group[0].cells[column])}));
+  const sign = direction === 'asc' ? 1 : -1;
+  keyed.sort((a, b) => {
+    if (a.value.blank !== b.value.blank) return a.value.blank ? 1 : -1;
+    const diff = a.value.num !== null && b.value.num !== null ? a.value.num - b.value.num : a.value.text.localeCompare(b.value.text, 'en-IN', {numeric: true});
+    return diff ? diff * sign : a.index - b.index;
+  });
+  if (keyed.every((item, index) => item.index === index)) return;
+  for (const {group} of keyed) for (const row of group) body.appendChild(row);
+}
+
 /** Keep native table markup for screen readers and contain wide records on small screens.
  * Long tables are paged ({@link TABLE_PAGE_SIZE} rows) with a pager under the table. */
-export function DataTable({children, label = 'Records', className = '', pageSize = TABLE_PAGE_SIZE}: {children: ReactNode; label?: string; className?: string; pageSize?: number}) {
+export function DataTable({children, label = 'Records', className = '', pageSize = TABLE_PAGE_SIZE, sort: serverSort, onSort}: {children: ReactNode; label?: string; className?: string; pageSize?: number;
+  /** For tables sorted by the server: the current sort, and what to do when a heading is clicked. Without these, rows are sorted here. */
+  sort?: TableSort | null; onSort?: (sort: TableSort) => void}) {
   const table = useRef<HTMLTableElement>(null);
+  const [localSort, setLocalSort] = useState<TableSort | null>(null);
+  const sort = onSort ? serverSort ?? null : localSort;
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [serverPaged, setServerPaged] = useState(false);
@@ -143,12 +175,28 @@ export function DataTable({children, label = 'Records', className = '', pageSize
       const actions = names.map((name, index) => /^(actions?|column \d+|options?)$/i.test(name) || (body.length > 0 && body.every(row => !!row.cells[index]?.querySelector('button, a'))) ? index : -1).filter(index => index >= 0);
       setColumns(previous => previous.names.join('|') === names.join('|') && previous.actions.join() === actions.join() ? previous : {names, actions});
     };
+    const headings = () => [...element.querySelectorAll<HTMLTableCellElement>(':scope > thead > tr:first-child > th')];
+    const markSort = () => headings().forEach((th, index) => {
+      const name = (th.textContent || '').trim();
+      const sortable = !!name && !columns.actions.includes(index) && th.dataset.sort !== 'off';
+      th.classList.toggle('is-sortable', sortable);
+      if (sortable && th.tabIndex !== 0) th.tabIndex = 0;
+      const state = sort && sort.column === name ? (sort.direction === 'asc' ? 'ascending' : 'descending') : null;
+      if (sortable && state) th.setAttribute('aria-sort', state); else th.removeAttribute('aria-sort');
+    });
+    const applySort = () => {
+      if (!sort || onSort) return;
+      const column = headings().findIndex(th => (th.textContent || '').trim() === sort.column);
+      if (column >= 0) sortRows(element, column, sort.direction);
+    };
     enhance(element);
     measureColumns();
+    markSort();
+    applySort();
     let frame = requestAnimationFrame(paginate);
     const observer = new MutationObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {enhance(element);paginate();measureColumns();});
+      frame = requestAnimationFrame(() => {enhance(element);applySort();paginate();measureColumns();markSort();});
     });
     observer.observe(element, {childList: true, subtree: true, characterData: true});
     return () => {observer.disconnect();cancelAnimationFrame(frame);};
@@ -167,10 +215,19 @@ export function DataTable({children, label = 'Records', className = '', pageSize
     try {if (next) window.localStorage.setItem(storageKey, JSON.stringify(next)); else window.localStorage.removeItem(storageKey);} catch {/* preference unavailable */}
   };
   const scopeSelector = `[data-columns="${scope}"]`;
+  /** Clicking (or pressing Enter on) a heading sorts by it; again reverses the order. */
+  const sortBy = (target: EventTarget, key?: string) => {
+    if (key && key !== 'Enter' && key !== ' ') return;
+    const th = (target as Element).closest?.('th');
+    if (!th || !th.classList.contains('is-sortable') || th.closest('table') !== table.current || th.parentElement?.parentElement?.tagName !== 'THEAD') return;
+    const column = (th.textContent || '').trim();
+    const next: TableSort = {column, direction: sort?.column === column && sort.direction === 'asc' ? 'desc' : 'asc'};
+    if (onSort) onSort(next); else {setLocalSort(next); setPage(1);}
+  };
   return <>
     {picker && <ColumnPicker label={label} options={optional} visible={visible} onChange={indices => choose(optional.filter(({index}) => indices.has(index)).map(({name}) => name))} onReset={() => choose(null)}/>}
     {picker && hidden.length > 0 && <style>{hidden.map(index => `${scopeSelector} > table > * > tr > :nth-child(${index + 1})`).join(',') + '{display:none}'}</style>}
-    <div className={`table-scroll ui-data-table ${className}`} role="region" aria-label={label} tabIndex={0} data-columns={scope} onMouseOver={event => hover(event.target)} onMouseLeave={clearTip} onScroll={clearTip}><table ref={table}>{children}</table></div>
+    <div className={`table-scroll ui-data-table ${className}`} role="region" aria-label={label} tabIndex={0} data-columns={scope} onMouseOver={event => hover(event.target)} onMouseLeave={clearTip} onScroll={clearTip}><table ref={table} onClick={event => sortBy(event.target)} onKeyDown={event => {if (event.key === 'Enter' || event.key === ' ') {if ((event.target as Element).closest?.('th.is-sortable')) event.preventDefault(); sortBy(event.target, event.key);}}}>{children}</table></div>
     {tip && <div className="ui-cell-tooltip" role="tooltip" style={{left: tip.left, top: tip.top}}>{tip.text}</div>}
     {pageCount > 1 && <TablePager page={current} pageCount={pageCount} total={total} pageSize={pageSize} label={label} serverPaged={serverPaged} onPage={setPage}/>}
   </>;

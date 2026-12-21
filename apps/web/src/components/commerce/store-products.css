@@ -51,3 +51,10 @@
 .spx-kind.kind-bundle{background:var(--amber-50);color:var(--amber-700)}
 .spx-back{display:inline-block;margin-bottom:6px;font-size:var(--fs-sm);font-weight:600;color:var(--brand-700);text-decoration:none}
 .spx-back:hover{text-decoration:underline}
+.spx-head-actions{position:relative}
+.ci-panel{position:absolute;right:0;top:calc(100% + 6px);width:min(560px,92vw);z-index:20;text-align:left;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.ci-head{display:flex;justify-content:space-between;align-items:center}
+.ci-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.ci-file{position:relative;cursor:pointer}
+.ci-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ci-result ul{margin:4px 0 0 18px;font-size:var(--fs-xs)}

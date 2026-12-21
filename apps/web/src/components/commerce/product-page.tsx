@@ -174,6 +174,7 @@ export function ProductPage({slug, itemKey, initial = null, canShop, signedIn = 
 
       <div className="pp-info">
         {showSku && <small className="pp-sku">SKU {sellable?.code || item.code}{configurable && !variant ? " (choose options)" : ""}</small>}
+        {item.brand && <span className="pp-brand">{item.brand}</span>}
         <div className="pp-title"><h1>{item.name}</h1>{onToggleWish && <button type="button" className={`pp-wish${wishlisted ? " is-on" : ""}`} aria-pressed={wishlisted} aria-label={wishlisted ? "Remove from wishlist" : "Save to wishlist"} title={wishlisted ? "Saved to your wishlist" : "Save to wishlist"} onClick={() => onToggleWish(item.id)}><Heart aria-hidden="true"/></button>}</div>
         {reviews && <div className="pp-rating">{item.rating?.count ? <RatingBadge rating={item.rating} href="#reviews"/> : <a href="#reviews">Be the first to review</a>}</div>}
         {(item.short_description || item.description) && <p className="pp-lead">{item.short_description || item.description.split(/\n\s*\n/)[0]}</p>}
