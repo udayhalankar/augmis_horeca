@@ -155,3 +155,7 @@ def test_coverage_counts_leads_by_city_and_group_against_territory_targets(clien
     assert row['groups'] == {'Disposables & packaging': 2, 'Furniture': 1}
     assert next(r for r in out['cities'] if r['city'] == 'National')['leads'] == 1
     assert out['cities'][-1]['city'] == 'National'
+    leads = lambda qs: {i['company_name'] for i in client.get(f'/api/v1/supplier-finder/leads?status=all&{qs}', headers=sales['owner']).json()['items']}
+    assert leads('city=testpur') == {'One', 'Two', 'Gone'}
+    assert leads('city=Testpur&group=Furniture') == {'Two', 'Gone'}
+    assert leads('city=National') == {'Everywhere'}

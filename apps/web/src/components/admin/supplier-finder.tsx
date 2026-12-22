@@ -28,8 +28,13 @@ const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/
 export function SupplierFinder() {
   const [tab, setTab] = useState<"leads" | "coverage" | "searches" | "optouts">("leads");
   const [status, setStatus] = useState<Status | null>(null); const [error, setError] = useState<unknown>(null); const [notice, setNotice] = useState("");
+  const [coverage, setCoverage] = useState<CoverageData | null>(null); 
+  // Links from the territory planner open the list for one city: ?city=Surat. The leads list renders only after a fetch, so this cannot change server markup.
+  const [place, setPlace] = useState(() => { const p = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search); return {city: p.get("city") || "", group: p.get("group") || ""}; });
   useEffect(() => { void api.request<Status>("/supplier-finder/status").then(setStatus).catch(setError); }, []);
+  useEffect(() => { void api.request<CoverageData>("/supplier-finder/coverage").then(setCoverage).catch(setError); }, []);
   const go = (t: typeof tab) => { setTab(t); setError(null); setNotice(""); };
+  const pick = (city: string, group = "") => { setPlace({city, group}); go("leads"); };
   return <div className="spx-page sf">
     <Link className="spx-back" href="/admin/agents">← AI agents</Link>
     <div className="page-heading"><div><p className="eyebrow">BUSINESS INTELLIGENCE · AI AGENTS</p><h1>Supplier finder</h1>
@@ -41,21 +46,27 @@ export function SupplierFinder() {
     </div>}
     <ErrorMessage error={error}/>{notice && <p role="status" className="success-notice">{notice}</p>}
     <div className="spx-chips sf-tabs" role="tablist" aria-label="Supplier finder">{([["leads", "Supplier leads"], ["coverage", "Coverage"], ["searches", "Searches"], ["optouts", "Opt-outs"]] as const).map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}</div>
-    {tab === "leads" && status && <Leads status={status} onError={setError} onNotice={setNotice}/>}
-    {tab === "coverage" && <Coverage onError={setError}/>}
+    {tab === "leads" && status && <Leads status={status} cities={coverage?.cities ?? []} groups={coverage?.groups ?? []} place={place} onPlace={setPlace} onError={setError} onNotice={setNotice}/>}
+    {tab === "coverage" && <Coverage data={coverage} onPick={pick}/>}
     {tab === "searches" && <Searches ready={!!status?.search_ready} onError={setError} onNotice={setNotice} onLeads={() => go("leads")}/>}
     {tab === "optouts" && <OptOuts onError={setError} onNotice={setNotice}/>}
   </div>;
 }
 
-function Leads({status, onError, onNotice}: {status: Status; onError: (e: unknown) => void; onNotice: (m: string) => void}) {
+function Leads({status, cities, groups, place, onPlace, onError, onNotice}: {status: Status; cities: CoverageRow[]; groups: string[]; place: {city: string; group: string};
+  onPlace: (p: {city: string; group: string}) => void; onError: (e: unknown) => void; onNotice: (m: string) => void}) {
   const [filter, setFilter] = useState("new"); const [q, setQ] = useState(""); const [query, setQuery] = useState(""); const [page, setPage] = useState(1);
   const [data, setData] = useState<Page<Lead> | null>(null); const [refresh, setRefresh] = useState(0);
-  useEffect(() => { let live = true; void api.request<Page<Lead>>(`/supplier-finder/leads?${new URLSearchParams({status: filter, q: query, page: String(page)})}`).then(r => { if (live) setData(r); }).catch(onError); return () => { live = false; }; }, [filter, query, page, refresh, onError]);
+  const {city, group} = place;
+  useEffect(() => { let live = true; void api.request<Page<Lead>>(`/supplier-finder/leads?${new URLSearchParams({status: filter, q: query, city, group, page: String(page)})}`).then(r => { if (live) setData(r); }).catch(onError); return () => { live = false; }; }, [filter, query, city, group, page, refresh, onError]);
   const reload = () => setRefresh(n => n + 1);
   return <section className="spx">
     <div className="spx-bar">
       <form className="spx-search" role="search" onSubmit={e => { e.preventDefault(); setQuery(q); setPage(1); }}><Search aria-hidden="true"/><input aria-label="Search leads" placeholder="Company, website, city…" value={q} onChange={e => setQ(e.target.value)}/></form>
+      <label className="sf-pick">City<select value={city} onChange={e => { onPlace({city: e.target.value, group}); setPage(1); }}><option value="">All cities</option>
+        {(city && !cities.some(c => c.city === city) ? [{city, grade: "", leads: 0} as CoverageRow, ...cities] : cities).map(c => <option key={c.city} value={c.city}>{c.city}{c.grade ? ` (${c.grade})` : ""}{` · ${c.leads}`}</option>)}</select></label>
+      <label className="sf-pick">Products<select value={group} onChange={e => { onPlace({city, group: e.target.value}); setPage(1); }}><option value="">All products</option>
+        {(group && !groups.includes(group) ? [group, ...groups] : groups).map(g => <option key={g}>{g}</option>)}</select></label>
       <div className="spx-chips" role="group" aria-label="Lead status">{STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => { setFilter(k); setPage(1); }}>{l}{k !== "all" && data?.counts?.[k] ? <b className="sf-count">{data.counts[k]}</b> : null}</button>)}</div>
     </div>
     <div className="sf-leads">{data?.items.map(l => <LeadCard key={l.id} lead={l} status={status} onError={onError} onNotice={onNotice} onChanged={reload}/>)}</div>
@@ -181,21 +192,19 @@ function Searches({ready, onError, onNotice, onLeads}: {ready: boolean; onError:
 type CoverageRow = {city: string; grade: string; territories: number; target: number; leads: number; approved: number; groups: Record<string, number>};
 type CoverageData = {groups: string[]; cities: CoverageRow[]; totals: {territories: number; target: number; leads: number; approved: number}};
 
-function Coverage({onError}: {onError: (e: unknown) => void}) {
-  const [data, setData] = useState<CoverageData | null>(null);
-  useEffect(() => { void api.request<CoverageData>("/supplier-finder/coverage").then(setData).catch(onError); }, [onError]);
+function Coverage({data, onPick}: {data: CoverageData | null; onPick: (city: string, group?: string) => void}) {
   if (!data) return <p className="muted">Loading coverage…</p>;
   const shown = data.cities.filter(r => r.leads > 0 || r.grade === "A" || r.grade === "B");
   const hidden = data.cities.length - shown.length;
   return <section className="sf-coverage">
-    <p className="muted">Supplier leads (new, approved or invited) for each city and product group. Target follows your rule: 2 full-range suppliers for each A or B territory and 1 for each C territory. A lead counts once per product group it supplies. Leads marked &ldquo;National&rdquo; supply across India.</p>
+    <p className="muted">Supplier leads (new, approved or invited) for each city and product group. Click a city or a number to see those suppliers. Target follows your rule: 2 full-range suppliers for each A or B territory and 1 for each C territory. A lead counts once per product group it supplies. Leads marked &ldquo;National&rdquo; supply across India.</p>
     <p className="sf-coverage-totals"><b>{data.totals.leads}</b> leads, <b>{data.totals.approved}</b> approved, against a target of <b>{data.totals.target}</b> full-range suppliers for <b>{data.totals.territories}</b> territories.</p>
     <div className="table-scroll"><table className="spx-table sf-coverage-table">
       <thead><tr><th scope="col">City</th><th scope="col">Grade</th><th scope="col" className="is-num">Territories</th><th scope="col" className="is-num">Target</th><th scope="col" className="is-num">Leads</th><th scope="col" className="is-num">Approved</th>
         {data.groups.map(g => <th key={g} scope="col" className="is-num">{g}</th>)}</tr></thead>
-      <tbody>{shown.map(r => <tr key={r.city}><th scope="row">{r.city}</th><td>{r.grade || "—"}</td><td className="is-num">{r.territories || "—"}</td><td className="is-num">{r.target || "—"}</td>
+      <tbody>{shown.map(r => <tr key={r.city}><th scope="row">{r.leads ? <button type="button" className="button-text" onClick={() => onPick(r.city)}>{r.city}</button> : r.city}</th><td>{r.grade || "—"}</td><td className="is-num">{r.territories || "—"}</td><td className="is-num">{r.target || "—"}</td>
         <td className="is-num">{r.leads}</td><td className={`is-num${r.target && r.approved >= r.target ? " is-met" : ""}`}>{r.approved}</td>
-        {data.groups.map(g => <td key={g} className={`is-num${r.groups[g] ? "" : " is-gap"}`}>{r.groups[g] || "·"}</td>)}</tr>)}</tbody>
+        {data.groups.map(g => <td key={g} className={`is-num${r.groups[g] ? "" : " is-gap"}`}>{r.groups[g] ? <button type="button" className="button-text" aria-label={`${r.groups[g]} ${g} suppliers in ${r.city}`} onClick={() => onPick(r.city, g)}>{r.groups[g]}</button> : "·"}</td>)}</tr>)}</tbody>
     </table></div>
     {hidden > 0 && <p className="muted">{hidden} grade C cities with no leads yet are not shown.</p>}
   </section>;

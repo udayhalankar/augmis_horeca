@@ -2,7 +2,8 @@
 /* Territory planner: proposes sales territories from pincode populations and shows them on a map.
    Each territory is one connected lot of pincodes inside a city with about the same number of people. */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, Map as MapIcon, RefreshCw, Search, Store, X } from "lucide-react";
+import Link from "next/link";
+import { Download, ExternalLink, Factory, Map as MapIcon, RefreshCw, Search, Store, X } from "lucide-react";
 import { hasPermission } from "@nexahoreca/shared";
 import { api } from "@/lib/api";
 import { useSession } from "@/components/session-provider";
@@ -70,6 +71,14 @@ function TerritoryPlannerPage() {
   const [kind, setKind] = useState("");
   const [find, setFind] = useState("");
   const [page, setPage] = useState(1);
+  const [suppliers, setSuppliers] = useState<Record<string, number>>({});   // supplier leads per city, as on the Supplier finder's Coverage tab
+  useEffect(() => {
+    let live = true;
+    api.request<{ cities: { city: string; leads: number }[] }>("/supplier-finder/coverage")
+      .then((r) => { if (live) setSuppliers(Object.fromEntries(r.cities.map((c) => [c.city, c.leads]))); }).catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+  const supplierLink = (c: string) => `/admin/agents/supplier-finder?city=${encodeURIComponent(c)}`;
 
   const loadCities = useCallback(() => api.request<{ cities: CityRow[]; source: string }>("/market-data/territories/cities").then((r) => {
     setCities(r.cities); setSource(r.source);
@@ -186,15 +195,17 @@ function TerritoryPlannerPage() {
         <button type="button" className="button-primary" disabled={busy} onClick={() => void generate()}><RefreshCw aria-hidden="true" />{busy ? "Making the plan…" : made ? "Make a new plan" : "Make territory plan"}</button></div>
       <p className="muted mkd-small">Every city grows outwards from its head post office at the same time until it holds its population, so a big city does not swallow its neighbours. A pincode is never split, so a territory with one very crowded pincode can be larger than the target. {source}</p>
       {message && <p role={message.failed ? "alert" : "status"} className={message.failed ? "error-message" : "mkd-note"}>{message.text}</p>}
-      <DataTable label="Cities"><thead><tr><th>City</th><th>Grade</th><th className="num">People (2026)</th><th className="num">People per territory</th><th className="num">Territories at that size</th><th className="num">Territories made</th><th className="num">People covered</th><th className="num">Restaurants</th></tr></thead>
+      <DataTable label="Cities"><thead><tr><th>City</th><th>Grade</th><th className="num">People (2026)</th><th className="num">People per territory</th><th className="num">Territories at that size</th><th className="num">Territories made</th><th className="num">People covered</th><th className="num">Restaurants</th><th className="num">Suppliers</th></tr></thead>
         <tbody>{cities.map((c) => <tr key={c.city} className={c.city === city ? "is-selected" : undefined}>
           <td>{c.territories ? <button type="button" className="button-text" aria-pressed={c.city === city} onClick={() => setCity(c.city)}>{c.city}</button> : c.city}</td>
           <td>{c.grade}</td><td className="num">{lakh(c.population)}</td><td className="num">{lakh(c.people_per_territory)}</td><td className="num">{c.planned}</td>
-          <td className="num">{c.territories || "—"}</td><td className="num">{c.territories ? lakh(c.covered_population) : "—"}</td><td className="num">{c.territories ? n(c.outlets) : "—"}</td></tr>)}</tbody></DataTable>
+          <td className="num">{c.territories || "—"}</td><td className="num">{c.territories ? lakh(c.covered_population) : "—"}</td><td className="num">{c.territories ? n(c.outlets) : "—"}</td>
+          <td className="num">{suppliers[c.city] ? <Link href={supplierLink(c.city)} aria-label={`${suppliers[c.city]} suppliers in ${c.city}`}>{n(suppliers[c.city])}</Link> : "—"}</td></tr>)}</tbody></DataTable>
     </section>
 
     {current && current.territories > 0 && <section className="panel" aria-labelledby="tp-city" ref={mapSection}>
       <div className="mkd-section-head"><h2 id="tp-city"><MapIcon aria-hidden="true" />{current.city}: {items.length} territories</h2>
+        <Link className="button-secondary" href={supplierLink(current.city)}><Factory aria-hidden="true" />Suppliers in {current.city}{suppliers[current.city] ? ` (${n(suppliers[current.city])})` : ""}</Link>
         <label className="tp-pick">City <select value={city} onChange={(e) => setCity(e.target.value)}>{cities.filter((c) => c.territories).map((c) => <option key={c.city}>{c.city}</option>)}</select></label></div>
       <iframe ref={frame} className="tp-map" title={`Map of ${current.city} territories`} src="/api/locations/map-assets/territories.html" referrerPolicy="strict-origin-when-cross-origin" />
       {chosen ? <div className="tp-detail" role="status" aria-label={`Territory ${chosen.code}`}>

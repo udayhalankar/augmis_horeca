@@ -123,8 +123,15 @@ def stop_search(ident: uuid.UUID, user: User = Depends(manage), db: Session = De
 
 @router.get('/leads')
 def leads(status: Literal['all', 'new', 'approved', 'invited', 'rejected', 'duplicate', 'opted_out'] = 'new', search_id: uuid.UUID | None = None,
-          q: str = Query(default='', max_length=100), page: int = Query(default=1, ge=1), user: User = Depends(view), db: Session = Depends(get_db)):
+          q: str = Query(default='', max_length=100), city: str = Query(default='', max_length=80), group: str = Query(default='', max_length=80),
+          page: int = Query(default=1, ge=1), user: User = Depends(view), db: Session = Depends(get_db)):
     base = select(m.Lead).where(m.Lead.company_id == user.company_id)
+    if city.strip() or group.strip():
+        # City and product group are matched the same way the Coverage tab counts them.
+        ids = [i for i, c_, sup in db.execute(select(m.Lead.id, m.Lead.city, m.Lead.supplies).where(m.Lead.company_id == user.company_id))
+               if (not city.strip() or canon_city(c_).lower() == canon_city(city).lower())
+               and (not group.strip() or group in {main_group(str(x)) for x in sup or []})]
+        base = base.where(m.Lead.id.in_(ids))
     if status != 'all': base = base.where(m.Lead.status == status)
     if search_id: base = base.where(m.Lead.search_id == search_id)
     if q.strip(): t = f'%{q.strip()}%'; base = base.where(or_(m.Lead.company_name.ilike(t), m.Lead.domain.ilike(t), m.Lead.city.ilike(t), m.Lead.summary.ilike(t)))
@@ -133,8 +140,17 @@ def leads(status: Literal['all', 'new', 'approved', 'invited', 'rejected', 'dupl
     return c.encode({'items': [lead_out(l) for l in rows], 'total': db.scalar(select(func.count()).select_from(base.subquery())), 'page': page, 'page_size': 20, 'counts': counts})
 
 
-CITY_ALIASES = {'delhi ncr': 'Delhi', 'new delhi': 'Delhi', 'navi mumbai': 'Mumbai', 'thane': 'Mumbai', 'bangalore': 'Bengaluru', 'gurgaon': 'Delhi',
-                'gurugram': 'Delhi', 'noida': 'Delhi', 'india': 'National', '': 'National'}
+CITY_ALIASES = {'delhi ncr': 'Delhi', 'new delhi': 'Delhi', 'navi mumbai': 'Mumbai', 'bombay': 'Mumbai', 'bangalore': 'Bengaluru', 'gurugram': 'Gurgaon',
+                'calcutta': 'Kolkata', 'madras': 'Chennai', 'baroda': 'Vadodara', 'vizag': 'Visakhapatnam', 'trichy': 'Tiruchirappalli',
+                'allahabad': 'Prayagraj', 'mysore': 'Mysuru', 'hubli': 'Hubballi-Dharwad', 'hubballi': 'Hubballi-Dharwad', 'dharwad': 'Hubballi-Dharwad',
+                'kalyan': 'Kalyan-Dombivli', 'dombivli': 'Kalyan-Dombivli', 'pimpri': 'Pimpri-Chinchwad', 'chinchwad': 'Pimpri-Chinchwad',
+                'vasai': 'Vasai-Virar', 'virar': 'Vasai-Virar', 'india': 'National', 'national': 'National', '': 'City not known'}
+
+
+def canon_city(name: str | None) -> str:
+    """The territory city a lead's city belongs to ('National' for suppliers that serve all of India)."""
+    name = (name or '').strip()
+    return CITY_ALIASES.get(name.lower(), name)
 
 
 MAIN_GROUPS = ('Disposables & packaging', 'Cleaning, hygiene & tissue', 'Amenities, linen & uniforms', 'Tableware, glassware & smallwares',
@@ -173,14 +189,14 @@ def coverage(user: User = Depends(view), db: Session = Depends(get_db)):
     leads = db.execute(select(m.Lead.city, m.Lead.status, m.Lead.supplies).where(m.Lead.company_id == user.company_id,
                                                                                   m.Lead.status.in_(['new', 'approved', 'invited'])))
     for name, status, supplies in leads:
-        row = city(CITY_ALIASES.get((name or '').strip().lower(), (name or '').strip()))
+        row = city(canon_city(name))
         row['leads'] += 1
         row['approved'] += status in ('approved', 'invited')
         for g in {main_group(str(x)) for x in supplies or []}:
             row['groups'][g] = row['groups'].get(g, 0) + 1
             groups[g] = groups.get(g, 0) + 1
     order = {'A': 0, 'B': 1, 'C': 2, '': 3}
-    rows = sorted(cities.values(), key=lambda r: (r['city'] == 'National', order.get(r['grade'], 3), -r['territories'], r['city']))
+    rows = sorted(cities.values(), key=lambda r: (r['city'] in ('National', 'City not known'), r['city'] == 'City not known', order.get(r['grade'], 3), -r['territories'], r['city']))
     return {'groups': [g for g in (*MAIN_GROUPS, 'Other') if g in groups], 'cities': rows,
             'totals': {'territories': sum(r['territories'] for r in rows), 'target': sum(r['target'] for r in rows), 'leads': sum(r['leads'] for r in rows),
                        'approved': sum(r['approved'] for r in rows)}}

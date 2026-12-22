@@ -96,3 +96,6 @@
 .sf-coverage-table th[scope="row"] { text-align: left; font-weight: 600; white-space: nowrap; }
 .sf-coverage-table td.is-gap { color: var(--muted, #8a8f98); }
 .sf-coverage-table td.is-met { font-weight: 700; color: var(--success, #1f7a4d); }
+
+.sf-pick { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--muted, #5b6474); }
+.sf-pick select { min-width: 10rem; max-width: 16rem; }
