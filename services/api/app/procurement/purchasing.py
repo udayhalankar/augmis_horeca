@@ -280,6 +280,10 @@ def cancel(db,item,data,user):
     from app.sales.common import permitted
     if item.kind in ('requisition','rfq','award','po') and item.status != 'draft' and not permitted(user,'srm.approve'):
         fail(403,'procurement_cancellation_permission','A procurement approver must withdraw an approved or distributed commitment.')
+    if item.kind == 'po' and item.data.get('auction_award_id'):
+        # The award, its BIDNET contract and this PO end together.
+        from app.bidnet.commitment import on_po_cancelled
+        on_po_cancelled(db,item,user)
     if item.kind == 'award':
         if item.data.get('auction_award_id'):fail(409,'auction_award_controlled','Auction awards retain their approved allocation; use the controlled auction workflow.')
         if p.children(db,item,'po'):fail(409,'award_po_exists','Cancel the unfulfilled PO before withdrawing its award.')

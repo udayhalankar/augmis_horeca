@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import require_permission
 from app.core.security import fail
 from app.db.session import get_db
-from app.masters.service import company_record
+from app.masters.service import company_record, check_version
+from app.masters import models as master
 from app.auctions import service as av
 from app.sales import common as c
 from types import SimpleNamespace
@@ -59,6 +60,94 @@ def relax_settings(data: s.Versioned, user=Depends(MANAGE), db: Session = Depend
 @router.post('/settings/restore')
 def restore_settings(data: s.Versioned, user=Depends(MANAGE), db: Session = Depends(get_db)):
     return done(db, {**cp.restore(db, data, user), 'can_manage': True})
+
+
+# ---- Sourcing rules (company, buyer, auction) ----
+
+from . import rules as rl, commitment as cm
+
+
+@router.get('/rules')
+def rules(user=Depends(VIEW), db: Session = Depends(get_db)):
+    return done(db, {**rl.view(db, user, user.company_id), 'can_manage': c.permitted(user, 'auctions.manage'), 'can_buyer': c.permitted(user, 'auctions.write'),
+                     'buyer_name': user.company.name if getattr(user, 'company', None) else ''})
+
+
+@router.put('/rules/company')
+def save_company_rules(data: s.CompanyRules, user=Depends(MANAGE), db: Session = Depends(get_db)):
+    rl.save_company(db, data, user)
+    return done(db, rl.view(db, user, user.company_id))
+
+
+@router.put('/rules/buyer')
+def save_buyer_rules(data: s.BuyerRulesInput, user=Depends(WRITE), db: Session = Depends(get_db)):
+    rl.save_buyer(db, data, user, user.company_id)  # phase 1: the company is the buyer entity
+    return done(db, rl.view(db, user, user.company_id))
+
+
+# ---- Winner did not sign / withdrawals / deviations / deposits ----
+
+@router.post('/contracts/{ident}/next-bidder')
+def next_bidder(ident: uuid.UUID, data: s.NextBidder, user=Depends(AWARD), db: Session = Depends(get_db)):
+    c.lock(db, user)
+    row = v.own_contract(db, ident, user, True)
+    cm.award_next(db, row, data, user)
+    return done(db, v.contract_detail(db, row, user))
+
+
+@router.post('/contracts/{ident}/new-event')
+def new_event(ident: uuid.UUID, data: s.NewEvent, user=Depends(AWARD), db: Session = Depends(get_db)):
+    row = v.own_contract(db, ident, user, True)
+    cm.new_event(db, row, data, user)
+    return done(db, v.contract_detail(db, row, user))
+
+
+@router.post('/contracts/{ident}/withdraw')
+def withdraw(ident: uuid.UUID, data: s.Withdraw, user=Depends(AWARD), db: Session = Depends(get_db)):
+    row = v.own_contract(db, ident, user, True); check_version(row, data.version)
+    if row.status not in v.WITHDRAWABLE: fail(409, 'bidnet_contract_state', 'This contract has already ended.')
+    if len(data.reason.strip()) < 10: fail(422, 'bidnet_withdraw_reason', 'Say why the award is withdrawn (at least 10 characters).')
+    cm.withdraw_award(db, row, user, data.reason.strip())
+    row.response = {**row.response, 'history': cm.history(row, f'Award withdrawn by {user.full_name}; contract and PO cancelled: {data.reason.strip()}')}
+    return done(db, v.contract_detail(db, row, user))
+
+
+@router.get('/suppliers/{ident}/deviations')
+def supplier_deviations(ident: uuid.UUID, user=Depends(VIEW), db: Session = Depends(get_db)):
+    supplier = company_record(db, master.Supplier, ident, user.company_id)
+    return done(db, {'supplier': supplier.name, **cm.summary(db, user.company_id, ident),
+                     'all': [cm.deviation_out(db, d) for d in cm.deviations(db, user.company_id, ident, active_only=False)]})
+
+
+@router.post('/suppliers/{ident}/deviations')
+def add_deviation(ident: uuid.UUID, data: s.DeviationInput, user=Depends(AWARD), db: Session = Depends(get_db)):
+    return done(db, cm.deviation_out(db, cm.add_manual(db, ident, data, user)))
+
+
+@router.post('/deviations/{ident}/withdraw')
+def withdraw_deviation(ident: uuid.UUID, data: s.DeviationWithdraw, user=Depends(MANAGE), db: Session = Depends(get_db)):
+    row = company_record(db, m.Deviation, ident, user.company_id, lock=True)
+    cm.withdraw_deviation(db, row, data, user)
+    return done(db, cm.deviation_out(db, row))
+
+
+@router.get('/auctions/{ident}/deposits')
+def deposits(ident: uuid.UUID, user=Depends(VIEW), db: Session = Depends(get_db)):
+    return done(db, cm.deposits(db, av.own(db, ident, user)))
+
+
+@router.post('/auctions/{ident}/deposits')
+def add_deposit(ident: uuid.UUID, data: s.DepositInput, user=Depends(WRITE), db: Session = Depends(get_db)):
+    item = av.own(db, ident, user)
+    cm.add_deposit(db, item, data, user)
+    return done(db, cm.deposits(db, item))
+
+
+@router.post('/deposits/{ident}')
+def update_deposit(ident: uuid.UUID, data: s.DepositUpdate, user=Depends(WRITE), db: Session = Depends(get_db)):
+    row = company_record(db, m.Deposit, ident, user.company_id, lock=True)
+    cm.update_deposit(db, row, data, user)
+    return done(db, cm.deposits(db, av.own(db, row.auction_id, user)))
 
 
 # ---- Compliance documents uploaded by suppliers ----

@@ -2,14 +2,14 @@
 /* PO / contract drafted from an approved award: header, commercial terms, line items, documents, submit, send. */
 import Link from "next/link";
 import {useState} from "react";
-import {FilePlus2, FileSignature, FileText, ListOrdered, Lock, Paperclip, Plus, Printer, Send, Trash2} from "lucide-react";
+import {AlertTriangle, FilePlus2, FileSignature, FileText, ListOrdered, Lock, Paperclip, Plus, Printer, RotateCcw, Send, Trash2, UserCheck} from "lucide-react";
 import {Button} from "@/components/ui/form";
 import {StatusBadge} from "@/components/ui/display";
 import {ErrorMessage} from "@/components/masters/master-workspace";
 import {api} from "@/lib/api";
 import {formatDateTime} from "@/lib/format";
 import {BidnetPage} from "./shell";
-import {CONTRACT_STATUS, DOC_TYPES, QUOTE_STATE, contractTotals, inr, inr2, num, useLoad, type Contract, type ContractSummary, type Line, type Terms} from "./common";
+import {CONTRACT_STATUS, DEVIATION_KIND, DOC_TYPES, QUOTE_STATE, contractTotals, inr, inr2, num, useLoad, type Contract, type ContractSummary, type Line, type Terms} from "./common";
 
 type Lookup = {id: string; name: string; code: string};
 
@@ -55,7 +55,7 @@ function ContractForm({id, data, error, note, onSaved, onError}: {id: string; da
   const [lines, setLines] = useState<Line[]>(current.lines);
   const [label, setLabel] = useState("");
   const [reason, setReason] = useState(current.change_reason);
-  const [days, setDays] = useState(2);
+  const [days, setDays] = useState(rules.respond_days ?? 2);
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<Lookup[]>([]);
   const [choices, setChoices] = useState<Record<string, "accept" | "drop">>({});
@@ -107,10 +107,13 @@ function ContractForm({id, data, error, note, onSaved, onError}: {id: string; da
       <section className="bn-card" aria-labelledby="bn-t"><h2 id="bn-t"><Lock aria-hidden="true"/>Terms from the sourcing event (locked)</h2>
         <ul className="bn-list">{term("Winning bid (delivered, excl. GST)", inr2(data.award_amount))}{term("Payment terms", terms.payment)}{term("Delivery", `${terms.delivery} · ${terms.delivery_terms ?? "FOR destination"}`)}
           {term("Freight and other charges", `${inr2(num(terms.freight) + num(terms.other_charges))} (as bid)`)}{term("Warranty", terms.warranty)}{term("Scope of supply", terms.scope)}
-          {term("Terms and conditions", terms.conditions)}{term("Commercial terms", terms.commercial_terms)}</ul>
+          {term("Terms and conditions", terms.conditions)}{term("Commercial terms", terms.commercial_terms)}
+          {term("Bid valid until", terms.bid_valid_until ?? data.response.bid_valid_until)}</ul>
+        {terms.bid_commitment && <p className="bn-note">{terms.bid_commitment}</p>}
         <p className="bn-muted">The bidders accepted these terms with {terms.source ?? "the auction"}. They cannot be changed here; the supplier may decline the contract instead. To change terms, run a new sourcing event.</p>
       </section>
     </div>
+    <AfterAward id={id} data={data} busy={busy} run={run}/>
     <section className="bn-card" aria-labelledby="bn-l"><h2 id="bn-l"><ListOrdered aria-hidden="true"/>Line items</h2>
       <div className="bn-scroll"><table className="bn-table"><thead><tr><th>Item / description</th><th className="num">Quantity</th><th>UOM</th><th className="num">Unit price (₹)</th><th className="num">GST</th><th className="num">Line total</th><th/></tr></thead>
         <tbody>{lines.map((l, i) => { const [low, high] = range(l); return l.source_line_id ? <tr key={l.source_line_id}><td>{l.item}{l.product_code && <small className="bn-muted"> · {l.product_code}</small>}<br/>
@@ -159,7 +162,7 @@ function ContractForm({id, data, error, note, onSaved, onError}: {id: string; da
         <Link className="button-text" href={`/bidnet/contracts/approval?id=${id}`}>Approval workflow and versions →</Link>
         <Link className="button-text" href={`/bidnet/contracts/print?id=${id}`} target="_blank"><Printer aria-hidden="true" style={{width: 14}}/> Print / PDF</Link></div>
       {data.status === "extras_quote" && <p className="bn-note">Waiting for the supplier&apos;s quote on the extra items{data.respond_by ? ` (by ${formatDateTime(data.respond_by)})` : ""}.</p>}
-      {data.purchase_order_code && data.status !== "accepted" && <p className="bn-muted">Purchase order {data.purchase_order_code} stays a draft until the supplier signs. At signature it is updated to the signed quantities and agreed extras; only then can it be released.</p>}
+      {data.purchase_order_code && !["accepted", "not_accepted", "cancelled"].includes(data.status) && <p className="bn-muted">Purchase order {data.purchase_order_code} stays a draft until the supplier signs. At signature it is updated to the signed quantities and agreed extras; only then can it be released.</p>}
       {data.respond_by && data.status === "sent" && <p className="bn-muted">Supplier to respond by {formatDateTime(data.respond_by)}.</p>}
       {data.response.history?.length ? <ul className="bn-list">{data.response.history.map((h, i) => <li key={i}><span>{h.text}</span><small>{formatDateTime(h.at)}</small></li>)}</ul> : null}
       {data.response.signature && <p className="bn-note">E-signed by {data.response.signature.name} ({data.response.signature.title}) on {formatDateTime(data.response.signature.at)} with a one-time code sent by {data.response.signature.method === "sms_otp" ? "SMS" : "email"} to {data.response.signature.sent_to ?? data.response.signature.email}. Version {data.response.signature.version_number} · fingerprint <code style={{wordBreak: "break-all"}}>{data.response.signature.document_sha256}</code></p>}
@@ -168,4 +171,52 @@ function ContractForm({id, data, error, note, onSaved, onError}: {id: string; da
       {note && <p className="bn-note" role="status">{note}</p>}
     </section>
   </>;
+}
+
+/** The winner did not sign (or the award is withdrawn): the reason, then award the next bidder or run a new event. */
+function AfterAward({id, data, busy, run}: {id: string; data: Contract; busy: boolean; run: (fn: () => Promise<Contract>, done: string) => Promise<void>}) {
+  const [pick, setPick] = useState(data.next_candidates?.[0]?.supplier_id ?? "");
+  const [why, setWhy] = useState("");
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [reason, setReason] = useState("");
+  const na = data.response.not_accepted, step = data.response.next_step;
+  const candidates = data.next_candidates ?? [];
+  const rules = data.contract_rules;
+  if (data.status === "cancelled") return <section className="bn-card"><h2><AlertTriangle aria-hidden="true"/>Award withdrawn</h2>
+    <p className="bn-muted">This contract and its purchase order {data.purchase_order_code ?? ""} were cancelled together and are kept for audit. You can start a revision of the auction (a new event).</p>
+    <div className="bn-actions"><Link className="button-secondary" href={`/auctions?open=${data.auction_id}`}><RotateCcw aria-hidden="true" style={{width: 14}}/> Open the auction</Link></div></section>;
+  if (data.status !== "not_accepted") {
+    if (!data.can_withdraw || !data.can_award) return null;
+    return <section className="bn-card"><h2><AlertTriangle aria-hidden="true"/>Withdraw the award</h2>
+      <p className="bn-muted">Use this when the supplier withdraws after the award or the award must be cancelled. The award, this contract and its draft PO are cancelled together and kept for audit. To record the supplier&apos;s withdrawal as a deviation, add it on Supplier comparison.</p>
+      {!withdrawing ? <div className="bn-actions"><Button variant="danger" size="sm" disabled={busy} onClick={() => setWithdrawing(true)}>Withdraw award…</Button></div>
+        : <div className="bn-form"><label className="is-wide">Why is the award withdrawn? (at least 10 characters)<textarea value={reason} onChange={e => setReason(e.target.value)}/></label>
+          <div className="bn-actions"><Button variant="danger" disabled={busy || reason.trim().length < 10} onClick={() => run(() => api.request<Contract>(`/bidnet/contracts/${id}/withdraw`, "POST", {version: data.version, reason}), "Award withdrawn; contract and PO cancelled.")}>Confirm withdrawal</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setWithdrawing(false)}>Back</Button></div></div>}
+    </section>;
+  }
+  return <section className="bn-card" aria-labelledby="bn-na"><h2 id="bn-na"><AlertTriangle aria-hidden="true"/>Not accepted by the supplier</h2>
+    {na && <p><strong>{DEVIATION_KIND[na.kind] ?? na.kind}</strong>: {na.reason} <small className="bn-muted">({formatDateTime(na.at)})</small></p>}
+    <p className="bn-muted">The draft purchase order {data.purchase_order_code ?? ""} was cancelled and kept for audit. {na?.within_validity === false ? "The bid validity had passed, so no deviation was recorded." : "A deviation was recorded against the supplier."}</p>
+    {step ? <p className="bn-note">{step.kind === "next_bidder" ? `${step.by} awarded the next bidder (${step.supplier}). The new award is waiting for a fresh award approval in Approvals; its contract is drafted when it is approved.` : `${step.by} chose to run a new event${step.note ? `: ${step.note}` : ""}.`}</p>
+      : data.can_next_step && <>
+        <div className="bn-form"><label className="is-wide">Justification for the next step (at least 10 characters; approvers see it)<textarea value={why} onChange={e => setWhy(e.target.value)}/></label></div>
+        <h3>Award to next bidder</h3>
+        {rules?.next_bidder === false ? <p className="bn-muted">This auction&apos;s rules do not allow awarding the next bidder. Run a new event.</p>
+          : !candidates.length ? <p className="bn-muted">No other ranked supplier within rank {rules?.next_bidder_depth ?? 3} can be awarded. Run a new event.</p>
+          : <><p className="bn-muted">At the supplier&apos;s own bid price. A fresh compliance check and a fresh award approval follow; the new contract and PO are drafted when the award is approved.</p>
+            <div className="bn-scroll"><table className="bn-table"><thead><tr><th/><th>Rank</th><th>Supplier</th><th className="num">Bid (delivered, excl. GST)</th><th className="num">Recorded deviations</th></tr></thead>
+              <tbody>{candidates.map(c => <tr key={c.supplier_id} className={c.supplier_id === pick ? "is-best" : undefined}>
+                <td><input type="radio" name="bn-next" aria-label={`Choose ${c.supplier}`} checked={c.supplier_id === pick} onChange={() => setPick(c.supplier_id)}/></td>
+                <td>{c.rank}</td><td>{c.supplier}</td><td className="num">{inr2(c.total)}</td><td className="num">{c.deviations || "None"}</td></tr>)}</tbody></table></div>
+            <div className="bn-actions"><Button icon={UserCheck} disabled={busy || !pick || why.trim().length < 10}
+              onClick={() => run(() => api.request<Contract>(`/bidnet/contracts/${id}/next-bidder`, "POST", {version: data.version, supplier_id: pick, justification: why}), "Next bidder awarded; sent for award approval.")}>Award to next bidder</Button></div></>}
+        <h3>Or run a new event</h3>
+        <p className="bn-muted">Record the decision here, then open the auction and choose “Start revision”.</p>
+        <div className="bn-actions"><Button variant="secondary" icon={RotateCcw} disabled={busy || why.trim().length < 10}
+          onClick={() => run(() => api.request<Contract>(`/bidnet/contracts/${id}/new-event`, "POST", {version: data.version, justification: why}), "Decision recorded. Open the auction to start a revision.")}>Run a new event</Button>
+</div>
+      </>}
+    <div className="bn-actions"><Link className="button-text" href={`/auctions?open=${data.auction_id}`}>Open the auction →</Link></div>
+  </section>;
 }

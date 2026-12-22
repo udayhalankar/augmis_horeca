@@ -98,6 +98,14 @@ async def auction_loop():
         except Exception:logger.warning('Auction clock worker will retry; bids and closure recheck server time.')
 
 
+async def bidnet_loop():
+    from app.bidnet.commitment import sweep
+    while True:
+        await asyncio.sleep(60)
+        try:await asyncio.to_thread(sweep)
+        except Exception:logger.warning('BIDNET reminder and deadline worker will retry on the next interval.')
+
+
 async def auto_sourcing_loop():
     from app.auto_sourcing.service import sweep
     while True:
@@ -134,6 +142,7 @@ async def lifespan(application):
     competitor_task=asyncio.create_task(competitor_watch_loop()) if settings.competitor_watch_scheduler_enabled else None
     supplier_task=asyncio.create_task(supplier_finder_loop()) if settings.supplier_finder_scheduler_enabled else None
     auction_task=asyncio.create_task(auction_loop()) if settings.auction_scheduler_enabled else None
+    bidnet_task=asyncio.create_task(bidnet_loop()) if settings.auction_scheduler_enabled else None
     auto_sourcing_task=asyncio.create_task(auto_sourcing_loop()) if settings.auto_sourcing_scheduler_enabled else None
     events_task=asyncio.create_task(business_events_loop()) if settings.business_events_scheduler_enabled else None
     backup_task=asyncio.create_task(backup_loop()) if settings.backup_scheduler_enabled and settings.backup_encryption_key else None
@@ -146,6 +155,9 @@ async def lifespan(application):
     try:
         yield
     finally:
+        if bidnet_task:
+            bidnet_task.cancel()
+            with suppress(asyncio.CancelledError):await bidnet_task
         if reclaim_notify_task:
             reclaim_notify_task.cancel()
             with suppress(asyncio.CancelledError):await reclaim_notify_task

@@ -47,7 +47,11 @@ export function RulesLocked({rules}:{rules:AuctionRulesLocked}){
    <div><dt>Payment</dt><dd>{rules.payment_term} ({rules.payment_term_days} days)</dd></div>
    <div><dt>Delivery</dt><dd>By {rules.required_on} · {rules.delivery_terms}</dd></div>
    <div><dt>Document</dt><dd>{DOC[rules.contract_type||'contract']} · effective {rules.effective_on||'on signature'}</dd></div>
+   {rules.bidnet&&<div><dt>Bid validity</dt><dd>{rules.bidnet.bid_validity_days} days after bidding closes</dd></div>}
+   {rules.bidnet&&<div><dt>Signing</dt><dd>The winner signs the contract or PO within {rules.bidnet.respond_days} day(s) of receiving it</dd></div>}
+   {rules.bidnet?.deposit&&<div><dt>Bid deposit</dt><dd>₹{rules.bidnet.deposit.amount} · {rules.bidnet.deposit.required?'required before bidding':'optional'}</dd></div>}
   </dl>
+  {rules.bid_commitment&&<p className="room-commitment"><strong>Binding bid.</strong> {rules.bid_commitment}</p>}
   {rules.warranty&&<p>Warranty: {rules.warranty}</p>}{rules.scope&&<p>Scope: {rules.scope}</p>}
   {rules.conditions&&<p style={{whiteSpace:'pre-wrap'}}>Terms and conditions: {rules.conditions}</p>}
   <p className="muted">{rules.commercial_terms} These terms pass unchanged into the contract and purchase order. Bid prices are never changed after award.</p>

@@ -115,6 +115,9 @@ def eligibility(db,p,item):
         reasons.append('Product category eligibility needs review.')
     if p.participation!='confirmed':reasons.append('Participation must be confirmed.')
     if p.acceptance.get('terms_digest')!=terms_digest(item):reasons.append('Accept the terms for this auction revision.')
+    from app.bidnet.commitment import deposit_reason
+    deposit=deposit_reason(db,p,item)
+    if deposit:reasons.append(deposit)
     return reasons
 
 

@@ -22,6 +22,7 @@ const SCREENS: {title: string; note: string; href: string; side: "Buyer" | "Supp
   {title: "Contract approval workflow", note: "Stage-by-stage approval, comments, versions and version compare.", href: "/bidnet/contracts/approval", side: "Buyer"},
   {title: "Disputes & clarifications", note: "Threads with reply deadlines, internal notes, change requests.", href: "/bidnet/disputes", side: "Buyer"},
   {title: "Buyer team & roles", note: "Team members, what each role may do, approvers and limits.", href: "/bidnet/team", side: "Buyer"},
+  {title: "Sourcing rules", note: "Bid validity, deposits, supplier response time, award to next bidder, deviations: company, buyer and auction levels.", href: "/bidnet/rules", side: "Buyer"},
   {title: "Approval chain builder", note: "Swimlanes, parallel approvals and conditions such as amount or category.", href: "/bidnet/approval-chains", side: "Buyer"},
   {title: "Supplier dashboard", note: "Invitations, live auctions, results, tasks, questions and disputes. Suppliers see it after signing in.", href: "/bidnet/supplier", side: "Supplier"},
   {title: "Auction live · supplier view", note: "Bidding room with own rank, best price and bid history.", href: "/supplier/auctions", side: "Supplier"},

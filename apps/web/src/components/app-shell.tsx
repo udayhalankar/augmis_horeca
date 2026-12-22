@@ -124,6 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       { id: "bidnet-disputes", name: "Disputes & clarifications", icon: "?", href: "/bidnet/disputes" },
       { id: "bidnet-approval-chains", name: "Approval chains", icon: "⇉", href: "/bidnet/approval-chains" },
       { id: "bidnet-team", name: "Team & roles", icon: "☺", href: "/bidnet/team" },
+      { id: "bidnet-rules", name: "Sourcing rules", icon: "§", href: "/bidnet/rules" },
     ] : []),
     ...(hasPermission(user.permissions, "auctions.bid") && hasPermission(user.permissions, "srm.portal") ? [{ id: "bidnet-supplier", name: "BIDNET", icon: "◎", href: "/bidnet/supplier" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") || hasPermission(user.permissions, "auctions.bid") ? [{ id: "auction-board", name: "Auction board", icon: "◉", href: "/auction-board" }] : []),

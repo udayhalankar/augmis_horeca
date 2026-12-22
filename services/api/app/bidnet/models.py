@@ -31,7 +31,8 @@ class Settings(Owned, Base):
     __tablename__ = 'bidnet_settings'
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('companies.id'), unique=True)
     compliance: Mapped[dict] = mapped_column(JSONB)
-    contract: Mapped[dict] = mapped_column(JSONB, default=dict)  # {quantity_tolerance: %, extras_cap: % of award}
+    contract: Mapped[dict] = mapped_column(JSONB, default=dict)  # legacy: {quantity_tolerance, extras_cap}; now in rules
+    rules: Mapped[dict] = mapped_column(JSONB, default=dict)  # {rule key: {value, min, max, locked}} (see rules.py)
     updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
     version: Mapped[int] = mapped_column(default=1)
 
@@ -39,7 +40,7 @@ class Settings(Owned, Base):
 class Contract(Owned, Base):
     __tablename__ = 'bidnet_contracts'
     __table_args__ = (UniqueConstraint('company_id', 'code'), UniqueConstraint('award_id'), CheckConstraint(
-        "status IN ('draft','extras_quote','extras_quoted','pending_approval','changes_requested','rejected','approved','sent','accepted','declined')", name='ck_bidnet_contract_status'))
+        "status IN ('draft','extras_quote','extras_quoted','pending_approval','changes_requested','rejected','approved','sent','accepted','declined','not_accepted','cancelled')", name='ck_bidnet_contract_status'))
     code: Mapped[str] = mapped_column(String(30))
     auction_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('sourcing_auctions.id'), index=True)
     award_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('sourcing_auction_awards.id'))
@@ -192,4 +193,49 @@ class SupplierDocument(Owned, Base):
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     review_note: Mapped[str] = mapped_column(Text, default='')
+    version: Mapped[int] = mapped_column(default=1)
+
+
+class BuyerRules(Owned, Base):
+    """A buyer entity's own rule defaults (within the company ranges). Phase 1: the company itself is the buyer entity."""
+    __tablename__ = 'bidnet_buyer_rules'
+    __table_args__ = (UniqueConstraint('company_id', 'buyer_id'),)
+    buyer_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    values: Mapped[dict] = mapped_column(JSONB, default=dict)
+    updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    version: Mapped[int] = mapped_column(default=1)
+
+
+class Deviation(Owned, Base):
+    """Something a supplier did against a commitment (did not sign a won award, missed the deadline...). Always
+    recorded; shown in evaluations so buyers can decide. Never deleted; withdrawn with a reason if recorded in error."""
+    __tablename__ = 'bidnet_deviations'
+    __table_args__ = (CheckConstraint("kind IN ('non_acceptance','missed_deadline','withdrawn_after_award','other')", name='ck_bidnet_deviation_kind'),
+                      CheckConstraint("status IN ('active','withdrawn')", name='ck_bidnet_deviation_status'))
+    supplier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('suppliers.id'), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    auction_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('sourcing_auctions.id'))
+    contract_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('bidnet_contracts.id'))
+    note: Mapped[str] = mapped_column(Text, default='')
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))  # empty: recorded by the system
+    status: Mapped[str] = mapped_column(String(20), default='active')
+    withdrawn_reason: Mapped[str] = mapped_column(Text, default='')
+    version: Mapped[int] = mapped_column(default=1)
+
+
+class Deposit(Owned, Base):
+    """A bid deposit (EMD) recorded by the buyer. The money itself is handled outside the system."""
+    __tablename__ = 'bidnet_deposits'
+    __table_args__ = (UniqueConstraint('auction_id', 'revision', 'supplier_id'),
+                      CheckConstraint("status IN ('received','refunded','forfeit_recorded')", name='ck_bidnet_deposit_status'))
+    auction_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('sourcing_auctions.id'), index=True)
+    revision: Mapped[int] = mapped_column()
+    supplier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('suppliers.id'), index=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    reference: Mapped[str] = mapped_column(String(200))
+    received_on: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default='received')
+    note: Mapped[str] = mapped_column(Text, default='')
+    recorded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
     version: Mapped[int] = mapped_column(default=1)

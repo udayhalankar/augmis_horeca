@@ -13,7 +13,7 @@ from app.masters.service import check_version, company_record
 from app.procurement import models as pm
 from app.auctions import models as am, awards as aw
 from app.sales import common as c
-from . import models as m, compliance as cp
+from . import models as m, compliance as cp, rules as rl, commitment as cm
 
 # ---- Team, roles and duties ---------------------------------------------------------------------------------
 
@@ -236,7 +236,7 @@ def scorecard_row(db, item):
     return db.scalar(select(m.Scorecard).where(m.Scorecard.auction_id == item.id, m.Scorecard.revision == item.revision))
 
 
-def rank(offers, weights, scores, rules=None, checks=None):
+def rank(offers, weights, scores, rules=None, checks=None, deviation_points=0):
     """Weighted score per eligible offer. A supplier failing a required compliance check loses the policy's penalty
     points (never below zero) or, under the exclusion policy, is listed last and cannot be awarded."""
     rules, checks = rules or cp.DEFAULT, checks or {}
@@ -251,7 +251,9 @@ def rank(offers, weights, scores, rules=None, checks=None):
         base = sum(parts[k] * weights[k] for k in CRITERIA) / total_weight if total_weight else 0.0
         passed = checks.get(o['supplier_id'], {}).get('passed', True)
         penalty = 0 if passed or rules['mode'] != 'penalty' else rules['penalty']
-        out.append({**o, 'parts': parts, 'base_score': round(base, 2), 'penalty': penalty, 'score': round(max(0.0, base - penalty), 2),
+        deviation = int(deviation_points) * int((o.get('deviations') or {}).get('count', 0))
+        out.append({**o, 'parts': parts, 'base_score': round(base, 2), 'penalty': penalty + deviation, 'compliance_penalty': penalty, 'deviation_penalty': deviation,
+                    'score': round(max(0.0, base - penalty - deviation), 2),
                     'compliant': passed, 'excluded': not passed and rules['mode'] == 'exclude', 'entered': given})
     out.sort(key=lambda r: (r['excluded'], -r['score'], D(r['net_total'])))
     return out
@@ -273,11 +275,14 @@ def scorecard(db, item, user):
     frozen = (row.compliance or {}) if row else {}
     rules = frozen.get('policy') or cp.policy(db, item.company_id)
     checks = frozen.get('results') or {o['supplier_id']: cp.check(db, item, o['supplier_id'], rules) for o in view['offers'] if o['eligible']}
-    for offer in view['offers']: offer['compliance'] = checks.get(offer['supplier_id'])
-    ranked = rank(view['offers'], weights, scores, rules, checks)
+    for offer in view['offers']:
+        offer['compliance'] = checks.get(offer['supplier_id'])
+        offer['deviations'] = cm.summary(db, item.company_id, offer['supplier_id'])
+    points = int(rl.for_auction(db, item)['deviation_penalty'])
+    ranked = rank(view['offers'], weights, scores, rules, checks, points)
     return c.encode({'auction': {'id': item.id, 'code': item.code, 'title': item.title, 'status': item.status, 'version': item.version,
                                  'revision': item.revision, 'starting_price': starting_price(item)},
-                     'offers': view['offers'], 'ranked': ranked, 'compliance_policy': {**rules, 'labels': cp.CHECKS, 'frozen': bool(frozen)}, 'awards': view['awards'], 'issue': view['issue'], 'can_recommend': view['can_recommend'],
+                     'offers': view['offers'], 'ranked': ranked, 'deviation_points': points, 'compliance_policy': {**rules, 'labels': cp.CHECKS, 'frozen': bool(frozen)}, 'awards': view['awards'], 'issue': view['issue'], 'can_recommend': view['can_recommend'],
                      'scorecard': {'weights': weights, 'scores': scores, 'selected_bid_id': row.selected_bid_id if row else None,
                                    'comment': row.comment if row else '', 'award_id': row.award_id if row else None,
                                    'updated_by': name_of(db, row.updated_by) if row else None, 'version': row.version if row else 0}})
@@ -363,6 +368,8 @@ def next_code(db, model, user, prefix, width=4, where=()):
     return f'{start}{count + 1:0{width}d}'
 
 
+BID_COMMITMENT = ('The winning bid is binding: it is a firm offer, valid for {days} days after bidding closes (until {until}). '
+                  'Not accepting a won award is recorded against the supplier.')
 DOC_TYPES = {'po': 'Purchase order', 'contract': 'Supply contract', 'framework': 'Framework agreement'}
 DELIVERY_TERMS = ('FOR destination', 'FOR origin', 'DDP', 'DAP', 'EXW', 'FOB')
 MAX_EXTRAS = 50
@@ -422,7 +429,7 @@ def bid_value(lines):
 
 def extras_check(db, row, lines):
     """Accepted extras must stay within the company cap (a % of the awarded items' bid value)."""
-    rules = cp.contract_policy(db, row.company_id)
+    rules = cm.rules_of(db, row)
     cap = money(bid_value(lines) * D(str(rules['extras_cap'])) / 100)
     _, extra = split_value(lines)
     if extra > cap:
@@ -513,6 +520,9 @@ def can_decide(db, row, step, user):
     return ''
 
 
+WITHDRAWABLE = ('draft', 'extras_quote', 'extras_quoted', 'pending_approval', 'changes_requested', 'rejected', 'approved', 'sent', 'accepted')
+
+
 def contract_detail(db, row, user):
     versions = list(db.scalars(select(m.ContractVersion).where(m.ContractVersion.contract_id == row.id).order_by(m.ContractVersion.number)))
     history = list(db.scalars(select(m.ContractStep).where(m.ContractStep.contract_id == row.id).order_by(m.ContractStep.number, m.ContractStep.position)))
@@ -523,7 +533,10 @@ def contract_detail(db, row, user):
     cases = db.scalars(select(m.Case).where(m.Case.contract_id == row.id).order_by(m.Case.created_at.desc()))
     return c.encode({**contract_summary(db, row), 'chain_name': row.chain_name,
                      'response': {k: (v if k != 'attachments' else files_out(v)) for k, v in row.response.items() if k != 'signed'},
-                     'doc_types': DOC_TYPES, 'delivery_terms_options': DELIVERY_TERMS, 'contract_rules': cp.contract_policy(db, row.company_id),
+                     'doc_types': DOC_TYPES, 'delivery_terms_options': DELIVERY_TERMS, 'contract_rules': cm.rules_of(db, row),
+                     'next_candidates': cm.next_candidates(db, row, user) if row.status == 'not_accepted' and not row.response.get('next_step') else [],
+                     'can_award': c.permitted(user, 'auctions.award'),
+                     'can_next_step': c.permitted(user, 'auctions.award') and row.status == 'not_accepted' and not row.response.get('next_step'),
                      'purchase_order_status': (po_of(db, row).status if row.purchase_order_id else None),
                      'signed_copy': {k: row.response['signed'][k] for k in ('filename', 'size')} if row.response.get('signed') else None,
                      'award_amount': (bid.breakdown or {}).get('delivered_net', bid.total), 'created_by': name_of(db, row.created_by),
@@ -532,7 +545,8 @@ def contract_detail(db, row, user):
                      'why_not': can_decide(db, row, current[0], user) if current and not mine else '',
                      'cases': [{'id': x.id, 'code': x.code, 'subject': x.subject, 'status': x.status} for x in cases],
                      'can_edit': row.status in EDITABLE and c.permitted(user, 'auctions.write'),
-                     'can_send': row.status == 'approved' and c.permitted(user, 'auctions.write')})
+                     'can_send': row.status == 'approved' and c.permitted(user, 'auctions.write'),
+                     'can_withdraw': row.status in WITHDRAWABLE and c.permitted(user, 'auctions.award')})
 
 
 def contracts(db, user, status=''):
@@ -554,6 +568,19 @@ def own_contract(db, ident, user, lock=False): return company_record(db, m.Contr
 def create_contract(db, data, user):
     require_duty(db, user, 'draft')
     award = company_record(db, am.Award, data.award_id, user.company_id)
+    row = draft_contract(db, award, user)
+    return contract_detail(db, row, user)
+
+
+def draft_for_award(db, award, approver):
+    """At award approval the contract is drafted automatically, so it cannot be forgotten. The drafter is the person who
+    recommended the award (the approver of the award stays independent of the contract approval)."""
+    if db.scalar(select(m.Contract.id).where(m.Contract.award_id == award.id)): return None
+    drafter = db.get(User, award.created_by)
+    return draft_contract(db, award, SimpleNamespace(id=drafter.id, company_id=award.company_id, full_name=drafter.full_name))
+
+
+def draft_contract(db, award, user):
     if award.status != 'approved': fail(409, 'bidnet_award_not_approved', 'Contracts are drafted from approved awards only.')
     if db.scalar(select(m.Contract.id).where(m.Contract.award_id == award.id)): fail(409, 'bidnet_contract_exists', 'A contract already exists for this award.')
     item = db.get(am.Auction, award.auction_id); bid = db.get(am.Bid, award.bid_id); breakdown = bid.breakdown or {}
@@ -576,15 +603,19 @@ def create_contract(db, data, user):
              'other_charges': str(breakdown.get('other_charges', '0')), 'charges_tax_rate': str(breakdown.get('charges_tax_rate', '0')),
              'doc_type': config.get('contract_type', 'contract'), 'delivery_terms': config.get('delivery_terms', 'FOR destination'),
              'scope': config.get('scope', ''), 'conditions': config.get('conditions', ''), 'parties': parties(db, user.company_id, award.supplier_id)}
+    valid_until = cm.bid_valid_until(db, item)
+    terms['bid_valid_until'] = valid_until.isoformat()
+    terms['bid_commitment'] = BID_COMMITMENT.format(days=rl.for_auction(db, item)['bid_validity_days'], until=valid_until.isoformat())
     priced, subtotal, tax = totals(lines, terms)
-    c.lock(db, user)
+    c.lock(db, SimpleNamespace(company_id=user.company_id))
     row = m.Contract(company_id=user.company_id, code=next_code(db, m.Contract, user, 'CT'), auction_id=item.id, award_id=award.id, supplier_id=award.supplier_id,
                      purchase_order_id=award.purchase_order_id, created_by=user.id, response={})
     db.add(row); db.flush()
     db.add(m.ContractVersion(company_id=user.company_id, contract_id=row.id, number=1, label='Initial draft from the award', terms=terms, lines=priced,
                              documents=[], subtotal=subtotal, tax=tax, total=subtotal + tax, created_by=user.id))
+    row.response = {'bid_valid_until': valid_until.isoformat()}
     db.flush()
-    return contract_detail(db, row, user)
+    return row
 
 
 EDITABLE = ('draft', 'changes_requested', 'rejected')
@@ -600,7 +631,7 @@ def edit_contract(db, ident, data, user):
     if row.status not in EDITABLE: fail(409, 'bidnet_contract_locked', 'Only drafts, or contracts sent back for changes, can be edited.')
     po = po_draft(db, row)
     current = version_of(db, row)
-    rules = cp.contract_policy(db, row.company_id); tolerance = D(str(rules['quantity_tolerance']))
+    rules = cm.rules_of(db, row); tolerance = D(str(rules['quantity_tolerance']))
     by_id = {l['source_line_id']: l for l in current.lines if l.get('source_line_id')}
     old_extras = {l['line_id']: l for l in current.lines if l.get('extra')}
     awarded_in = [l for l in data.lines if l.source_line_id]
@@ -679,7 +710,7 @@ def request_quotes(db, ident, data, user):
     ask = [l for l in current.lines if l.get('extra') and l.get('quote_state') in ('draft', None)]
     if not ask: fail(409, 'bidnet_no_extras', 'There are no extra items waiting for a supplier quote.')
     current.lines = [{**l, 'quote_state': 'requested'} if l in ask else l for l in current.lines]
-    row.response = {**row.response, 'history': history(row, f'{len(ask)} extra item(s) sent to the supplier for a quote by {user.full_name}')}
+    row.response = {**row.response, 'quote_requested_at': utcnow().isoformat(), 'history': history(row, f'{len(ask)} extra item(s) sent to the supplier for a quote by {user.full_name}')}
     row.respond_by = utcnow() + timedelta(days=data.respond_in_days); row.status = 'extras_quote'
     row.version += 1; db.flush()
     return contract_detail(db, row, user)
@@ -839,10 +870,14 @@ def send_contract(db, ident, data, user):
     row = own_contract(db, ident, user, True); check_version(row, data.version)
     if row.status != 'approved': fail(409, 'bidnet_contract_state', 'Only fully approved contracts can be sent to the supplier.')
     po_draft(db, row)
-    days = data.respond_in_days
+    days = data.respond_in_days if data.respond_in_days is not None else int(cm.rules_of(db, row)['respond_days'])
     if not 1 <= days <= 30: fail(422, 'bidnet_respond_by', 'Give the supplier 1 to 30 days to respond.')
-    row.respond_by = utcnow() + timedelta(days=days); row.status = 'sent'
-    row.response = {'history': history(row, f'Version {row.current} sent to the supplier by {user.full_name}')}
+    respond_by = utcnow() + timedelta(days=days)
+    valid_until = row.response.get('bid_valid_until') or cm.bid_valid_until(db, cm.auction_of(db, row)).isoformat()
+    if respond_by.date() > date.fromisoformat(valid_until):
+        fail(422, 'bidnet_respond_by', f'The supplier must answer while the bid is still binding (until {valid_until}). Give fewer days.')
+    row.respond_by = respond_by; row.status = 'sent'
+    row.response = {'bid_valid_until': valid_until, 'sent_at': utcnow().isoformat(), 'history': history(row, f'Version {row.current} sent to the supplier by {user.full_name}')}
     row.version += 1; db.flush()
     return contract_detail(db, row, user)
 
@@ -1079,18 +1114,23 @@ def supplier_overview(db, user):
     for x in db.scalars(select(m.Case).where(m.Case.company_id == user.company_id, m.Case.supplier_id == supplier_id, m.Case.status == 'open', m.Case.waiting_on == 'supplier')):
         tasks.append({'kind': 'case', 'id': x.id, 'text': f'Reply to {x.code} · {x.subject}', 'due_at': x.due_at})
     contracts = [contract_summary(db, r) for r in db.scalars(select(m.Contract).where(m.Contract.company_id == user.company_id, m.Contract.supplier_id == supplier_id,
-                                                                                      m.Contract.status.in_(SUPPLIER_STATES)).order_by(m.Contract.created_at.desc()))]
+                                                                                      m.Contract.status.in_(SUPPLIER_STATES)).order_by(m.Contract.created_at.desc())) if supplier_sees(r)]
     return c.encode({'supplier': db.get(master.Supplier, supplier_id).name, 'invitations': invitations, 'auctions': auctions, 'results': results,
                      'tasks': tasks, 'contracts': contracts, 'stats': stats})
 
 
-SUPPLIER_STATES = ('extras_quote', 'extras_quoted', 'sent', 'accepted', 'declined')
+SUPPLIER_STATES = ('extras_quote', 'extras_quoted', 'sent', 'accepted', 'declined', 'not_accepted', 'cancelled')
+
+
+def supplier_sees(row):
+    """A contract cancelled before it reached the supplier (never sent, never quoted) stays internal."""
+    return row.status != 'cancelled' or bool(row.response.get('sent_at') or row.response.get('quote_requested_at'))
 
 
 def supplier_contract(db, ident, user):
     supplier_id = supplier_of(db, user)
     row = own_contract(db, ident, user)
-    if row.supplier_id != supplier_id or row.status not in SUPPLIER_STATES: fail(404, 'record_not_found', 'This record does not exist in your company.')
+    if row.supplier_id != supplier_id or row.status not in SUPPLIER_STATES or not supplier_sees(row): fail(404, 'record_not_found', 'This record does not exist in your company.')
     return row
 
 
@@ -1239,8 +1279,12 @@ def respond(db, row, data, files, user, client):
     row.response = {**row.response, 'decision': data.decision, 'comments': comments, 'by': str(user.id), 'at': now.isoformat(), 'signer': {'name': signer, 'title': title},
                     'history': [*row.response.get('history', []), {'at': now.isoformat(), 'text': text}],
                     'attachments': [*row.response.get('attachments', []), *attachments], **({'signature': signature} if signature else {})}
-    row.status = 'accepted' if data.decision == 'accept' else 'declined'; row.version += 1; db.flush()
-    if signature: sync_po(db, row, v, user)
+    if signature:
+        row.status = 'accepted'; row.version += 1; db.flush()
+        sync_po(db, row, v, user)
+    else:
+        db.flush()
+        cm.not_accepted(db, row, 'non_acceptance', f'Rejected by {signer} ({title}): {comments}', user)
 
 
 def sync_po(db, row, v, user):

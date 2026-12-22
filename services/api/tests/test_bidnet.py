@@ -5,6 +5,7 @@ from decimal import Decimal as D
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 import pytest
+from app.auctions import models as am
 from app.bidnet import models as bm
 from app.masters import models as master
 from app.procurement import models as pm
@@ -37,7 +38,7 @@ def scores(view, **weights):
     return {'weights': {'price': 50, 'technical': 25, 'commercial': 15, 'delivery': 10, **weights}, 'version': view['scorecard']['version'], 'command_id': str(uuid.uuid4())}
 
 
-def test_bidnet_scoring_contract_approval_supplier_acceptance_and_disputes(client, closed, db):
+def test_bidnet_scoring_contract_approval_supplier_acceptance_and_disputes(client, closed, db, monkeypatch):
     data, auction, parts, now, first, second = closed
     base = f"{B}/auctions/{auction['id']}/scorecard"
     accounts = data['accounts']
@@ -128,9 +129,10 @@ def test_bidnet_scoring_contract_approval_supplier_acceptance_and_disputes(clien
     assert call(client, data, 'POST', f'{B}/chains/test', amount='0.5')['chain']['name'] == 'Default chain'
 
     # Contract drafted from the approved award, starting from the winning bid, with both parties' tax details.
+    # The contract was drafted automatically when the award was approved (drafter: the person who recommended it).
     listing = call(client, data, 'GET', f'{B}/contracts')
-    assert [a['award_id'] for a in listing['awards_ready']] == [award_id]
-    ct = call(client, data, 'POST', f'{B}/contracts', award_id=award_id)
+    assert not listing['awards_ready'] and len(listing['items']) == 1
+    ct = call(client, data, 'GET', f"{B}/contracts/{listing['items'][0]['id']}")
     assert ct['code'].startswith('CT-') and ct['status'] == 'draft' and D(ct['subtotal']) == D('7190.00') and ct['purchase_order_code']
     terms = ct['versions'][0]['terms']
     assert terms['doc_type'] == 'contract' and terms['parties']['supplier']['name'] and terms['parties']['buyer']['name']
@@ -201,9 +203,18 @@ def test_bidnet_scoring_contract_approval_supplier_acceptance_and_disputes(clien
     ct = call(client, data, 'GET', path)
     policy = call(client, data, 'GET', f'{B}/settings')
     policy = call(client, data, 'PUT', f'{B}/settings', 'manager', checks=policy['checks'], mode=policy['mode'], penalty=policy['penalty'], extras_cap=2, version=policy['version'])
+    assert call(client, data, 'GET', f'{B}/rules')['company']['extras_cap']['value'] == 2
+    # The auction keeps the rules frozen when it was published; a later company change does not reach it.
+    from app.bidnet import rules as rl
+    live_rules = rl.for_auction
+    assert live_rules(db, db.get(am.Auction, uuid.UUID(ct['auction_id'])))['extras_cap'] == 20
+    def frozen_cap(value):  # the frozen snapshot is write-protected in the database, so stand in for it
+        monkeypatch.setattr(rl, 'for_auction', lambda d, item: {**live_rules(d, item), 'extras_cap': value})
+    frozen_cap(2)
     r = call(client, data, 'POST', f'{path}/quotes/decide', expected=422, version=ct['version'], lines=[{'line_id': asked['line_id'], 'action': 'accept'}])
     assert r['error']['code'] == 'bidnet_extras_cap'  # 190 is above 2% of 7,080
     call(client, data, 'PUT', f'{B}/settings', 'manager', checks=policy['checks'], mode=policy['mode'], penalty=policy['penalty'], extras_cap=20, version=policy['version'])
+    frozen_cap(20)
     ct = call(client, data, 'POST', f'{path}/quotes/decide', version=ct['version'], lines=[{'line_id': asked['line_id'], 'action': 'accept'}])
     v2 = ct['versions'][1]
     assert ct['status'] == 'draft' and v2['extras_pending'] == 0 and D(v2['extra_value']) == D('190.00') and D(ct['subtotal']) == D('7970.00')

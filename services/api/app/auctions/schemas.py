@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import Field, model_validator
@@ -131,6 +131,8 @@ class Configuration(Command):
     scope: str = Field(default='', max_length=4000)
     conditions: str = Field(default='', max_length=8000)
     effective_on: date | None = None  # empty: the contract takes effect when the supplier signs it
+    # BIDNET rule values for this auction (within the company ranges; locked company rules cannot change). Frozen at publication.
+    bidnet_rules: dict[str, Any] | None = None
 
     @model_validator(mode='after')
     def rules(self):

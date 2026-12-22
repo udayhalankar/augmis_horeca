@@ -128,8 +128,8 @@ class Evaluation(Owned, Base):
 
 class Award(Owned, Base):
     __tablename__='sourcing_auction_awards'
-    __table_args__=(Index('uq_auction_active_award','auction_id','revision',unique=True,postgresql_where=text("status <> 'rejected'")),
-        UniqueConstraint('purchase_order_id'),CheckConstraint("status IN ('pending_approval','approved','rejected')",name='ck_auction_award_status'))
+    __table_args__=(Index('uq_auction_active_award','auction_id','revision',unique=True,postgresql_where=text("status NOT IN ('rejected','withdrawn')")),
+        UniqueConstraint('purchase_order_id'),CheckConstraint("status IN ('pending_approval','approved','rejected','withdrawn')",name='ck_auction_award_status'))
     auction_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('sourcing_auctions.id'),index=True)
     revision: Mapped[int]
     evaluation_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('sourcing_auction_evaluations.id'))

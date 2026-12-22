@@ -36,7 +36,7 @@ def demand(db,item,user,exclude=None):
         ancestor=po_ancestry(db,line)
         if ancestor and ancestor.id in used:used[ancestor.id]+=line.base_quantity
     for award in db.scalars(select(m.Award).join(m.Auction,m.Auction.id==m.Award.auction_id).where(m.Award.company_id==item.company_id,
-        m.Auction.requisition_id==item.requisition_id,m.Award.status!='rejected',m.Award.purchase_order_id.is_(None))):
+        m.Auction.requisition_id==item.requisition_id,m.Award.status.in_(('pending_approval','approved')),m.Award.purchase_order_id.is_(None))):
         if award.id!=exclude:
             for line in item.config['lines']:
                 src=p.own(db,pm.Line,uuid.UUID(line['id']),user);ident=src.source_line_id if item.config['source_kind']=='rfq' else src.id
@@ -68,7 +68,7 @@ def comparison(db,item,user):
     result['leader_bid_id']=next((r['bid_id'] for r in result['offers'] if r['rank']==1),None)
     if len(ranks)<item.config['minimum_suppliers']:result['issue']='Current eligible bidding suppliers are below the published minimum; no award may proceed.'
     elif any(not a['commercial'] for a in result['offers'] if a['eligible']):result['issue']='Accepted item-price evidence is incomplete.'
-    elif any(a.status!='rejected' and a.revision==item.revision for a in awards(db,item)):result['issue']='An award for this revision is already pending or approved.'
+    elif any(a.status in ('pending_approval','approved') and a.revision==item.revision for a in awards(db,item)):result['issue']='An award for this revision is already pending or approved.'
     else:result['can_recommend']=c.permitted(user,'auctions.award')
     return c.encode(result)
 
@@ -117,6 +117,9 @@ def review(db,row,data,user):
     po=auction_purchase_order(db,item,row,bid,user)
     row.purchase_order_id=po.id;row.status='approved';row.reviewed_by=user.id;row.version+=1
     item.status='awarded';item.version+=1;v.event(db,item,user,'award_approved',f'{data.note} · {po.code}')
+    # The supplier's signed acceptance comes through a BIDNET contract (even for a plain PO), drafted now so it cannot be forgotten.
+    from app.bidnet.service import draft_for_award
+    draft_for_award(db,row,user)
     for participant in db.scalars(select(m.Participant).where(m.Participant.auction_id==item.id,m.Participant.revision==item.revision,m.Participant.participation!='revoked')):
         selected=participant.supplier_id==row.supplier_id
         live.p.send(db,participant,item,f'live:award:{row.id}', 'Auction outcome',

@@ -31,13 +31,15 @@ function complianceRows(auctionId: string, a: Ranked, b: Ranked): Row[] {
   const keys = (a.compliance?.checks ?? b.compliance?.checks ?? []).map(c => [c.key, c.label] as const);
   const okCount = (r: Ranked) => r.compliance?.checks.filter(c => c.required && c.ok).length ?? 0;
   return [
-    {label: "Compliance policy", a: a.compliant ? "Meets" : a.excluded ? "Excluded from award" : `Fails · −${a.penalty} points`,
-      b: b.compliant ? "Meets" : b.excluded ? "Excluded from award" : `Fails · −${b.penalty} points`, better: a.compliant === b.compliant ? better(okCount(a), okCount(b), false) : a.compliant ? "a" : "b"},
+    {label: "Compliance policy", a: a.compliant ? "Meets" : a.excluded ? "Excluded from award" : `Fails · −${a.compliancePenalty} points`,
+      b: b.compliant ? "Meets" : b.excluded ? "Excluded from award" : `Fails · −${b.compliancePenalty} points`, better: a.compliant === b.compliant ? better(okCount(a), okCount(b), false) : a.compliant ? "a" : "b"},
     ...keys.map(([k, label]) => {
       const x = a.compliance?.checks.find(c => c.key === k)?.ok, y = b.compliance?.checks.find(c => c.key === k)?.ok;
       return {label, a: check(a, k), b: check(b, k), better: x === y ? null : x ? "a" as const : "b" as const};
     }),
     {label: "Documents on file", a: documents(auctionId, a), b: documents(auctionId, b)},
+    {label: "Recorded deviations", a: `${a.deviations?.count ?? 0}${a.deviationPenalty ? ` · −${a.deviationPenalty} points` : ""}`, b: `${b.deviations?.count ?? 0}${b.deviationPenalty ? ` · −${b.deviationPenalty} points` : ""}`,
+      better: better(a.deviations?.count ?? 0, b.deviations?.count ?? 0, true)},
   ];
 }
 
@@ -75,7 +77,7 @@ export function BidnetCompare({auctionId, first, second}: {auctionId?: string; f
   const [ids, setIds] = useState<{a?: string; b?: string}>({a: first, b: second});
   if (!auctionId) return <BidnetPage title="Compare 2 suppliers" intro="Open an auction on Supplier comparison and tick two suppliers."><p><Link href="/bidnet/evaluation">Go to Supplier comparison →</Link></p></BidnetPage>;
   if (!data) return <BidnetPage title="Compare 2 suppliers" intro="Loading…"><ErrorMessage error={error}/></BidnetPage>;
-  const ranked = rankOffers(data.offers, data.scorecard.weights, data.scorecard.scores, data.compliance_policy);
+  const ranked = rankOffers(data.offers, data.scorecard.weights, data.scorecard.scores, data.compliance_policy, data.deviation_points ?? 0);
   if (ranked.length < 2) return <BidnetPage title="Compare 2 suppliers" intro={`${data.auction.code} · ${data.auction.title}`}><p className="bn-muted">At least two eligible bids are needed to compare.</p></BidnetPage>;
   const find = (id?: string, not?: string) => ranked.find(r => r.supplier_id === id && r.supplier_id !== not);
   const a = find(ids.a) ?? ranked[0];

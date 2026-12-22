@@ -46,8 +46,9 @@ def policy(db, company_id):
 
 
 def contract_policy(db, company_id):
-    row = settings_row(db, company_id)
-    return {**CONTRACT_DEFAULT, **(row.contract if row else {})}
+    from .rules import company_rules
+    current = company_rules(db, company_id)
+    return {k: current[k]['value'] for k in CONTRACT_DEFAULT}
 
 
 def _store(db, user, version, compliance=None, contract=None):
@@ -73,16 +74,18 @@ def save_policy(db, data, user):
     if data.mode not in ('penalty', 'exclude'): fail(422, 'bidnet_compliance_mode', 'Choose a score penalty or exclusion from award.')
     if not 0 <= data.penalty <= 100: fail(422, 'bidnet_compliance_penalty', 'The penalty must be 0 to 100 points.')
     value = {'checks': [k for k in CHECKS if k in data.checks], 'mode': data.mode, 'penalty': int(data.penalty)}
-    contract = None
+    _store(db, user, data.version, value)
     if data.quantity_tolerance is not None or data.extras_cap is not None:
-        contract = {**contract_policy(db, user.company_id)}
-        if data.quantity_tolerance is not None:
-            if not 0 <= data.quantity_tolerance <= 50: fail(422, 'bidnet_quantity_tolerance', 'The allowed quantity change is 0 to 50%.')
-            contract['quantity_tolerance'] = data.quantity_tolerance
-        if data.extras_cap is not None:
-            if not 0 <= data.extras_cap <= 100: fail(422, 'bidnet_extras_cap', 'The cap on extra items is 0 to 100% of the award.')
-            contract['extras_cap'] = data.extras_cap
-    _store(db, user, data.version, value, contract)
+        from .rules import company_rules, check_value
+        row = settings_row(db, user.company_id, lock=True)
+        current = {**company_rules(db, user.company_id), **{}}
+        stored = dict(row.rules or {})
+        for key in ('quantity_tolerance', 'extras_cap'):
+            given = getattr(data, key)
+            if given is None: continue
+            entry = current[key]
+            stored[key] = {**entry, 'value': check_value(key, given, entry['min'], entry['max'])}
+        row.rules = stored; db.flush()
     return view(db, user)
 
 

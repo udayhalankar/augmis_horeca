@@ -69,7 +69,8 @@ def configuration(db, data, user, item=None):
         fail(422,'auction_lot_coverage','Assign every source line to exactly one lot; quantities and UOM come from the source.')
     config = data.model_dump(mode='json', exclude={'command_id','version','source_id','owner_id','title'})
     return doc, pr, {**config, **context, 'payment_term':term.name,'payment_term_days':term.days,'payment_term_version':term.version,'currency':'INR','price_basis':'Net delivered lot total excluding GST, including freight and other charges; fixed payment terms',
-        'visibility':data.visibility,'source_fingerprint':c.digest(context),
+        'visibility':data.visibility,'source_fingerprint':c.digest(context),'buyer_id':str(user.company_id),
+        'rules':rules_snapshot(db,user,data),'bid_commitment':'The winning bid is binding: it is a firm offer for the bid validity period after bidding closes. Not accepting a won award is recorded against the supplier.',
         **({'award_rules':{'ranking':'delivered_net_excluding_gst','coverage':'full_basket_single_supplier','selection':'eligible_leader_or_independently_justified_alternative',
             'breakdown':'supplier_item_prices_plus_included_lot_charges','delivery':'fixed_required_date','charges_tax_rate':str(data.charges_tax_rate if p.settings(db,user).gst_enabled else 0),
             'charges_tax_treatment':'GST on included freight/other charges uses the published charges tax rate; GST is displayed separately and excluded from net ranking.'}}
@@ -95,8 +96,16 @@ def approval_excluded(db,item):
     return authors | {item.created_by,item.owner_id,item.edited_by,item.submitted_by}
 
 
+def rules_snapshot(db,user,data):
+    from app.bidnet import rules
+    return rules.snapshot(db,user.company_id,user.company_id,data.bidnet_rules or {})
+
+
 def retryable_closed(db,item):
     if item.status!='closed':return False
+    # The winner did not sign (award withdrawn) and nothing else is pending: a new approved revision may follow.
+    revision_awards=list(db.scalars(select(m.Award.status).where(m.Award.auction_id==item.id,m.Award.revision==item.revision)))
+    if revision_awards and 'withdrawn' in revision_awards and not {'pending_approval','approved'}&set(revision_awards):return True
     from .commercial import supported
     if not supported(item):return True
     round_=db.scalar(select(m.Round).where(m.Round.auction_id==item.id,m.Round.revision==item.revision))

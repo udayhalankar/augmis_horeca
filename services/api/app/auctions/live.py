@@ -156,7 +156,14 @@ def rules_locked(db,item):
         'maximum_extensions':cfg['maximum_extensions'],'tie_break':cfg.get('tie_break'),'payment_term':cfg.get('payment_term'),
         'payment_term_days':cfg.get('payment_term_days'),'required_on':cfg.get('required_on'),'commercial_terms':cfg.get('commercial_terms',''),
         'contract_type':cfg.get('contract_type','contract'),'delivery_terms':cfg.get('delivery_terms','FOR destination'),'warranty':cfg.get('warranty',''),
-        'scope':cfg.get('scope',''),'conditions':cfg.get('conditions',''),'effective_on':cfg.get('effective_on')})
+        'scope':cfg.get('scope',''),'conditions':cfg.get('conditions',''),'effective_on':cfg.get('effective_on'),
+        'bid_commitment':cfg.get('bid_commitment',''),'bidnet':bidnet_rules(db,item)})
+
+
+def bidnet_rules(db,item):
+    from app.bidnet import rules,commitment
+    values=rules.for_auction(db,item)
+    return {'bid_validity_days':values['bid_validity_days'],'respond_days':values['respond_days'],'deposit':commitment.deposit_terms(db,item)}
 
 
 def bid_output(bid,rank=None):

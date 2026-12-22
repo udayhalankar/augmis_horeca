@@ -1,5 +1,6 @@
 import uuid
 from decimal import Decimal
+from datetime import date
 from typing import Literal
 from pydantic import BaseModel, Field
 
@@ -74,7 +75,50 @@ class StepDecision(Versioned):
 
 
 class SendContract(Versioned):
-    respond_in_days: int = 2
+    respond_in_days: int | None = None   # empty: the auction rules' default
+
+
+class NextBidder(Versioned):
+    supplier_id: uuid.UUID
+    justification: str = Field(default='', max_length=2000)
+
+
+class NewEvent(Versioned):
+    justification: str = Field(default='', max_length=2000)
+
+
+class Withdraw(Versioned):
+    reason: str = Field(default='', max_length=2000)
+
+
+class DeviationInput(BaseModel):
+    kind: Literal['withdrawn_after_award', 'other']
+    note: str = Field(default='', max_length=2000)
+
+
+class DeviationWithdraw(Versioned):
+    reason: str = Field(default='', max_length=2000)
+
+
+class DepositInput(BaseModel):
+    supplier_id: uuid.UUID
+    amount: Decimal = Field(max_digits=18, decimal_places=2)
+    reference: str = Field(default='', max_length=200)
+    received_on: date
+    note: str = Field(default='', max_length=1000)
+
+
+class DepositUpdate(Versioned):
+    status: Literal['received', 'refunded', 'forfeit_recorded']
+    note: str = Field(default='', max_length=1000)
+
+
+class CompanyRules(Versioned):
+    rules: dict[str, dict] = Field(default_factory=dict)   # {key: {value, min, max, locked}}
+
+
+class BuyerRulesInput(Versioned):
+    values: dict[str, object] = Field(default_factory=dict)
 
 
 class QuoteAnswer(BaseModel):

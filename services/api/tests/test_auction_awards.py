@@ -74,6 +74,12 @@ def test_award_common_approval_creates_reconciled_standard_po_and_complete_procu
     # Another command through the ordinary create route cannot duplicate this PO.
     repeat=send(client,data,'srm/purchase-orders',award_id=po['parent_id']);assert repeat['id']==po_id
     assert db.scalar(select(func.count()).select_from(pm.Document).where(pm.Document.kind=='po',pm.Document.company_id==data['company']))==1
+    # No bypass: the auction PO is released only after the supplier's signed acceptance in BIDNET.
+    blocked=client.post('/api/v1/srm/documents/'+po_id+'/submit',headers=data['buyer'],json=cmd(version=po['version']))
+    assert blocked.status_code==409 and blocked.json()['error']['code']=='po_contract_unsigned'
+    from app.bidnet import models as bm
+    contract=db.scalar(select(bm.Contract).where(bm.Contract.award_id==uuid.UUID(award['id'])));assert contract and contract.status=='draft'
+    contract.status='accepted';db.commit()  # signing itself is covered by the BIDNET tests
     po=approve(client,data,action(client,data,po,'submit'))
     po=send(client,data,'supplier/documents/'+po_id+'/acknowledge','vendor2',version=po['version'],decision='accept',promised_delivery_on=data['delivery'])
     # Existing receiving helper uses vendor; supplier2 is the awarded supplier.

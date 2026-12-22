@@ -126,6 +126,7 @@ export function BidnetSupplierPo({contractId}: {contractId?: string}) {
         {!!extras.length && <p className="bn-muted">{extras.length} additional item{extras.length > 1 ? "s" : ""} worth {inr2(data.extra_value)} were added by the buyer to the awarded items ({inr2(data.awarded_value)}).</p>}
         {data.terms.scope && <><h3 className="bn-muted">Scope of supply</h3><p style={{whiteSpace: "pre-wrap"}}>{data.terms.scope}</p></>}
         {data.terms.conditions && <><h3 className="bn-muted">Terms and conditions</h3><p style={{whiteSpace: "pre-wrap"}}>{data.terms.conditions}</p></>}
+        {data.terms.bid_commitment && <p className="bn-sla is-soon"><strong>Binding bid.</strong> {data.terms.bid_commitment}</p>}
         <p className="bn-muted"><Printer aria-hidden="true" style={{width: 14}}/> <button type="button" className="button-text" onClick={() => window.print()}>Print this page</button> for your records. Document fingerprint (SHA-256): <code style={{wordBreak: "break-all"}}>{data.document_sha256}</code></p>
       </section>
       {data.status === "extras_quote" ? <QuoteExtras key={data.version} data={data} onDone={setData} onError={setError}/>
@@ -187,7 +188,10 @@ function Respond({data, onDone, onError}: {data: SupplierContract; onDone: (d: S
   const s = data.signature;
   return <section className="bn-card" aria-labelledby="sa-r"><h2 id="sa-r"><CheckCircle2 aria-hidden="true"/>Your response</h2>
     {data.status !== "sent" ? <>
-      <p className="bn-note" role="status">{data.status === "accepted" ? "You accepted this contract." : "You rejected this contract."} The buyer has been told.</p>
+      <p className={data.status === "accepted" ? "bn-note" : "bn-sla is-soon"} role="status">{data.status === "accepted" ? "You accepted this contract. The buyer has been told."
+        : data.status === "not_accepted" ? "Not accepted: the contract was rejected or the response deadline passed. The award was withdrawn and this is recorded against your company as a deviation from the binding bid."
+        : data.status === "cancelled" ? "The buyer withdrew this award. The contract and its purchase order are cancelled."
+        : "You rejected this contract. The buyer has been told."}</p>
       {s && <ul className="bn-list"><li><span>Signed by</span><strong>{s.name} · {s.title}</strong></li><li><span>When</span><strong>{formatDateTime(s.at)}</strong></li>
         <li><span>Method</span><strong>One-time code sent by {s.method === "sms_otp" ? "SMS" : "email"} to {s.sent_to ?? s.email}</strong></li><li><span>Version signed</span><strong>{s.version_number}</strong></li>
         <li><span>Fingerprint</span><code style={{wordBreak: "break-all"}}>{s.document_sha256}</code></li></ul>}
