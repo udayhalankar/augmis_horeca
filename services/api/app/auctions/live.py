@@ -13,6 +13,7 @@ from app.sales import common as c
 from . import models as m, participants as p, service as v
 
 POLICIES={'bid_coverage':'all_lots','reduction_basis':'own_previous_lot_bid','interruption_policy':'pause_remaining_time'}
+BUYER_EXTENSION_SECONDS,BUYER_EXTENSIONS=120,10
 
 
 def clock(db):return db.scalar(select(func.clock_timestamp()))
@@ -115,7 +116,47 @@ def state(db,item,row):
         'extensions':row.extensions if row else 0,'maximum_extensions':item.config['maximum_extensions'],
         'outcome':row.outcome if row else '', 'closed_at':row.closed_at if row else None,
         'remaining_seconds':str(row.remaining_seconds) if row and row.phase=='paused' else None,
-        'rules_supported':supported(item),'minimum_suppliers':item.config['minimum_suppliers']})
+        'rules_supported':supported(item),'minimum_suppliers':item.config['minimum_suppliers'],'visibility':item.config.get('visibility','rank_only')})
+
+
+def step_below(item,amount):
+    reduction=Decimal(item.config['minimum_reduction'])
+    return (amount-reduction if item.config['reduction_type']=='amount' else amount*(1-reduction/100)).quantize(Decimal('.01'),rounding=ROUND_FLOOR)
+
+
+def ladder(item):return (item.config.get('auto_sourcing') or {}).get('reduction_basis')=='market_lowest_lot_bid'
+
+
+def market_view(item,latest,valid,own,rank):
+    """What a bidder may see besides their own bid: the current lowest total (never who placed it or how many bid),
+    and the most they may bid next to keep their own reduction rule and to take rank 1."""
+    if item.config.get('visibility')!='best_price_and_rank':return None
+    totals=[bid.total for supplier,bid in latest.items() if supplier in valid]
+    best=min(totals) if totals else None
+    lots=item.config['lots']
+    prior={price['lot']:Decimal(price['amount']) for price in own.prices} if own else {i:Decimal(lot['starting_price']) for i,lot in enumerate(lots)}
+    lot_max=[{'lot':i,'amount':step_below(item,prior[i])} for i in range(len(lots))]
+    most=sum((x['amount'] for x in lot_max),Decimal(0))
+    leading=bool(own and rank==1)
+    if ladder(item):target,message=None,''
+    elif best is None:target,message=most,f'No bids yet. Your opening bid can be up to INR {most:,.2f}.'
+    elif leading:target,message=most,f'You hold rank 1. To improve further, bid INR {most:,.2f} or less.'
+    else:
+        beat=min(most,step_below(item,best))
+        target,message=beat,f'To take rank 1, bid INR {beat:,.2f} or less.'
+    return c.encode({'best_total':best,'rank':rank,'leading':leading,'lot_max':lot_max,'max_total':most,'suggested_total':target,'suggestion':message})
+
+
+def rules_locked(db,item):
+    """The published rules every bidder accepted, frozen with this revision."""
+    cfg=item.config
+    return c.encode({'revision':item.revision,'terms_digest':p.terms_digest(item),'visibility':cfg.get('visibility','rank_only'),
+        'reduction_type':cfg['reduction_type'],'minimum_reduction':cfg['minimum_reduction'],'minimum_suppliers':cfg['minimum_suppliers'],
+        'extension_window_seconds':cfg['extension_window_seconds'],'extension_duration_seconds':cfg['extension_duration_seconds'],
+        'maximum_extensions':cfg['maximum_extensions'],'tie_break':cfg.get('tie_break'),'payment_term':cfg.get('payment_term'),
+        'payment_term_days':cfg.get('payment_term_days'),'required_on':cfg.get('required_on'),'commercial_terms':cfg.get('commercial_terms',''),
+        'contract_type':cfg.get('contract_type','contract'),'delivery_terms':cfg.get('delivery_terms','FOR destination'),'warranty':cfg.get('warranty',''),
+        'scope':cfg.get('scope',''),'conditions':cfg.get('conditions',''),'effective_on':cfg.get('effective_on')})
 
 
 def bid_output(bid,rank=None):
@@ -135,8 +176,10 @@ def supplier_room(db,participant,item,row):
         lots=[{'lot':index,'name':lot['name'],'starting_price':lot['starting_price'],'lines':[line for line in item.config['lines'] if line['id'] in lot['source_line_ids']]} for index,lot in enumerate(item.config['lots'])],
         evaluation_policy=item.config.get('evaluation_policy'),award_rules=item.config.get('award_rules'),
         reduction_type=item.config['reduction_type'],minimum_reduction=item.config['minimum_reduction'],
-        history=[bid_output(bid) for bid in bids(db,item) if bid.supplier_id==participant.supplier_id])
-    # Never include competitor offers, identifiers, names, prices or activity counts.
+        history=[bid_output(bid) for bid in bids(db,item) if bid.supplier_id==participant.supplier_id],
+        market=market_view(item,latest,valid,own,ranks.get(participant.supplier_id)),rules=rules_locked(db,item))
+    # Never include competitor offers, identifiers, names or activity counts. With best-price visibility only the
+    # current lowest total is shown, never who placed it.
     return result
 
 
@@ -160,8 +203,14 @@ def buyer_room(db,item,row):
         history=[{'supplier':db.get(Supplier,bid.supplier_id).name,**bid_output(bid)} for bid in history],
         price_movements=[{'sequence':bid.sequence,'at':bid.accepted_at,'total':str(bid.total),
             'reduction_from_start':str(sum(Decimal(lot['starting_price']) for lot in item.config['lots'])-bid.total)} for bid in history],
+        buyer_extensions=buyer_extensions(db,item),maximum_buyer_extensions=BUYER_EXTENSIONS,rules=rules_locked(db,item),
         history_events=[c.encode({'action':e.action,'note':e.note,'at':e.created_at}) for e in db.scalars(select(m.Event).where(m.Event.auction_id==item.id,m.Event.revision==item.revision,m.Event.action.like('bidding_%')).order_by(m.Event.created_at,m.Event.id))])
     return result
+
+
+def buyer_extensions(db,item):
+    return db.scalar(select(func.count()).select_from(m.Event).where(m.Event.auction_id==item.id,m.Event.revision==item.revision,
+        m.Event.action=='bidding_extended_by_buyer')) or 0
 
 
 def get_room(db,user,ident,internal=False):
@@ -277,6 +326,24 @@ def control(db,user,ident,data,request_id):
             row.closes_at=deadline;row.phase='live';row.paused_at=None;row.remaining_seconds=None;row.outcome='';row.sequence+=1
             log(db,item,'bidding_resumed',data.note,user)
             broadcast(db,item,f'resumed:{row.sequence}','Bidding resumed with the previously remaining time. Refresh the room to obtain the authoritative new deadline.')
+        elif data.action=='extend':
+            if row.phase!='live':fail(409,'auction_control_state','Only a live auction can be extended.')
+            if buyer_extensions(db,item)>=BUYER_EXTENSIONS:fail(409,'auction_extension_limit',f'The buyer can extend at most {BUYER_EXTENSIONS} times.')
+            from zoneinfo import ZoneInfo
+            deadline=row.closes_at+timedelta(seconds=BUYER_EXTENSION_SECONDS)
+            latest=deadline+timedelta(seconds=(item.config['maximum_extensions']-row.extensions)*item.config['extension_duration_seconds'])
+            if latest.astimezone(ZoneInfo(item.config['timezone'])).date()>datetime.fromisoformat(item.config['required_on']).date():
+                fail(409,'auction_delivery_window','Extending would let bidding run past the approved delivery date.')
+            row.closes_at=deadline
+            log(db,item,'bidding_extended_by_buyer',f'+{BUYER_EXTENSION_SECONDS // 60} min; effective close {deadline.isoformat()}: {data.note}',user)
+            broadcast(db,item,f'extended:{row.sequence}:{deadline.isoformat()}',f'The buyer extended bidding by {BUYER_EXTENSION_SECONDS // 60} minutes. Reason: {data.note.strip()}')
+            db.flush()
+        elif data.action=='close':
+            if row.phase not in ('live','paused'):fail(409,'auction_control_state','Only a live or paused auction can be closed early.')
+            latest,_=standings(db,item,eligible(db,item))
+            count=len(set(latest)&set(eligible(db,item)))
+            log(db,item,'bidding_closed_early',data.note,user)
+            finish(db,item,row,at,'completed' if count>=item.config['minimum_suppliers'] else 'insufficient_bids',user,'Closed early by buyer: '+data.note.strip())
         else:cancel(db,item,row,user,data.note)
         return buyer_room(db,item,row)
     return c.command(db,user,request_id,f'auctions.{ident}.control',data,execute)

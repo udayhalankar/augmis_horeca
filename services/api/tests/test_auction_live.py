@@ -300,3 +300,33 @@ def test_clock_worker_closes_without_a_connected_browser_once(engine,concurrent_
         assert db.get(m.Auction,ids['auction']).status=='closed'
         assert db.scalar(select(m.Round).where(m.Round.auction_id==ids['auction'])).outcome=='insufficient_bids'
         assert db.scalar(select(func.count()).select_from(m.Event).where(m.Event.auction_id==ids['auction'],m.Event.action=='bidding_closed'))==1
+
+
+def test_best_price_visibility_suggested_bid_buyer_extension_and_early_close(client,room):
+    from decimal import Decimal
+    data,auction,parts,now=room
+    config=auction['config'];assert config['reduction_type']=='amount'
+    step=Decimal(config['minimum_reduction'])
+    state=get(client,data,parts[0])
+    assert state['visibility']=='best_price_and_rank' and state['market']['best_total'] is None and state['rules']['terms_digest']
+    assert state['rules']['visibility']=='best_price_and_rank' and state['rules']['delivery_terms']
+    bid(client,data,parts[0],state,'9900.00')
+    other=get(client,data,parts[1],'vendor2');market=other['market']
+    # Lowest bid now and the bidder's own rank, never who placed it; a suggested bid that takes rank 1.
+    assert Decimal(market['best_total'])==Decimal('9900') and market['rank'] is None and not market['leading']
+    assert Decimal(market['suggested_total'])==Decimal('9900')-step and 'To take rank 1' in market['suggestion']
+    assert data['accounts']['vendor'].email not in str(other) and str(data['accounts']['vendor'].id) not in str(other)
+    assert bid(client,data,parts[1],other,market['suggested_total'],actor='vendor2')[0]['bid']['rank']==1
+    mine=get(client,data,parts[0])['market']
+    assert mine['rank']==2 and Decimal(mine['best_total'])==Decimal('9900')-step
+    assert get(client,data,parts[1],'vendor2')['market']['leading']
+    # Buyer adds 2 minutes (logged, suppliers told) without making open bid forms stale; then closes early with a reason.
+    path='auctions/'+auction['id']
+    buyer=client.get('/api/v1/'+path+'/live',headers=data['manager']).json()
+    post(client,data,path+'/control','manager',expected=422,revision=1,sequence=buyer['sequence'],action='extend',note='')
+    extended=post(client,data,path+'/control','manager',revision=1,sequence=buyer['sequence'],action='extend',note='Supplier reported a slow connection')
+    assert (datetime.fromisoformat(extended['closes_at'])-datetime.fromisoformat(buyer['closes_at'])).total_seconds()==120
+    assert extended['buyer_extensions']==1 and extended['sequence']==buyer['sequence']
+    closed=post(client,data,path+'/control','manager',revision=1,sequence=extended['sequence'],action='close',note='Both suppliers confirmed final offers')
+    assert closed['phase']=='closed' and closed['outcome']=='completed'
+    assert {'bidding_extended_by_buyer','bidding_closed_early','bidding_closed'}<={e['action'] for e in closed['history_events']}

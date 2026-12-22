@@ -71,3 +71,11 @@
 .bn-diff-del{background:var(--red-50,#fef2f2);text-decoration:line-through}
 .bn-big{font-size:1.6rem;font-weight:800;margin:0}
 @media (max-width:760px){.bn-thread{grid-template-columns:1fr}.bn-lane{grid-template-columns:1fr}}
+
+/* Printable contract */
+.bn-print{max-width:900px;margin:0 auto;display:grid;gap:16px}
+.bn-print h1{font-size:var(--fs-xl);margin:0}
+.bn-print h3{font-size:var(--fs-base);margin:8px 0 4px}
+.bn-sign{border:1px solid var(--gray-200);border-radius:8px;padding:12px;min-height:140px}
+.bn-sign-line{margin-top:48px;border-top:1px solid var(--gray-500);padding-top:4px;font-size:var(--fs-xs)}
+@media print{.no-print{display:none!important}.bn-print .bn-table{font-size:11px}.bn-print{max-width:none}}

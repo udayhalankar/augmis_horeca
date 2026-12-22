@@ -23,7 +23,25 @@ class ContractCreate(BaseModel):
     award_id: uuid.UUID
 
 
+class SettingsInput(Versioned):
+    checks: list[str] = Field(max_length=20)
+    mode: Literal['penalty', 'exclude'] = 'penalty'
+    penalty: int = 30
+    quantity_tolerance: int | None = None   # % each awarded quantity may move at the bid price
+    extras_cap: int | None = None           # % of the awarded items' value that agreed extras may add
+
+
+class DocumentReview(Versioned):
+    decision: Literal['verify', 'reject']
+    note: str = Field(default='', max_length=500)
+
+
 class ContractTerms(BaseModel):
+    doc_type: str = Field(default='contract', max_length=20)
+    delivery_terms: str = Field(default='FOR destination', max_length=40)
+    discount: Decimal = Decimal(0)
+    scope: str = Field(default='', max_length=4000)
+    conditions: str = Field(default='', max_length=8000)
     effective_on: str = Field(default='', max_length=20)
     deliver_to: str = Field(default='', max_length=300)
     delivery: str = Field(default='', max_length=500)
@@ -34,14 +52,17 @@ class ContractTerms(BaseModel):
 
 
 class ContractLine(BaseModel):
-    source_line_id: uuid.UUID
+    source_line_id: uuid.UUID | None = None   # awarded line; empty for an extra item from the item master
+    line_id: str = Field(default='', max_length=40)
+    product_id: uuid.UUID | None = None
+    description: str = Field(default='', max_length=500)
     quantity: Decimal
-    unit_price: Decimal
+    unit_price: Decimal | None = None          # awarded lines: must equal the bid price (prices are locked)
+    target_price: Decimal | None = None        # extras: optional price the buyer hopes for; the supplier quotes
 
 
 class ContractEdit(Versioned):
-    terms: ContractTerms
-    lines: list[ContractLine]
+    lines: list[ContractLine] = Field(max_length=500)
     label: str = Field(default='', max_length=200)
     change_reason: str = Field(default='', max_length=2000)
 
@@ -56,9 +77,34 @@ class SendContract(Versioned):
     respond_in_days: int = 2
 
 
+class QuoteAnswer(BaseModel):
+    line_id: str = Field(max_length=40)
+    decision: Literal['quote', 'decline']
+    unit_price: Decimal | None = None
+    note: str = Field(default='', max_length=500)
+
+
+class QuoteInput(Versioned):
+    lines: list[QuoteAnswer] = Field(max_length=100)
+
+
+class QuoteChoice(BaseModel):
+    line_id: str = Field(max_length=40)
+    action: Literal['accept', 'drop']
+
+
+class QuoteDecision(Versioned):
+    lines: list[QuoteChoice] = Field(max_length=100)
+
+
+class SignCodeRequest(BaseModel):
+    channel: Literal['email', 'sms'] = 'email'
+
+
 class CaseCreate(BaseModel):
     kind: Literal['clarification', 'technical', 'dispute']
     subject: str = Field(max_length=300)
+    tag: str = Field(default='', max_length=30)
     body: str = Field(max_length=8000)
     auction_id: uuid.UUID | None = None
     contract_id: uuid.UUID | None = None
@@ -70,6 +116,20 @@ class Message(Versioned):
     internal: bool = False
 
 
+class Reopen(Versioned):
+    reason: str = Field(max_length=2000)
+
+
+class Escalate(Versioned):
+    user_id: uuid.UUID
+    note: str = Field(max_length=2000)
+
+
+class CaseTag(Versioned):
+    tag: str = Field(default='', max_length=30)
+    priority: Literal['normal', 'high'] = 'normal'
+
+
 class ChangeRequest(Versioned):
     change: str = Field(max_length=2000)
 
@@ -79,6 +139,10 @@ class ChainStep(BaseModel):
     lane: str = Field(max_length=40)
     kind: Literal['review', 'approval'] = 'review'
     parallel: bool = False
+    assignee_id: uuid.UUID | None = None   # only this person may decide the step
+    mandatory: bool = False                # the stage cannot finish without this step's approval
+    rule: Literal['all', 'min'] = 'all'    # for the stage this step starts: all must approve, or at least min_approvals
+    min_approvals: int = Field(default=0, ge=0, le=20)
 
 
 class ChainCondition(BaseModel):

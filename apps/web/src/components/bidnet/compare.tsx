@@ -13,6 +13,34 @@ const better = (x: number, y: number, lower: boolean): "a" | "b" | null => x ===
 const text = (v: unknown) => (v === undefined || v === null || v === "" ? "—" : String(v));
 
 type Ranked = ReturnType<typeof rankOffers>[number];
+
+function check(r: Ranked, key: string) {
+  const c = r.compliance?.checks.find(x => x.key === key);
+  if (!c) return "—";
+  return <span className={`bn-sla ${c.ok ? "is-ok" : c.required ? "is-overdue" : "is-soon"}`}>{c.ok ? "✓" : "✗"} {c.detail}{!c.ok && !c.required ? " (not required)" : ""}</span>;
+}
+
+function documents(auctionId: string, r: Ranked) {
+  const docs = r.compliance?.documents ?? [];
+  if (!docs.length) return <span className="bn-muted">No documents on file</span>;
+  return <ul className="bn-list">{docs.map(d => <li key={`${d.source}-${d.id}`}><a href={`/api/bidnet/auctions/${auctionId}/suppliers/${r.supplier_id}/documents/${d.source}/${d.id}`}>{d.title}</a>
+    <small className={d.expired ? "bn-sla is-overdue" : "bn-muted"}>{d.expired ? "Expired" : d.status}{d.expires_on ? ` · valid to ${d.expires_on}` : ""}</small></li>)}</ul>;
+}
+
+function complianceRows(auctionId: string, a: Ranked, b: Ranked): Row[] {
+  const keys = (a.compliance?.checks ?? b.compliance?.checks ?? []).map(c => [c.key, c.label] as const);
+  const okCount = (r: Ranked) => r.compliance?.checks.filter(c => c.required && c.ok).length ?? 0;
+  return [
+    {label: "Compliance policy", a: a.compliant ? "Meets" : a.excluded ? "Excluded from award" : `Fails · −${a.penalty} points`,
+      b: b.compliant ? "Meets" : b.excluded ? "Excluded from award" : `Fails · −${b.penalty} points`, better: a.compliant === b.compliant ? better(okCount(a), okCount(b), false) : a.compliant ? "a" : "b"},
+    ...keys.map(([k, label]) => {
+      const x = a.compliance?.checks.find(c => c.key === k)?.ok, y = b.compliance?.checks.find(c => c.key === k)?.ok;
+      return {label, a: check(a, k), b: check(b, k), better: x === y ? null : x ? "a" as const : "b" as const};
+    }),
+    {label: "Documents on file", a: documents(auctionId, a), b: documents(auctionId, b)},
+  ];
+}
+
 function rows(a: Ranked, b: Ranked): [string, Row[]][] {
   const certs = (r: Ranked) => text(r.entry.certifications).split(",").filter(x => x.trim() && x !== "—").length;
   return [
@@ -47,13 +75,13 @@ export function BidnetCompare({auctionId, first, second}: {auctionId?: string; f
   const [ids, setIds] = useState<{a?: string; b?: string}>({a: first, b: second});
   if (!auctionId) return <BidnetPage title="Compare 2 suppliers" intro="Open an auction on Supplier comparison and tick two suppliers."><p><Link href="/bidnet/evaluation">Go to Supplier comparison →</Link></p></BidnetPage>;
   if (!data) return <BidnetPage title="Compare 2 suppliers" intro="Loading…"><ErrorMessage error={error}/></BidnetPage>;
-  const ranked = rankOffers(data.offers, data.scorecard.weights, data.scorecard.scores);
+  const ranked = rankOffers(data.offers, data.scorecard.weights, data.scorecard.scores, data.compliance_policy);
   if (ranked.length < 2) return <BidnetPage title="Compare 2 suppliers" intro={`${data.auction.code} · ${data.auction.title}`}><p className="bn-muted">At least two eligible bids are needed to compare.</p></BidnetPage>;
   const find = (id?: string, not?: string) => ranked.find(r => r.supplier_id === id && r.supplier_id !== not);
   const a = find(ids.a) ?? ranked[0];
   const b = find(ids.b, a.supplier_id) ?? ranked.find(r => r.supplier_id !== a.supplier_id)!;
   const wins = {a: 0, b: 0};
-  const sections = rows(a, b);
+  const sections: [string, Row[]][] = [...rows(a, b), ["Compliance checklist", complianceRows(auctionId, a, b)]];
   sections.forEach(([, rs]) => rs.forEach(r => { if (r.better) wins[r.better] += 1; }));
   const pick = (side: "a" | "b") => <select aria-label={`Supplier ${side.toUpperCase()}`} value={side === "a" ? a.supplier_id : b.supplier_id} onChange={e => setIds({a: a.supplier_id, b: b.supplier_id, [side]: e.target.value})}>
     {ranked.map(x => <option key={x.supplier_id} value={x.supplier_id} disabled={x.supplier_id === (side === "a" ? b : a).supplier_id}>{x.supplier}</option>)}</select>;

@@ -78,7 +78,7 @@ class AwardInput(Version):
 class LiveControl(Command):
     revision: int = Field(ge=1)
     sequence: int = Field(ge=1)
-    action: Literal['pause','resume','cancel']
+    action: Literal['pause','resume','cancel','extend','close']
     note: str = Field(min_length=5,max_length=2000)
 
 
@@ -122,6 +122,15 @@ class Configuration(Command):
     extension_duration_seconds: int = Field(default=120, ge=0, le=3600)
     maximum_extensions: int = Field(default=5, ge=0, le=100)
     lots: list[Lot] = Field(min_length=1, max_length=200)
+    # What bidders see live: their own rank only, or also the current lowest bid (never who placed it).
+    visibility: Literal['rank_only', 'best_price_and_rank'] = 'best_price_and_rank'
+    # Contract terms, accepted by bidders with the auction and carried unchanged into the contract / PO.
+    contract_type: Literal['po', 'contract', 'framework'] = 'contract'
+    delivery_terms: Literal['FOR destination', 'FOR origin', 'DDP', 'DAP', 'EXW', 'FOB'] = 'FOR destination'
+    warranty: str = Field(default='', max_length=1000)
+    scope: str = Field(default='', max_length=4000)
+    conditions: str = Field(default='', max_length=8000)
+    effective_on: date | None = None  # empty: the contract takes effect when the supplier signs it
 
     @model_validator(mode='after')
     def rules(self):
@@ -143,4 +152,5 @@ class Configuration(Command):
         if latest_close.astimezone(ZoneInfo(self.timezone)).date()>self.required_on:raise ValueError('Required delivery date must allow the full published extension budget.')
         if self.extension_window_seconds > (self.closes_at-self.opens_at).total_seconds(): raise ValueError('Extension window exceeds the auction duration.')
         if len({l.name.casefold() for l in self.lots}) != len(self.lots): raise ValueError('Use distinct lot names.')
+        if self.effective_on and self.effective_on < self.closes_at.astimezone(ZoneInfo(self.timezone)).date():raise ValueError('The contract cannot take effect before the auction closes.')
         return self

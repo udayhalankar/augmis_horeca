@@ -96,6 +96,11 @@ def submit(db,item,data,user):
     check_version(item,data.version)
     if item.kind not in ('requisition','po') or item.status != 'draft':fail(409,'procurement_transition','Submit a draft requisition or Purchase Order.')
     if item.kind == 'po':p.supplier(db,item.supplier_id,user,new_business=True)
+    if item.kind == 'po' and item.data.get('auction_award_id'):
+        from app.bidnet import models as bidnet
+        contract=db.scalar(select(bidnet.Contract).where(bidnet.Contract.company_id==item.company_id,bidnet.Contract.award_id==uuid.UUID(item.data['auction_award_id'])))
+        if contract and contract.status!='accepted':
+            fail(409,'po_contract_unsigned',f'Release this Purchase Order after the supplier signs contract {contract.code}. The PO is updated to the signed quantities and agreed extra items at signature.')
     automatic=item.kind=='requisition' and item.data.get('automatic')
     if item.data.get('automatic_service'):
         from .service_coverage import validate_draft as validate_service_draft

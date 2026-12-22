@@ -69,7 +69,7 @@ def configuration(db, data, user, item=None):
         fail(422,'auction_lot_coverage','Assign every source line to exactly one lot; quantities and UOM come from the source.')
     config = data.model_dump(mode='json', exclude={'command_id','version','source_id','owner_id','title'})
     return doc, pr, {**config, **context, 'payment_term':term.name,'payment_term_days':term.days,'payment_term_version':term.version,'currency':'INR','price_basis':'Net delivered lot total excluding GST, including freight and other charges; fixed payment terms',
-        'visibility':'rank_only','source_fingerprint':c.digest(context),
+        'visibility':data.visibility,'source_fingerprint':c.digest(context),
         **({'award_rules':{'ranking':'delivered_net_excluding_gst','coverage':'full_basket_single_supplier','selection':'eligible_leader_or_independently_justified_alternative',
             'breakdown':'supplier_item_prices_plus_included_lot_charges','delivery':'fixed_required_date','charges_tax_rate':str(data.charges_tax_rate if p.settings(db,user).gst_enabled else 0),
             'charges_tax_treatment':'GST on included freight/other charges uses the published charges tax rate; GST is displayed separately and excluded from net ranking.'}}

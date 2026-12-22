@@ -10,7 +10,7 @@ import {ErrorMessage} from "@/components/masters/master-workspace";
 import {api} from "@/lib/api";
 import {formatDateTime} from "@/lib/format";
 import {BidnetPage} from "./shell";
-import {CONTRACT_STATUS, inr, inr2, useLoad, type Contract, type ContractSummary, type Version} from "./common";
+import {CONTRACT_STATUS, STAGE_RULE, inr, inr2, num, useLoad, type Contract, type ContractSummary, type Version} from "./common";
 
 const STATE_LABEL: Record<string, string> = {approved: "Approved", current: "Now", waiting: "Waiting", rejected: "Not approved", changes_requested: "Changes asked", skipped: "Not needed"};
 const STEP_CLASS: Record<string, string> = {approved: "done", current: "current", waiting: "waiting", rejected: "rejected", changes_requested: "rejected", skipped: "waiting"};
@@ -35,8 +35,10 @@ function Pending() {
 }
 
 function terms(v: Version): Record<string, string> {
-  return {"Payment": v.terms.payment, "Delivery": v.terms.delivery, "Warranty": v.terms.warranty || "—", "Deliver to": v.terms.deliver_to, "Effective date": v.terms.effective_on,
-    "Freight": inr2(v.terms.freight), "Other charges": inr2(v.terms.other_charges), ...Object.fromEntries(v.lines.map(l => [`${l.item} (${l.quantity} ${l.uom})`, inr2(l.unit_price)])),
+  return {"Document type": v.terms.doc_type ?? "contract", "Delivery terms": v.terms.delivery_terms ?? "—",
+    "Scope": v.terms.scope || "—", "Terms and conditions": v.terms.conditions ? `${v.terms.conditions.slice(0, 120)}${v.terms.conditions.length > 120 ? "…" : ""}` : "—",
+    "Payment": v.terms.payment, "Delivery": v.terms.delivery, "Warranty": v.terms.warranty || "—", "Deliver to": v.terms.deliver_to, "Effective date": v.terms.effective_on,
+    "Freight": inr2(v.terms.freight), "Other charges": inr2(v.terms.other_charges), ...Object.fromEntries(v.lines.map(l => [`${l.extra ? "Extra · " : ""}${l.item} (${l.quantity} ${l.uom})`, inr2(l.unit_price)])),
     "Subtotal": inr2(v.subtotal), "Total incl. GST": inr2(v.total)};
 }
 
@@ -49,6 +51,8 @@ function Approval({id}: {id: string}) {
   const steps = data.steps.filter(s => s.number === data.current);
   const earlier = data.steps.filter(s => s.number !== data.current && s.state !== "waiting" && s.state !== "skipped");
   const needsComment = comment.trim().length < 5;
+  const cur = data.versions.find(v => v.number === data.current);
+  const extras = cur?.lines.filter(l => l.extra) ?? [];
   async function act(action: "approve" | "reject" | "changes") {
     if (!data?.my_step) return;
     setBusy(true); setError(null);
@@ -67,8 +71,8 @@ function Approval({id}: {id: string}) {
         <p className="bn-muted"><StatusBadge status={data.status}>{CONTRACT_STATUS[data.status]}</StatusBadge>{data.chain_name ? ` · chain: ${data.chain_name}` : ""}</p>
         {!steps.length && <p className="bn-muted">This version has not been submitted for approval. <Link href={`/bidnet/contracts?id=${id}`}>Open the draft →</Link></p>}
         <ol className="bn-steps">{steps.map(s => <li key={s.id} className={`bn-step is-${STEP_CLASS[s.state]}`}><span><strong>Stage {s.stage} · {s.name}</strong>
-          {steps.filter(o => o.stage === s.stage).length > 1 && <small>In parallel</small>}
-          <small>{s.lane} lane · {s.kind === "approval" ? "approval (limit applies)" : "review"}{s.decided_by ? ` · ${s.decided_by} · ${formatDateTime(s.decided_at)}` : ""}</small>{s.decided_by && s.comment && <small>“{s.comment}”</small>}</span>
+          {steps.filter(o => o.stage === s.stage).length > 1 && <small>In parallel · {STAGE_RULE(steps.find(o => o.stage === s.stage)!, steps.filter(o => o.stage === s.stage).length)}</small>}
+          <small>{s.assignee ? `Named approver: ${s.assignee}` : `${s.lane} lane`}{s.mandatory ? " · mandatory" : ""} · {s.kind === "approval" ? "approval (limit applies)" : "review"}{s.decided_by ? ` · ${s.decided_by} · ${formatDateTime(s.decided_at)}` : ""}</small>{s.decided_by && s.comment && <small>“{s.comment}”</small>}</span>
           <span className="bn-muted">{STATE_LABEL[s.state]}</span></li>)}</ol>
       </section>
       <section className="bn-card" aria-labelledby="bn-a"><h2 id="bn-a"><MessageSquare aria-hidden="true"/>Review actions</h2>
@@ -79,10 +83,17 @@ function Approval({id}: {id: string}) {
           : <p className="bn-note" role="status">{data.status === "pending_approval" ? (data.why_not || "Waiting for another approver.")
             : data.status === "approved" ? "All approvals are in: the contract can be sent to the supplier from POs & contracts."
             : data.status === "changes_requested" || data.status === "rejected" ? "Sent back. Editing it creates a new version, which goes through approval again." : CONTRACT_STATUS[data.status]}</p>}
-        <p className="bn-muted">The person who drafted the contract cannot approve it, and one person decides at most one step of a version.</p>
+        <p className="bn-muted">The person who drafted the contract cannot approve it, and one person decides at most one step of a version. A named step can only be decided by that person; a stage with “at least N” moves on once N approve and every mandatory step has approved.</p>
+        <Link href={`/bidnet/contracts/print?id=${id}`} target="_blank">Print / PDF →</Link>
         <Link href={`/bidnet/contracts?id=${id}`}>Open the contract →</Link>
       </section>
     </div>
+    {cur && (extras.length > 0 || num(cur.terms.discount) > 0 || cur.change_reason) && <section className="bn-card" aria-labelledby="bn-x"><h2 id="bn-x"><ListChecks aria-hidden="true"/>What differs from the winning bid</h2>
+      <ul className="bn-list"><li><span>Winning bid (delivered, excl. GST)</span><strong>{inr2(data.award_amount)}</strong></li>
+        <li><span>Awarded items in this version (before discount)</span><strong>{inr2(cur.awarded_value)}</strong></li>
+        {extras.length > 0 && <li><span className="bn-sla is-soon">{extras.length} extra item{extras.length > 1 ? "s" : ""} not in the auction: {extras.map(l => l.item).join(", ")}</span><strong>{inr2(cur.extra_value)}</strong></li>}
+        {num(cur.terms.discount) > 0 && <li><span>Discount</span><strong>−{inr2(cur.terms.discount)}</strong></li>}
+        {cur.change_reason && <li><span>Reason given</span><span>{cur.change_reason}</span></li>}</ul></section>}
     <section className="bn-card" aria-labelledby="bn-v"><h2 id="bn-v"><History aria-hidden="true"/>Version history</h2>
       <ul className="bn-list">{[...versions].reverse().map(v => <li key={v.number}><span><strong>Version {v.number} · {v.label}</strong><small>{v.created_by} · {formatDateTime(v.created_at)} · {inr(v.subtotal)}{v.change_reason ? ` · reason: ${v.change_reason}` : ""}</small></span></li>)}</ul>
       {!!earlier.length && <><h3 className="bn-muted">Decisions on earlier versions</h3>

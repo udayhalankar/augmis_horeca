@@ -412,7 +412,7 @@ def test_every_business_table_keeps_a_change_history(db):
     missing = db.execute(text("""
         SELECT DISTINCT c.table_name FROM information_schema.columns c
         WHERE c.table_schema = 'public' AND c.column_name = 'company_id'
-          AND c.table_name NOT IN ('audit_events', 'roles', 'reclaim_phone_codes')
+          AND c.table_name NOT IN ('audit_events', 'roles', 'reclaim_phone_codes', 'bidnet_sign_codes')
           AND EXISTS (SELECT 1 FROM information_schema.columns d WHERE d.table_schema = 'public' AND d.table_name = c.table_name AND d.column_name = 'id')
           AND NOT EXISTS (SELECT 1 FROM information_schema.triggers t WHERE t.event_object_table = c.table_name AND t.trigger_name = 'nexa_changes')""")).scalars().all()
     assert missing == []

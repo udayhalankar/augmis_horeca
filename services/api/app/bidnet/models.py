@@ -1,9 +1,9 @@
 """BIDNET: supplier scoring, contracts with versions and staged approval, clarifications and disputes,
 approval chains and the buyer team. Auctions, bids, awards and purchase orders stay in app.auctions / app.procurement."""
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.models import Base
@@ -21,6 +21,17 @@ class Scorecard(Owned, Base):
     selected_bid_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('sourcing_auction_bids.id'))
     comment: Mapped[str] = mapped_column(Text, default='')
     award_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('sourcing_auction_awards.id'))
+    compliance: Mapped[dict] = mapped_column(JSONB, default=dict)  # checklist frozen when the award is sent for approval
+    updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    version: Mapped[int] = mapped_column(default=1)
+
+
+class Settings(Owned, Base):
+    """The company's BIDNET policy. compliance: {checks: [required check keys], mode: penalty|exclude, penalty: points}."""
+    __tablename__ = 'bidnet_settings'
+    company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('companies.id'), unique=True)
+    compliance: Mapped[dict] = mapped_column(JSONB)
+    contract: Mapped[dict] = mapped_column(JSONB, default=dict)  # {quantity_tolerance: %, extras_cap: % of award}
     updated_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
     version: Mapped[int] = mapped_column(default=1)
 
@@ -28,7 +39,7 @@ class Scorecard(Owned, Base):
 class Contract(Owned, Base):
     __tablename__ = 'bidnet_contracts'
     __table_args__ = (UniqueConstraint('company_id', 'code'), UniqueConstraint('award_id'), CheckConstraint(
-        "status IN ('draft','pending_approval','changes_requested','rejected','approved','sent','accepted','declined')", name='ck_bidnet_contract_status'))
+        "status IN ('draft','extras_quote','extras_quoted','pending_approval','changes_requested','rejected','approved','sent','accepted','declined')", name='ck_bidnet_contract_status'))
     code: Mapped[str] = mapped_column(String(30))
     auction_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('sourcing_auctions.id'), index=True)
     award_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('sourcing_auction_awards.id'))
@@ -66,7 +77,7 @@ class ContractStep(Owned, Base):
     __tablename__ = 'bidnet_contract_steps'
     __table_args__ = (UniqueConstraint('contract_id', 'number', 'position'), CheckConstraint(
         "state IN ('waiting','current','approved','rejected','changes_requested','skipped')", name='ck_bidnet_step_state'),
-        CheckConstraint("kind IN ('review','approval')", name='ck_bidnet_step_kind'))
+        CheckConstraint("kind IN ('review','approval')", name='ck_bidnet_step_kind'), CheckConstraint("rule IN ('all','min')", name='ck_bidnet_step_rule'))
     contract_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('bidnet_contracts.id'), index=True)
     number: Mapped[int]  # contract version
     position: Mapped[int]
@@ -74,6 +85,10 @@ class ContractStep(Owned, Base):
     name: Mapped[str] = mapped_column(String(120))
     lane: Mapped[str] = mapped_column(String(40))
     kind: Mapped[str] = mapped_column(String(20), default='review')
+    assignee_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))  # only this person may decide the step
+    mandatory: Mapped[bool] = mapped_column(Boolean, default=False)                 # the stage cannot finish without this step
+    rule: Mapped[str] = mapped_column(String(10), default='all')                     # the stage's rule: all, or at least min_approvals
+    min_approvals: Mapped[int] = mapped_column(default=0)
     state: Mapped[str] = mapped_column(String(20), default='waiting')
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -86,10 +101,15 @@ class Case(Owned, Base):
     __table_args__ = (UniqueConstraint('company_id', 'code'), CheckConstraint(
         "kind IN ('clarification','technical','dispute')", name='ck_bidnet_case_kind'),
         CheckConstraint("status IN ('open','closed','converted')", name='ck_bidnet_case_status'),
-        CheckConstraint("waiting_on IN ('buyer','supplier','nobody')", name='ck_bidnet_case_waiting'))
+        CheckConstraint("waiting_on IN ('buyer','supplier','nobody')", name='ck_bidnet_case_waiting'),
+        CheckConstraint("priority IN ('normal','high')", name='ck_bidnet_case_priority'))
     code: Mapped[str] = mapped_column(String(30))
     kind: Mapped[str] = mapped_column(String(20))
     subject: Mapped[str] = mapped_column(String(300))
+    tag: Mapped[str] = mapped_column(String(30), default='')
+    priority: Mapped[str] = mapped_column(String(10), default='normal')
+    escalated_to: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
+    escalated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     auction_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('sourcing_auctions.id'), index=True)
     contract_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('bidnet_contracts.id'), index=True)
     supplier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('suppliers.id'), index=True)
@@ -141,4 +161,35 @@ class RolePermissions(Owned, Base):
     __table_args__ = (UniqueConstraint('company_id', 'role'),)
     role: Mapped[str] = mapped_column(String(60))
     permissions: Mapped[list] = mapped_column(JSONB)
+    version: Mapped[int] = mapped_column(default=1)
+
+
+class SignCode(Owned, Base):
+    """A one-time code emailed to the supplier contact to sign a contract. Not in the change history (see migration)."""
+    __tablename__ = 'bidnet_sign_codes'
+    contract_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('bidnet_contracts.id'), index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(default=0)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    channel: Mapped[str] = mapped_column(String(10), default='email')  # email | sms
+
+
+class SupplierDocument(Owned, Base):
+    """A compliance document uploaded by the supplier in BIDNET. Counts for the compliance gate once verified by a buyer."""
+    __tablename__ = 'bidnet_supplier_documents'
+    __table_args__ = (CheckConstraint("kind IN ('gst','registration','pan','compliance','certificate')", name='ck_bidnet_supplier_doc_kind'),
+                      CheckConstraint("status IN ('pending','verified','rejected','superseded')", name='ck_bidnet_supplier_doc_status'))
+    supplier_id: Mapped[uuid.UUID] = mapped_column(ForeignKey('suppliers.id'), index=True)
+    auction_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('sourcing_auctions.id'))
+    kind: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(200))
+    file: Mapped[dict] = mapped_column(JSONB)
+    expires_on: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(20), default='pending')
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey('users.id'))
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_note: Mapped[str] = mapped_column(Text, default='')
     version: Mapped[int] = mapped_column(default=1)

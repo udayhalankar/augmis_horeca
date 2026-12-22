@@ -7,7 +7,8 @@ from app.db.session import get_db
 from app.masters.service import company_record
 from app.auctions import service as av
 from app.sales import common as c
-from . import models as m, schemas as s, service as v
+from types import SimpleNamespace
+from . import models as m, schemas as s, service as v, compliance as cp
 
 router = APIRouter(prefix='/api/v1/bidnet', tags=['BIDNET'], dependencies=[Depends(require_permission('auctions.view'))])
 portal = APIRouter(prefix='/api/v1/supplier/bidnet', tags=['BIDNET supplier'], dependencies=[Depends(require_permission('srm.portal'))])
@@ -38,6 +39,47 @@ def overview(user=Depends(VIEW), db: Session = Depends(get_db)):
     return done(db, v.overview(db, user))
 
 
+# ---- Settings (compliance policy) ----
+
+@router.get('/settings')
+def settings(user=Depends(VIEW), db: Session = Depends(get_db)):
+    return done(db, {**cp.view(db, user), 'can_manage': c.permitted(user, 'auctions.manage')})
+
+
+@router.put('/settings')
+def save_settings(data: s.SettingsInput, user=Depends(MANAGE), db: Session = Depends(get_db)):
+    return done(db, {**cp.save_policy(db, data, user), 'can_manage': True})
+
+
+@router.post('/settings/relax')
+def relax_settings(data: s.Versioned, user=Depends(MANAGE), db: Session = Depends(get_db)):
+    return done(db, {**cp.relax(db, data, user), 'can_manage': True})
+
+
+@router.post('/settings/restore')
+def restore_settings(data: s.Versioned, user=Depends(MANAGE), db: Session = Depends(get_db)):
+    return done(db, {**cp.restore(db, data, user), 'can_manage': True})
+
+
+# ---- Compliance documents uploaded by suppliers ----
+
+@router.get('/compliance/documents')
+def compliance_documents(user=Depends(VIEW), db: Session = Depends(get_db)):
+    return done(db, {'items': cp.pending_documents(db, user), 'kinds': {k: cp.CHECKS[k] for k in cp.KINDS}})
+
+
+@router.post('/compliance/documents/{ident}/review')
+def review_document(ident: uuid.UUID, data: s.DocumentReview, user=Depends(AWARD), db: Session = Depends(get_db)):
+    row = company_record(db, m.SupplierDocument, ident, user.company_id, lock=True)
+    cp.review(db, row, data, user)
+    return done(db, cp.doc_out(row))
+
+
+@router.get('/compliance/documents/{ident}/file')
+def compliance_file(ident: uuid.UUID, user=Depends(VIEW), db: Session = Depends(get_db)):
+    return file_response(*cp.file_of(company_record(db, m.SupplierDocument, ident, user.company_id)))
+
+
 # ---- Scoring ----
 
 @router.get('/auctions/{ident}/scorecard')
@@ -50,6 +92,12 @@ def scorecard(ident: uuid.UUID, user=Depends(VIEW), db: Session = Depends(get_db
 def save_scorecard(ident: uuid.UUID, data: s.ScorecardInput, user=Depends(WRITE), db: Session = Depends(get_db)):
     c.lock(db, user)
     return done(db, v.save_scorecard(db, av.own(db, ident, user), data, user))
+
+
+@router.get('/auctions/{ident}/suppliers/{supplier_id}/documents/{source}/{doc_id}')
+def supplier_document(ident: uuid.UUID, supplier_id: uuid.UUID, source: str, doc_id: uuid.UUID, user=Depends(VIEW), db: Session = Depends(get_db)):
+    result = cp.document(db, av.own(db, ident, user), supplier_id, source, doc_id)
+    return result if isinstance(result, Response) else file_response(*result)
 
 
 @router.post('/auctions/{ident}/scorecard/submit')
@@ -107,6 +155,16 @@ def decide(ident: uuid.UUID, data: s.StepDecision, user=Depends(VIEW), db: Sessi
     return done(db, v.decide(db, ident, data, user))
 
 
+@router.post('/contracts/{ident}/quotes/request')
+def request_quotes(ident: uuid.UUID, data: s.SendContract, user=Depends(WRITE), db: Session = Depends(get_db)):
+    return done(db, v.request_quotes(db, ident, data, user))
+
+
+@router.post('/contracts/{ident}/quotes/decide')
+def decide_quotes(ident: uuid.UUID, data: s.QuoteDecision, user=Depends(WRITE), db: Session = Depends(get_db)):
+    return done(db, v.decide_quotes(db, ident, data, user))
+
+
 @router.post('/contracts/{ident}/send')
 def send(ident: uuid.UUID, data: s.SendContract, user=Depends(WRITE), db: Session = Depends(get_db)):
     return done(db, v.send_contract(db, ident, data, user))
@@ -130,10 +188,42 @@ def case(ident: uuid.UUID, user=Depends(VIEW), db: Session = Depends(get_db)):
     return done(db, v.case_out(db, company_record(db, m.Case, ident, user.company_id)))
 
 
+async def read_files(files):
+    return [(await read_upload(f), f.filename or '') for f in files or []]
+
+
 @router.post('/cases/{ident}/messages')
-def message(ident: uuid.UUID, data: s.Message, user=Depends(WRITE), db: Session = Depends(get_db)):
+async def message(ident: uuid.UUID, body: str = Form(max_length=8000), version: int = Form(), internal: bool = Form(default=False),
+                  files: list[UploadFile] = File(default=[]), user=Depends(WRITE), db: Session = Depends(get_db)):
+    raw = await read_files(files)
     row = company_record(db, m.Case, ident, user.company_id, lock=True)
-    v.post_message(db, row, data, user, 'internal' if data.internal else 'buyer')
+    v.post_message(db, row, SimpleNamespace(body=body, version=version), user, 'internal' if internal else 'buyer', raw)
+    return done(db, v.case_out(db, row))
+
+
+@router.get('/cases/{ident}/files/{file_id}')
+def case_file(ident: uuid.UUID, file_id: str, user=Depends(VIEW), db: Session = Depends(get_db)):
+    return file_response(*v.case_file(db, company_record(db, m.Case, ident, user.company_id), file_id))
+
+
+@router.post('/cases/{ident}/reopen')
+def reopen(ident: uuid.UUID, data: s.Reopen, user=Depends(WRITE), db: Session = Depends(get_db)):
+    row = company_record(db, m.Case, ident, user.company_id, lock=True)
+    v.reopen_case(db, row, data, user, 'buyer')
+    return done(db, v.case_out(db, row))
+
+
+@router.post('/cases/{ident}/escalate')
+def escalate(ident: uuid.UUID, data: s.Escalate, user=Depends(WRITE), db: Session = Depends(get_db)):
+    row = company_record(db, m.Case, ident, user.company_id, lock=True)
+    v.escalate_case(db, row, data, user)
+    return done(db, v.case_out(db, row))
+
+
+@router.post('/cases/{ident}/tag')
+def tag(ident: uuid.UUID, data: s.CaseTag, user=Depends(WRITE), db: Session = Depends(get_db)):
+    row = company_record(db, m.Case, ident, user.company_id, lock=True)
+    v.tag_case(db, row, data, user)
     return done(db, v.case_out(db, row))
 
 
@@ -220,14 +310,77 @@ def supplier_contract(ident: uuid.UUID, user=Depends(BID), db: Session = Depends
     return done(db, v.supplier_contract_view(db, row, user))
 
 
-@portal.post('/contracts/{ident}/respond')
-async def supplier_respond(ident: uuid.UUID, decision: str = Form(max_length=10), version: int = Form(), comments: str = Form(default='', max_length=2000),
-                           file: UploadFile | None = File(default=None), user=Depends(BID), db: Session = Depends(get_db)):
-    raw = await read_upload(file) if file else b''
+@portal.post('/contracts/{ident}/sign-code')
+def supplier_sign_code(ident: uuid.UUID, channel: str = Form(default='email', max_length=5), user=Depends(BID), db: Session = Depends(get_db)):
     row = v.supplier_contract(db, ident, user)
     db.refresh(row, with_for_update=True)
-    v.respond(db, row, decision, comments, version, raw, file.filename if file else '', user)
+    code = v.sign_code(db, row, user, channel)
+    db.commit()
+    try: sent_to, shown = v.deliver_code(db, row, user, code, channel)
+    except RuntimeError: fail(503, 'bidnet_sms_failed', 'The SMS could not be sent. Ask for the code by email.')
+    return {'sent_to': sent_to, 'channel': channel, 'expires_in_minutes': v.SIGN_MINUTES, **({'dev_code': shown} if shown else {})}
+
+
+@portal.post('/contracts/{ident}/quote')
+def supplier_quote(ident: uuid.UUID, data: s.QuoteInput, user=Depends(BID), db: Session = Depends(get_db)):
+    row = v.supplier_contract(db, ident, user)
+    db.refresh(row, with_for_update=True)
+    v.quote_extras(db, row, data, user)
     return done(db, v.supplier_contract_view(db, row, user))
+
+
+# ---- Supplier compliance documents ----
+
+@portal.get('/compliance')
+def supplier_compliance(user=Depends(BID), db: Session = Depends(get_db)):
+    supplier_id = v.supplier_of(db, user)
+    docs = cp.supplier_documents(db, user.company_id, supplier_id)
+    return done(db, {'items': [cp.doc_out(d, buyer=False) for d in docs], 'kinds': {k: cp.CHECKS[k] for k in cp.KINDS},
+                     'required': [k for k in cp.policy(db, user.company_id)['checks'] if k in cp.KINDS]})
+
+
+@portal.post('/compliance')
+async def supplier_upload(kind: str = Form(max_length=20), title: str = Form(default='', max_length=200), expires_on: str = Form(default='', max_length=10),
+                          auction_id: str = Form(default='', max_length=40), file: UploadFile = File(), user=Depends(BID), db: Session = Depends(get_db)):
+    from datetime import date
+    raw = await read_upload(file)
+    supplier_id = v.supplier_of(db, user)
+    try:
+        expires = date.fromisoformat(expires_on) if expires_on else None
+        auction = uuid.UUID(auction_id) if auction_id else None
+    except ValueError: fail(422, 'bidnet_document_date', 'Give the expiry date as YYYY-MM-DD.')
+    if auction: av.own(db, auction, user)
+    row = cp.upload(db, supplier_id, kind, title, expires, auction, raw, file.filename or '', user)
+    return done(db, cp.doc_out(row, buyer=False))
+
+
+@portal.get('/compliance/{ident}/file')
+def supplier_compliance_file(ident: uuid.UUID, user=Depends(BID), db: Session = Depends(get_db)):
+    row = company_record(db, m.SupplierDocument, ident, user.company_id)
+    if row.supplier_id != v.supplier_of(db, user): fail(404, 'record_not_found', 'This record does not exist in your company.')
+    return file_response(*cp.file_of(row))
+
+
+@portal.post('/contracts/{ident}/respond')
+async def supplier_respond(ident: uuid.UUID, request: Request, decision: str = Form(max_length=10), version: int = Form(),
+                           comments: str = Form(default='', max_length=2000), signer_name: str = Form(default='', max_length=150),
+                           signer_title: str = Form(default='', max_length=120), authorised: bool = Form(default=False),
+                           code: str = Form(default='', max_length=10), files: list[UploadFile] = File(default=[]),
+                           user=Depends(BID), db: Session = Depends(get_db)):
+    raw = await read_files(files)
+    row = v.supplier_contract(db, ident, user)
+    db.refresh(row, with_for_update=True)
+    data = SimpleNamespace(decision=decision, version=version, comments=comments, signer_name=signer_name, signer_title=signer_title, authorised=authorised, code=code)
+    client = {'ip': request.client.host if request.client else '', 'user_agent': request.headers.get('user-agent', '')}
+    v.respond(db, row, data, raw, user, client)
+    return done(db, v.supplier_contract_view(db, row, user))
+
+
+@portal.get('/contracts/{ident}/attachments/{doc_id}')
+def supplier_attachment(ident: uuid.UUID, doc_id: str, user=Depends(BID), db: Session = Depends(get_db)):
+    row = v.supplier_contract(db, ident, user)
+    if not any(d['id'] == doc_id for d in row.response.get('attachments', [])): fail(404, 'bidnet_document', 'This document is unavailable.')
+    return file_response(*v.document_file(db, row, doc_id))
 
 
 @portal.get('/contracts/{ident}/signed')
@@ -249,7 +402,25 @@ def supplier_open_case(data: s.CaseCreate, user=Depends(BID), db: Session = Depe
 
 
 @portal.post('/cases/{ident}/messages')
-def supplier_message(ident: uuid.UUID, data: s.Message, user=Depends(BID), db: Session = Depends(get_db)):
+async def supplier_message(ident: uuid.UUID, body: str = Form(max_length=8000), version: int = Form(), files: list[UploadFile] = File(default=[]),
+                           user=Depends(BID), db: Session = Depends(get_db)):
+    raw = await read_files(files)
     row, supplier_id = v.supplier_case(db, ident, user)
-    v.post_message(db, row, data, user, 'supplier')
+    v.post_message(db, row, SimpleNamespace(body=body, version=version), user, 'supplier', raw)
     return done(db, v.case_out(db, row, 'supplier', supplier_id))
+
+
+@portal.post('/cases/{ident}/reopen')
+def supplier_reopen(ident: uuid.UUID, data: s.Reopen, user=Depends(BID), db: Session = Depends(get_db)):
+    row, supplier_id = v.supplier_case(db, ident, user)
+    v.reopen_case(db, row, data, user, 'supplier')
+    return done(db, v.case_out(db, row, 'supplier', supplier_id))
+
+
+@portal.get('/cases/{ident}/files/{file_id}')
+def supplier_case_file(ident: uuid.UUID, file_id: str, user=Depends(BID), db: Session = Depends(get_db)):
+    supplier_id = v.supplier_of(db, user)
+    row = company_record(db, m.Case, ident, user.company_id)
+    visible = row.supplier_id == supplier_id or row.kind == 'clarification'
+    if not visible: fail(404, 'record_not_found', 'This record does not exist in your company.')
+    return file_response(*v.case_file(db, row, file_id, 'supplier', supplier_id))
