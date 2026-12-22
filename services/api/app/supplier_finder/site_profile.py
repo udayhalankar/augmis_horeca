@@ -35,7 +35,8 @@ BAD_NAME_WORDS = {'Our', 'The', 'Your', 'Contact', 'About', 'Read', 'More', 'Vie
                   'Reach', 'Us', 'Name', 'Registered', 'Address', 'Info', 'Information', 'Details', 'Message', 'Email', 'Phone', 'Mobile', 'Office', 'Sales',
                   'Year', 'Key', 'Color', 'Colour', 'Size', 'Desks', 'Chairs', 'Tables', 'Trolley', 'Baby', 'Room', 'Service', 'Nature', 'Business',
                   'Managing', 'Director', 'Proprietor', 'Partner', 'Owner', 'Founder', 'Ceo', 'CEO', 'Manager', 'Executive', 'Head', 'Establishment',
-                  'Legal', 'Status', 'Firm', 'Employees', 'Turnover', 'Annual', 'Gst', 'GST', 'No', 'Number', 'Products', 'Range'}
+                  'Legal', 'Status', 'Firm', 'Employees', 'Turnover', 'Annual', 'Gst', 'GST', 'No', 'Number', 'Products', 'Range',
+                  'Statutory', 'Profile', 'Welcome', 'Certificates', 'Blogs', 'Awards', 'Won', 'Banquet', 'Chair'}
 TYPES = [('manufacturer', r'\bmanufactur'), ('exporter', r'\bexporter'), ('distributor', r'\bdistributor'), ('wholesaler', r'\bwholesal'),
          ('stockist', r'\bstockist'), ('dealer', r'\bdealer'), ('supplier', r'\bsupplier'), ('trader', r'\btrader')]
 NAV_WORDS = {'home', 'about', 'about us', 'contact', 'contact us', 'products', 'our products', 'gallery', 'blog', 'enquiry', 'send enquiry', 'login',
@@ -122,7 +123,8 @@ PRODUCT_NOISE = re.compile(r'\b(call|whatsapp|email|enquir|quote|login|sign|cart
                            r'details|information|looking for|why choose|testimonial|our clients|contact|about|welcome|subscribe|newsletter|address|'
                            r'location|customer|business|solutions?|we suggest|let\'s|your|factsheet|links|sitemap|account|wishlist|checkout|our|history|values|'
                            r'presence|network|mission|vision|establishment|employees|legal|turnover|sets us|team|company|services|more|overview|'
-                           r'certificat|award|career|policy|terms|blog|news|gallery|video|download|brochure|faq|shipping|refund|return)\b')
+                           r'certificat|award|career|policy|terms|blog|news|gallery|video|download|brochure|faq|shipping|refund|return|visit us|socials?|locate us|'
+                           r'mail us|who we are|importance|^products?$)\b')
 
 
 def good_product(name: str) -> bool:
@@ -138,7 +140,7 @@ def clean_person(name: str) -> str:
         words = words[1:]
     while words and words[-1].strip('.') in BAD_NAME_WORDS:
         words = words[:-1]
-    if len(words) < 2 or any(w.strip('.') in BAD_NAME_WORDS for w in words):
+    if len(words) < 2 or any(w.strip('.') in BAD_NAME_WORDS or not re.fullmatch(r"[A-Za-z][A-Za-z.']*", w) for w in words):
         return ''
     return ' '.join(words)
 
