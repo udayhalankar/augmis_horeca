@@ -2,7 +2,7 @@
 /* Administration › AI agents › Supplier finder: searches, leads with sourced evidence, one invitation per supplier, opt-outs. */
 import {useCallback, useEffect, useState} from "react";
 import Link from "next/link";
-import {AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, Copy, ExternalLink, FileSearch, Globe, Mail, MapPin, Phone, Plus, Search, Send, ShieldCheck, Square, Trash2, X} from "lucide-react";
+import {AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, Copy, ExternalLink, FileSearch, Globe, Mail, MapPin, Phone, Plus, Search, Send, ShieldCheck, Square, Trash2, User, X} from "lucide-react";
 import {api} from "@/lib/api";
 import {formatDateTime} from "@/lib/format";
 import {ErrorMessage} from "@/components/masters/master-workspace";
@@ -14,6 +14,8 @@ type Gst = Src & {gstin: string; valid: boolean; state: string; state_matches: b
 type Lead = {id: string; company_name: string; website: string; domain: string; city: string; state: string; summary: string; supplies: string[]; business_type: string;
   fit: number; score: number; reasons: string[]; gstins: Gst[]; fssai: (Src & {number: string})[]; certifications: (Src & {name: string})[];
   emails: (Src & {email: string; kind: string})[]; phones: (Src & {phone: string})[]; sources: {url: string; note: string}[]; pages_checked: string[];
+  contact_persons: (Src & {name: string; designation: string})[]; address: string; pincode: string; year_established: string;
+  products: {name: string; category: string; specs: string; url: string}[];
   status: string; duplicate_supplier_id: string | null; invite_email: string; invite_channel: string; invited_at: string | null; note: string; created_at: string};
 type SearchRow = {id: string; categories: string[]; area: string; keywords: string; max_leads: number; status: string; stop_requested: boolean; created_at: string; started_at: string | null; finished_at: string | null;
   candidates: number; leads_created: number; duplicates: number; sites_checked: number; web_searches: number; ai_input_tokens: number; ai_output_tokens: number; message: string; log?: {step: string; detail: string; url?: string; sources?: string[]; requests?: {url: string; outcome: string}[]}[]};
@@ -24,13 +26,13 @@ const STATUS: [string, string][] = [["new", "To review"], ["approved", "Approved
 const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 export function SupplierFinder() {
-  const [tab, setTab] = useState<"leads" | "searches" | "optouts">("leads");
+  const [tab, setTab] = useState<"leads" | "coverage" | "searches" | "optouts">("leads");
   const [status, setStatus] = useState<Status | null>(null); const [error, setError] = useState<unknown>(null); const [notice, setNotice] = useState("");
   useEffect(() => { void api.request<Status>("/supplier-finder/status").then(setStatus).catch(setError); }, []);
   const go = (t: typeof tab) => { setTab(t); setError(null); setNotice(""); };
   return <div className="spx-page sf">
     <Link className="spx-back" href="/admin/agents">← AI agents</Link>
-    <div className="page-heading"><div><p className="eyebrow">ADMINISTRATION · AI AGENTS</p><h1>Supplier finder</h1>
+    <div className="page-heading"><div><p className="eyebrow">BUSINESS INTELLIGENCE · AI AGENTS</p><h1>Supplier finder</h1>
       <p className="muted">Searches the web for suppliers by category and area, then reads each company&apos;s own website to check its GSTIN, FSSAI licence, certifications and published business contacts. Every fact links to the page it came from. Nothing is sent until you approve a lead, and each supplier is invited only once.</p></div></div>
     {status && <div className="sf-readiness">
       <span className={status.search_ready ? "is-ok" : "is-bad"}>{status.search_ready ? <Check aria-hidden="true"/> : <AlertTriangle aria-hidden="true"/>}{status.search_ready ? `Web search: ${status.search_provider === "gemini" ? "Gemini with Google Search" : "OpenAI"} ${status.model} (max ${status.max_searches} searches per run)` : "Web search needs OPENAI_API_KEY or GEMINI_API_KEY in the server .env"}</span>
@@ -38,8 +40,9 @@ export function SupplierFinder() {
       <span className={status.mail_enabled ? "is-ok" : "is-warn"}>{status.mail_enabled ? <Check aria-hidden="true"/> : <Mail aria-hidden="true"/>}{status.mail_enabled ? "Invitations are e-mailed by the system" : "E-mail is not set up: you copy each invitation and send it yourself"}</span>
     </div>}
     <ErrorMessage error={error}/>{notice && <p role="status" className="success-notice">{notice}</p>}
-    <div className="spx-chips sf-tabs" role="tablist" aria-label="Supplier finder">{([["leads", "Supplier leads"], ["searches", "Searches"], ["optouts", "Opt-outs"]] as const).map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}</div>
+    <div className="spx-chips sf-tabs" role="tablist" aria-label="Supplier finder">{([["leads", "Supplier leads"], ["coverage", "Coverage"], ["searches", "Searches"], ["optouts", "Opt-outs"]] as const).map(([k, l]) => <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => go(k)}>{l}</button>)}</div>
     {tab === "leads" && status && <Leads status={status} onError={setError} onNotice={setNotice}/>}
+    {tab === "coverage" && <Coverage onError={setError}/>}
     {tab === "searches" && <Searches ready={!!status?.search_ready} onError={setError} onNotice={setNotice} onLeads={() => go("leads")}/>}
     {tab === "optouts" && <OptOuts onError={setError} onNotice={setNotice}/>}
   </div>;
@@ -97,6 +100,9 @@ function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; 
     </header>
     {l.summary && <p className="sf-summary">{l.summary}</p>}
     {l.supplies.length > 0 && <p className="sf-supplies">{l.supplies.join(" · ")}</p>}
+    {(l.contact_persons.length > 0 || l.address || l.year_established) && <p className="sf-contacts">
+      {l.contact_persons.map(c => <span key={c.name}><User aria-hidden="true"/>{c.name}{c.designation && <small> · {c.designation}</small>}</span>)}
+      {l.address && <span><MapPin aria-hidden="true"/>{l.address}</span>}{l.year_established && <span>Since {l.year_established}</span>}</p>}
     {l.note && <p className="sf-note">{l.note}{l.duplicate_supplier_id && <> <Link href="/masters/suppliers">Open suppliers</Link></>}</p>}
 
     <button type="button" className="sf-toggle" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronDown aria-hidden="true"/>{open ? "Hide evidence" : "Evidence and score"}</button>
@@ -108,6 +114,9 @@ function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; 
       <Evidence title="Certifications mentioned">{l.certifications.length > 0 && <div className="sf-chips">{l.certifications.map(c => <a key={c.name} href={c.source} target="_blank" rel="noopener noreferrer nofollow">{c.name}</a>)}</div>}</Evidence>
       <Evidence title="Published contacts">{[...l.emails.map(e => <div key={e.email} className="sf-fact"><Mail aria-hidden="true"/><span>{e.email}</span><span className={`sf-kind is-${e.kind}`}>{e.kind === "business" ? "business" : e.kind === "personal" ? "personal address" : "not for supplier enquiries"}</span><a href={e.source} target="_blank" rel="noopener noreferrer nofollow">source</a></div>),
         ...l.phones.map(p => <div key={p.phone} className="sf-fact"><Phone aria-hidden="true"/><span>{p.phone}</span><a href={p.source} target="_blank" rel="noopener noreferrer nofollow">source</a></div>)]}</Evidence>
+      <Evidence title={`Products listed on their site (${l.products.length})`}>{l.products.length > 0 && <div className="table-scroll"><table className="sf-products">
+        <thead><tr><th>Product</th><th>Category</th><th>Sizes / price shown</th></tr></thead>
+        <tbody>{l.products.map(p => <tr key={p.name + p.url}><td>{p.url ? <a href={p.url} target="_blank" rel="noopener noreferrer nofollow">{p.name}</a> : p.name}</td><td>{p.category}</td><td>{p.specs}</td></tr>)}</tbody></table></div>}</Evidence>
       <Evidence title="Why this score">{l.reasons.length > 0 && <ul className="sf-reasons">{l.reasons.map(r => <li key={r}>{r}</li>)}</ul>}</Evidence>
       <Evidence title="Where it was found and what was read" empty="—">{[...l.sources.map(s => <div key={s.url} className="sf-fact"><Search aria-hidden="true"/><a href={s.url} target="_blank" rel="noopener noreferrer nofollow">{short(s.url)}</a><span>{s.note}</span></div>),
         ...l.pages_checked.map(p => <div key={p} className="sf-fact"><Building2 aria-hidden="true"/><a href={p} target="_blank" rel="noopener noreferrer nofollow">{short(p)}</a><span>page read</span></div>)]}</Evidence>
@@ -166,6 +175,29 @@ function Searches({ready, onError, onNotice, onLeads}: {ready: boolean; onError:
       <ol>{detail.log?.map((e, i) => <li key={i}><b>{e.step}</b> {e.detail}{e.url && <> · <a href={e.url} target="_blank" rel="noopener noreferrer nofollow">{short(e.url)}</a></>}
         {e.sources && e.sources.length > 0 && <ul>{e.sources.map(u => <li key={u}><a href={u} target="_blank" rel="noopener noreferrer nofollow">{short(u)}</a></li>)}</ul>}
         {e.requests && <ul>{e.requests.map((r, j) => <li key={j}><code>{short(r.url)}</code> {r.outcome}</li>)}</ul>}</li>)}</ol></div>}
+  </section>;
+}
+
+type CoverageRow = {city: string; grade: string; territories: number; target: number; leads: number; approved: number; groups: Record<string, number>};
+type CoverageData = {groups: string[]; cities: CoverageRow[]; totals: {territories: number; target: number; leads: number; approved: number}};
+
+function Coverage({onError}: {onError: (e: unknown) => void}) {
+  const [data, setData] = useState<CoverageData | null>(null);
+  useEffect(() => { void api.request<CoverageData>("/supplier-finder/coverage").then(setData).catch(onError); }, [onError]);
+  if (!data) return <p className="muted">Loading coverage…</p>;
+  const shown = data.cities.filter(r => r.leads > 0 || r.grade === "A" || r.grade === "B");
+  const hidden = data.cities.length - shown.length;
+  return <section className="sf-coverage">
+    <p className="muted">Supplier leads (new, approved or invited) for each city and product group. Target follows your rule: 2 full-range suppliers for each A or B territory and 1 for each C territory. A lead counts once per product group it supplies. Leads marked &ldquo;National&rdquo; supply across India.</p>
+    <p className="sf-coverage-totals"><b>{data.totals.leads}</b> leads, <b>{data.totals.approved}</b> approved, against a target of <b>{data.totals.target}</b> full-range suppliers for <b>{data.totals.territories}</b> territories.</p>
+    <div className="table-scroll"><table className="spx-table sf-coverage-table">
+      <thead><tr><th scope="col">City</th><th scope="col">Grade</th><th scope="col" className="is-num">Territories</th><th scope="col" className="is-num">Target</th><th scope="col" className="is-num">Leads</th><th scope="col" className="is-num">Approved</th>
+        {data.groups.map(g => <th key={g} scope="col" className="is-num">{g}</th>)}</tr></thead>
+      <tbody>{shown.map(r => <tr key={r.city}><th scope="row">{r.city}</th><td>{r.grade || "—"}</td><td className="is-num">{r.territories || "—"}</td><td className="is-num">{r.target || "—"}</td>
+        <td className="is-num">{r.leads}</td><td className={`is-num${r.target && r.approved >= r.target ? " is-met" : ""}`}>{r.approved}</td>
+        {data.groups.map(g => <td key={g} className={`is-num${r.groups[g] ? "" : " is-gap"}`}>{r.groups[g] || "·"}</td>)}</tr>)}</tbody>
+    </table></div>
+    {hidden > 0 && <p className="muted">{hidden} grade C cities with no leads yet are not shown.</p>}
   </section>;
 }
 

@@ -31,7 +31,7 @@ export function CompetitorWatch() {
   useEffect(() => { void api.request<Status>("/competitor-watch/status").then(setStatus).catch(setError); }, []);
   return <div className="spx-page cw">
     <Link className="spx-back" href="/admin/agents">← AI agents</Link>
-    <div className="page-heading"><div><p className="eyebrow">ADMINISTRATION · AI AGENTS</p><h1>Competitor watch</h1>
+    <div className="page-heading"><div><p className="eyebrow">BUSINESS INTELLIGENCE · AI AGENTS</p><h1>Competitor watch</h1>
       <p className="muted">Visits the competitor sites you choose on a schedule, politely and within each site&apos;s robots.txt, and records facts and prices only. New products become drafts in our own words that you approve in the product editor.</p></div>
       <Link className="button-secondary" href="/commerce/products">Store products</Link></div>
     {status && !status.ai_configured && <p className="cw-banner"><Bot aria-hidden="true"/><span><strong>AI is not connected yet.</strong> Prices are still collected from pages that publish standard product data. To read other pages, write drafts and create pictures, add <code>OPENAI_API_KEY</code> (or <code>ANTHROPIC_API_KEY</code>) to the server <code>.env</code> and restart the API.</span></p>}

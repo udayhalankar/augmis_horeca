@@ -18,9 +18,10 @@ from .territories import generate as generate_territories
 from .sheets import SheetError, key, read_rows
 
 router = APIRouter(prefix='/api/v1/market-data', tags=['Market data'])
-# Market data and territory planning are for the business owner only (post offices are also shared by every company).
+# Market data, places and territory planning sit under Business Intelligence: administrators only.
+# Post offices are shared by every company, so loading them stays with the platform owner.
 owner = require_permission('platform.owner.manage')
-view = manage = owner
+view = manage = require_permission('bi.access')
 
 MAX_FILE = 30 * 1024 * 1024
 PIN = re.compile(r'^[1-9]\d{5}$')
@@ -187,6 +188,8 @@ def save_outlets(data: OutletBatch, user: User = Depends(manage), db: Session = 
 
 def source_of(source_id: str) -> str:
     """Where a place came from, for the credit shown next to it."""
+    if source_id.startswith('NIDHI-'):
+        return 'Ministry of Tourism (NIDHI)'
     return 'IndiaRestros' if source_id.startswith('IRR-') else 'Overture Maps' if source_id.startswith('OVT-') else 'Uploaded'
 
 

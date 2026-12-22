@@ -183,8 +183,8 @@ def test_places_list_filters_by_city_type_and_search_and_names_the_source(client
     r = client.get('/api/v1/market-data/outlets/export.csv?city=Testpur&contact=any')
     assert r.status_code == 200 and r.headers['content-type'].startswith('text/csv')
     lines = r.text.lstrip('\ufeff').strip().splitlines()
-    assert lines[0].startswith('name,kind,phone,email,website') and len(lines) == 2
-    assert lines[1].startswith('Hotel Testpur Residency,hotel,"+91 80 1234 5678, 9876543210",stay@residency.in,https://residency.example')
+    assert lines[0].startswith('name,kind,star_class,phone,email,website') and len(lines) == 2
+    assert lines[1].startswith('Hotel Testpur Residency,hotel,,"+91 80 1234 5678, 9876543210",stay@residency.in,https://residency.example')
     as_user(client, accounts, 'field')
     assert client.get('/api/v1/market-data/outlets').status_code == 403
     assert client.get('/api/v1/market-data/outlets/export.csv').status_code == 403
@@ -355,3 +355,25 @@ def test_do_not_contact_list_keeps_blocked_addresses_out_of_mailers_and_calling_
     assert client.delete(f"/api/v1/market-data/contact-blocks/{gone['id']}").json() == {'deleted': True}
     as_user(client, accounts, 'field')
     assert client.get('/api/v1/market-data/contact-blocks').status_code == 403
+
+
+def test_business_intelligence_is_for_administrators_only(client, accounts, db):
+    from app.core.security import password_hasher
+    from app.db.models import Role, User
+    roles = {r.code: r for r in db.scalars(select(Role).where(Role.company_id.is_(None)))}
+    hashed = password_hasher.hash(accounts['password'])
+    for key, role in (('admin', 'system_admin'), ('catalog', 'catalog_admin'), ('buyer', 'procurement_manager'), ('auditor', 'auditor')):
+        user = User(company_id=accounts['owner'].company_id, email=f'bi-{key}@example.com', full_name=key.title(), password_hash=hashed, roles=[roles[role]])
+        db.add(user)
+        accounts[key] = user
+    db.commit()
+    as_user(client, accounts, 'admin')
+    for path in ('/api/v1/market-data/summary', '/api/v1/market-data/outlets', '/api/v1/market-data/territories/cities', '/api/v1/supplier-finder/searches'):
+        assert client.get(path).status_code == 200, path
+    # Post offices are shared by every company, so only the platform owner loads them.
+    assert client.post('/api/v1/market-data/post-offices/import', files={'file': ('o.csv', b'x', 'text/csv')}).status_code == 403
+    # Product, buying and audit roles no longer reach the AI agents or market data.
+    for key in ('catalog', 'buyer', 'auditor'):
+        as_user(client, accounts, key)
+        for path in ('/api/v1/market-data/summary', '/api/v1/competitor-watch/status', '/api/v1/supplier-finder/searches'):
+            assert client.get(path).status_code == 403, (key, path)

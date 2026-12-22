@@ -66,7 +66,9 @@ def test_search_verifies_each_company_on_its_own_site_and_scores_with_reasons(db
     monkeypatch.setattr(ai, 'find_candidates', lambda *a: (candidates('abc', 'dir'), ['https://www.indiamart.com/abc'], 3, (5000, 600)))
     monkeypatch.setattr(service, 'shared_ai_ready', lambda: True)
     monkeypatch.setattr(ai, 'profile', lambda name, cats, text: (ai.Profile(is_supplier=True, business_type='manufacturer', summary='Makes paper cups for hotels.',
-                                                                           supplies=['paper cups', 'bagasse containers'], cities_served=['Mumbai'], fit=80, fit_reason='Core match'), (900, 120)))
+                                                                           supplies=['paper cups', 'bagasse containers'], cities_served=['Mumbai'], fit=80, fit_reason='Core match',
+                                                                           contact_persons=[ai.Person(name='Ravi Shah', designation='Director')], address='Plot 4, MIDC, Mumbai 400093',
+                                                                           pincode='400093', year_established='2004', products=[ai.Product(name='Ripple cup', category='Paper cups', specs='8 oz')]), (900, 120)))
     site = Site(); s = make_search(db, sales)
     done = service.execute(db, s, transport=httpx.MockTransport(site), sleep=lambda x: None)
     assert done.status == 'completed', done.message
@@ -77,6 +79,7 @@ def test_search_verifies_each_company_on_its_own_site_and_scores_with_reasons(db
     assert abc.emails == [{'email': 'sales@abcpack.in', 'kind': 'business', 'source': 'https://abcpack.in/contact'}]   # from a mailto: link
     assert abc.phones[0]['phone'] == '+91 98200 12345' and abc.business_type == 'manufacturer' and abc.state == 'Maharashtra'
     assert abc.score == 10 + 25 + 5 + 10 + 10 + 15 + 5 + 12 and any('GSTIN 27AAPFU0939F1ZV passes' in r for r in abc.reasons)
+    assert abc.contact_persons[0]['name'] == 'Ravi Shah' and abc.pincode == '400093' and abc.products[0] == {'name': 'Ripple cup', 'category': 'Paper cups', 'specs': '8 oz', 'url': ''}
     assert 'abcpack.in/private/x' not in site.requested and not any('facebook' in r for r in site.requested)
     assert len([r for r in site.requested if r.startswith('abcpack.in') and r != 'abcpack.in/robots.txt']) <= service.PAGES_PER_SITE
     other = db.scalar(select(m.Lead).where(m.Lead.company_name == 'Directory Only Traders'))
@@ -134,3 +137,21 @@ def test_one_invitation_per_supplier_only_to_published_address_and_opt_out_is_pe
     optout_id = db.scalar(select(m.OptOut.id).where(m.OptOut.domain == 'abcpack.in'))
     assert client.delete(f'/api/v1/supplier-finder/optouts/{optout_id}', headers=h).json()['error']['code'] == 'optout_by_supplier'
     assert client.get('/api/v1/public/supplier-invites/not-a-real-token-at-all-xyz').status_code == 404
+
+
+def test_coverage_counts_leads_by_city_and_group_against_territory_targets(client, db, sales):
+    from app.market_data.models import MarketTerritory
+    def territory(name, grade):
+        return MarketTerritory(company_id=sales['company'], city='Testpur', grade=grade, code=name, name=name)
+    db.add_all([territory('T1', 'A'), territory('T2', 'C')])
+    db.add_all([m.Lead(company_id=sales['company'], company_name='One', domain='one.example', city='Testpur', supplies=['Disposables & packaging'], status='approved'),
+                m.Lead(company_id=sales['company'], company_name='Two', domain='two.example', city='Testpur', supplies=['Disposables & packaging', 'Furniture']),
+                m.Lead(company_id=sales['company'], company_name='Gone', domain='gone.example', city='Testpur', supplies=['Furniture'], status='rejected'),
+                m.Lead(company_id=sales['company'], company_name='Everywhere', domain='all.example', city='India', supplies=['Furniture'])])
+    db.commit()
+    out = client.get('/api/v1/supplier-finder/coverage', headers=sales['owner']).json()
+    row = next(r for r in out['cities'] if r['city'] == 'Testpur')
+    assert (row['territories'], row['target'], row['leads'], row['approved']) == (2, 3, 2, 1)
+    assert row['groups'] == {'Disposables & packaging': 2, 'Furniture': 1}
+    assert next(r for r in out['cities'] if r['city'] == 'National')['leads'] == 1
+    assert out['cities'][-1]['city'] == 'National'

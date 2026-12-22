@@ -23,14 +23,30 @@ class CandidateList(BaseModel):
     candidates: list[Candidate]
 
 
+class Person(BaseModel):
+    name: str
+    designation: str = Field(description='Role as written on the site (proprietor, director, sales manager...); empty if not stated')
+
+
+class Product(BaseModel):
+    name: str
+    category: str = Field(description='Product group as the site shows it; empty if not stated')
+    specs: str = Field(description='Sizes, capacities, materials or prices exactly as shown; empty if not stated')
+
+
 class Profile(BaseModel):
-    is_supplier: bool = Field(description='True if this business manufactures, distributes, wholesales or trades goods to other businesses')
-    business_type: str = Field(description='manufacturer, distributor, wholesaler, trader, retailer, service or unknown')
+    is_supplier: bool = Field(description='True if this business manufactures, distributes, stocks, wholesales or resells goods to other businesses')
+    business_type: str = Field(description='manufacturer, distributor, stockist, wholesaler, reseller, trader, retailer, service or unknown')
     summary: str = Field(description='Two sentences in your own words: what they supply and to whom')
     supplies: list[str] = Field(description='Up to 8 product lines or categories they supply')
     cities_served: list[str]
     fit: int = Field(description='0-100: how well they match the categories we want to buy')
     fit_reason: str
+    contact_persons: list[Person] = Field(default_factory=list, description='People named on the site as owners, directors or contacts; empty if none are named')
+    address: str = Field(default='', description='Postal address as written on the site; empty if none')
+    pincode: str = Field(default='', description='6-digit Indian pincode from the address; empty if none')
+    year_established: str = Field(default='', description='Year established if stated, e.g. 2001; empty otherwise')
+    products: list[Product] = Field(default_factory=list, description='Up to 40 distinct products the site lists, most relevant to what we buy first')
 
 
 DIRECTORIES = ('indiamart.', 'tradeindia.', 'justdial.', 'exportersindia.', 'sulekha.', 'facebook.', 'instagram.', 'linkedin.', 'youtube.', 'twitter.', 'x.com',
@@ -59,7 +75,7 @@ def find_candidates(categories, area, keywords, want, exclude):
     if p not in ('openai', 'gemini'): raise NotAvailable('The supplier finder searches the web with OpenAI or Gemini. Add OPENAI_API_KEY or GEMINI_API_KEY to the server .env and restart the API.')
     prompt = (f'Find up to {want} suppliers in or near {area}, India, that supply: {", ".join(categories)}.'
               + (f' Extra requirements: {keywords}.' if keywords else '')
-              + ' We buy for hotels, restaurants, cafes and caterers, so manufacturers, distributors and wholesalers are best; skip retail shops.'
+              + ' We buy for hotels, restaurants, cafes and caterers: manufacturers, distributors, stockists, wholesalers and B2B resellers are all wanted; skip consumer retail shops.'
               + (f' Do NOT include these, we already know them: {"; ".join(exclude[:80])}.' if exclude else ''))
     city = area.split(',')[0].strip()
     if p == 'gemini': return gemini_candidates(prompt, s)
@@ -80,9 +96,10 @@ def find_candidates(categories, area, keywords, want, exclude):
 
 
 def profile(name, categories, text):
-    prompt = (f'Company: {name}\nWe want to buy: {", ".join(categories)}\n<website_text>\n{text[:12000]}\n</website_text>\n'
-              'Summarise this business and rate the fit.')
-    return shared._parse(SYSTEM_PROFILE, prompt, Profile, 1500)
+    prompt = (f'Company: {name}\nWe want to buy: {", ".join(categories)}\n<website_text>\n{text[:16000]}\n</website_text>\n'
+              'Summarise this business, rate the fit, and copy the contact people, address and products it lists.')
+
+    return shared._parse(SYSTEM_PROFILE, prompt, Profile, 4000)
 
 
 GEMINI_FORMAT = ('\nReply with JSON only, no other text: {"candidates": [{"company_name": "", "website": "", "city": "", "supplies": "", "found_on": ""}]}. '

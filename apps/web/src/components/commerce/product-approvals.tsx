@@ -2,7 +2,7 @@
 /* Product approvals: new and imported products wait here as drafts until an approver lists them on the catalogue and storefront. */
 import {Fragment, useEffect, useState} from "react";
 import Link from "next/link";
-import {AlertTriangle, Boxes, Check, ChevronDown, ChevronRight, ImageOff, Layers, Package, Search, X} from "lucide-react";
+import {AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, Boxes, Check, ChevronDown, ChevronRight, ImageOff, Layers, Package, Search, X} from "lucide-react";
 import {api} from "@/lib/api";
 import {useSession} from "@/components/session-provider";
 import {formatMoney} from "@/lib/format";
@@ -17,6 +17,9 @@ type Listing = {kind: "simple" | "configurable"; id: string; code: string; name:
   image_id: string | null; image_product_id: string | null; warnings: string[]; updated_at: string};
 type Page = {items: Listing[]; total: number; page: number; page_size: number; counts: {draft: number; blocked: number}};
 const key = (r: {kind: string; id: string}) => `${r.kind}:${r.id}`;
+type SortKey = "updated_at" | "name" | "brand" | "category" | "hsn" | "unit" | "price" | "supplier" | "checks";
+const COLUMNS: {key: SortKey; label: string; num?: boolean}[] = [{key: "name", label: "Product"}, {key: "brand", label: "Brand"}, {key: "category", label: "Category"},
+  {key: "hsn", label: "HSN · GST"}, {key: "unit", label: "Unit"}, {key: "price", label: "Price", num: true}, {key: "supplier", label: "Preferred supplier"}, {key: "checks", label: "Checks"}];
 
 export function ProductApprovals() {
   const {user} = useSession();
@@ -27,13 +30,15 @@ export function ProductApprovals() {
   const [picked, setPicked] = useState<Set<string>>(new Set()); const [open, setOpen] = useState<Set<string>>(new Set());
   const [publish, setPublish] = useState(true); const [rejecting, setRejecting] = useState(false); const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false); const [notice, setNotice] = useState(""); const [refresh, setRefresh] = useState(0);
+  const [sort, setSort] = useState<{key: SortKey; direction: "asc" | "desc"}>({key: "updated_at", direction: "desc"});
 
   useEffect(() => {
     let active = true;
-    void api.request<Page>(`/commerce/admin/catalog/approvals?${new URLSearchParams({status, q: query, page: String(page)})}`)
+    void api.request<Page>(`/commerce/admin/catalog/approvals?${new URLSearchParams({status, q: query, page: String(page), sort: sort.key, direction: sort.direction})}`)
       .then(r => { if (active) { setData(r); setError(null); } }).catch(e => { if (active) setError(e); });
     return () => { active = false; };
-  }, [status, query, page, refresh]);
+  }, [status, query, page, sort, refresh]);
+  const sortBy = (k: SortKey) => { setSort(s => s.key === k ? {key: k, direction: s.direction === "asc" ? "desc" : "asc"} : {key: k, direction: k === "price" ? "desc" : "asc"}); setPage(1); };
 
   const rows = data?.items || [];
   const chosen = rows.filter(r => picked.has(key(r)));
@@ -82,7 +87,9 @@ export function ProductApprovals() {
       <div className="table-scroll"><table className="spx-table pa-table">
         <thead><tr>
           {canApprove && <th className="pa-pick"><input type="checkbox" aria-label="Select all on this page" checked={allPicked} onChange={() => setPicked(allPicked ? new Set() : new Set(rows.map(key)))}/></th>}
-          <th>Product</th><th>Brand</th><th>Category</th><th>HSN · GST</th><th>Unit</th><th className="is-num">Price</th><th>Preferred supplier</th><th>Checks</th></tr></thead>
+          {COLUMNS.map(c => <th key={c.key} className={c.num ? "is-num" : undefined} aria-sort={sort.key === c.key ? (sort.direction === "asc" ? "ascending" : "descending") : undefined}>
+            <button type="button" className="pa-sort" onClick={() => sortBy(c.key)} title={`Sort by ${c.label.toLowerCase()}`}>{c.label}
+              {sort.key === c.key ? (sort.direction === "asc" ? <ArrowUp aria-hidden="true"/> : <ArrowDown aria-hidden="true"/>) : <ArrowUpDown aria-hidden="true" className="pa-sort-idle"/>}</button></th>)}</tr></thead>
         <tbody>{rows.map(r => { const k = key(r); const expanded = open.has(k); return <Fragment key={k}>
           <tr className={picked.has(k) ? "is-picked" : ""}>
             {canApprove && <td className="pa-pick"><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.has(k)} onChange={() => setPicked(toggle(picked, k))}/></td>}

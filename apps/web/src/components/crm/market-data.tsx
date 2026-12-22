@@ -43,16 +43,16 @@ function* csvRows(text: string): Generator<string[]> {
   if (field !== "" || row.length) { row.push(field); yield row; }
 }
 
-/** Only the business owner sees market data and territory planning. */
+/** Business Intelligence: administrators only (owner and system administrator). */
 export function MarketData() {
   const { user } = useSession();
   if (!user) return null;
-  if (!hasPermission(user.permissions, "platform.owner.manage")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Market data</h1>
-    <p className="muted">Only the business owner can open this page.</p></div></div></div>;
-  return <MarketDataPage />;
+  if (!hasPermission(user.permissions, "bi.access")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Market data</h1>
+    <p className="muted">Only administrators can open this page (Business Intelligence).</p></div></div></div>;
+  return <MarketDataPage canLoadPincodes={hasPermission(user.permissions, "platform.owner.manage")} />;
 }
 
-function MarketDataPage() {
+function MarketDataPage({ canLoadPincodes }: { canLoadPincodes: boolean }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState("");
   const [jobs, setJobs] = useState<FileJob[]>([]);
@@ -138,8 +138,8 @@ function MarketDataPage() {
           <div><dt>States</dt><dd>{n(summary.post_offices.states)}</dd></div><div><dt>Last updated</dt><dd>{when(summary.post_offices.updated_at)}</dd></div></dl>}
         {summary && <dl className="mkd-stats" aria-label="Pincode areas"><div><dt>Pincode areas with boundaries</dt><dd>{n(summary.pincode_areas.pincodes)}</dd></div>
           <div><dt>{summary.pincode_areas.year ? `Population (${summary.pincode_areas.year} estimate)` : "Population"}</dt><dd>{summary.pincode_areas.pincodes ? n(summary.pincode_areas.population) : "Not loaded yet"}</dd></div></dl>}
-        <label className={`button-primary mkd-file${offices.busy ? " is-busy" : ""}`}><FileSpreadsheet aria-hidden="true" />{offices.busy ? "Uploading…" : "Upload pincode file (.xlsx or .csv)"}
-          <input type="file" accept=".xlsx,.csv" hidden disabled={offices.busy} onChange={(e) => void uploadOffices(e)} /></label>
+        {canLoadPincodes && <label className={`button-primary mkd-file${offices.busy ? " is-busy" : ""}`}><FileSpreadsheet aria-hidden="true" />{offices.busy ? "Uploading…" : "Upload pincode file (.xlsx or .csv)"}
+          <input type="file" accept=".xlsx,.csv" hidden disabled={offices.busy} onChange={(e) => void uploadOffices(e)} /></label>}
         {offices.message && <p role={offices.failed ? "alert" : "status"} className={offices.failed ? "error-message" : "mkd-note"}>{offices.message}</p>}
         <p className="muted mkd-small">Pincodes are shared by every company on this server, so only the owner can upload them.</p>
       </section>

@@ -22,6 +22,7 @@ router = APIRouter(prefix='/api/v1', tags=['Storefront catalogue'])
 view = require_permission('masters.products.view')
 approve = require_permission('masters.products.approve')
 PAGE = 25
+SORTS = ('updated_at', 'name', 'brand', 'category', 'hsn', 'unit', 'price', 'supplier', 'checks')
 
 
 class Pick(Input):
@@ -41,9 +42,9 @@ def _names(db, model, ids):
     return {r.id: r for r in db.scalars(select(model).where(model.id.in_(ids)))} if ids else {}
 
 
-def pending(db, company_id, status='draft', q='', page=1):
+def pending(db, company_id, status='draft', q='', page=1, sort='updated_at', direction='desc'):
     P = master.Product
-    where = [P.company_id == company_id, P.catalogue_status == status]
+    where = [P.company_id == company_id, P.catalogue_status == status, P.is_active.is_(True)]
     if q:
         family_ids = select(master.ProductFamily.id).where(master.ProductFamily.company_id == company_id, master.ProductFamily.name.icontains(q, autoescape=True))
         where.append(or_(P.name.icontains(q, autoescape=True), P.code.icontains(q, autoescape=True), P.brand.icontains(q, autoescape=True), P.family_id.in_(family_ids)))
@@ -58,14 +59,13 @@ def pending(db, company_id, status='draft', q='', page=1):
             order.append(key)
         groups[key].append(r)
     total = len(order)
-    chosen = order[(page - 1) * PAGE:page * PAGE]
-    shown = [r for k in chosen for r in groups[k]]
+    shown = rows
     cats = _names(db, master.ProductCategory, {r.category_id for r in shown} | {r.subcategory_id for r in shown})
     sups = _names(db, master.Supplier, {r.preferred_supplier_id for r in shown})
     uoms = _names(db, master.Uom, {r.sales_uom_id for r in shown})
     images = images_for(db, company_id, {r.id for r in shown})
     items = []
-    for kind, ident in chosen:
+    for kind, ident in order:
         kids = sorted(groups[(kind, ident)], key=lambda r: r.code)
         first = kids[0]
         family = families.get(ident) if kind == 'configurable' else None
@@ -87,7 +87,17 @@ def pending(db, company_id, status='draft', q='', page=1):
             'variants': [{'id': r.id, 'code': r.code, 'label': r.variant_description or r.name, 'price': r.standard_selling_price, 'cost': r.standard_cost} for r in kids],
             'price_from': min(prices) if prices else Decimal(0), 'price_to': max(prices) if prices else Decimal(0),
             'image_id': image[1], 'image_product_id': image[0], 'warnings': warnings, 'updated_at': max(r.updated_at for r in kids)})
-    counts = {s: len({(r.family_id if r.family_id in families else r.id) for r in db.scalars(select(P).where(P.company_id == company_id, P.catalogue_status == s))})
+    # Every listing is built before paging so any column can be sorted; blanks always go last.
+    def value(item):
+        return {'updated_at': item['updated_at'], 'name': item['name'].lower(), 'brand': item['brand'].lower(), 'category': f"{item['category']} {item['subcategory']}".lower(),
+                'hsn': item['hsn_sac'], 'unit': item['uom'].lower(), 'price': item['price_from'], 'supplier': item['preferred_supplier'].lower(),
+                'checks': len(item['warnings'])}[sort]
+    filled, blank = [], []
+    for i in items:
+        (blank if value(i) in ('', None) else filled).append(i)
+    filled.sort(key=lambda i: (value(i), i['name'].lower()), reverse=direction == 'desc')
+    items = (filled + blank)[(page - 1) * PAGE:page * PAGE]
+    counts = {s: len({(r.family_id if r.family_id in families else r.id) for r in db.scalars(select(P).where(P.company_id == company_id, P.catalogue_status == s, P.is_active.is_(True)))})
               for s in ('draft', 'blocked')}
     return c.encode({'items': items, 'total': total, 'page': page, 'page_size': PAGE, 'counts': counts})
 
@@ -122,8 +132,9 @@ def decide(db, user, request_id, data: Decision):
 
 @router.get('/commerce/admin/catalog/approvals')
 def list_pending(status: Literal['draft', 'blocked'] = 'draft', q: str = Query(default='', max_length=100), page: int = Query(default=1, ge=1, le=10000),
+                 sort: Literal[SORTS] = 'updated_at', direction: Literal['asc', 'desc'] = 'desc',  # type: ignore[valid-type]
                  user: User = Depends(view), db: Session = Depends(get_db)):
-    return pending(db, user.company_id, status, q.strip(), page)
+    return pending(db, user.company_id, status, q.strip(), page, sort, direction)
 
 
 @router.post('/commerce/admin/catalog/approvals')

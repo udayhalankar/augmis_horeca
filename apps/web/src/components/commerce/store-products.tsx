@@ -48,7 +48,7 @@ export function StoreProducts({standalone = false, storeSlug, context = "store"}
   const body = <section className="spx">
     <div className="spx-bar">
       <form className="spx-search" role="search" onSubmit={e => { e.preventDefault(); setQuery(q); setPage(1); }}><Search aria-hidden="true"/><input aria-label="Search products" placeholder="Search name, SKU or family…" value={q} onChange={e => setQ(e.target.value)}/></form>
-      <div className="spx-chips" role="group" aria-label="Storefront status">{[["all", "All"], ["live", "Live in store"], ["not_live", "Not live"], ["attention", "Needs attention"]].map(([k, l]) => <button key={k} type="button" aria-pressed={state === k} onClick={() => { setState(k); setPage(1); }}>{l}</button>)}</div>
+      <div className="spx-chips" role="group" aria-label="Storefront status">{[["all", "All"], ["live", "Live in store"], ["not_live", "Not live"], ["approved_not_live", "Approved, not live"], ["attention", "Needs attention"]].map(([k, l]) => <button key={k} type="button" aria-pressed={state === k} onClick={() => { setState(k); setPage(1); }}>{l}</button>)}</div>
       <select aria-label="Product type" value={kind} onChange={e => { setKind(e.target.value); setPage(1); }}><option value="all">All types</option><option value="simple">Simple</option><option value="configurable">Configurable</option><option value="grouped">Grouped</option><option value="bundle">Bundle</option><option value="virtual">Virtual / service</option></select>
       {!standalone && <AddProductMenu from={from}/>}
     </div>

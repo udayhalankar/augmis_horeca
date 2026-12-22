@@ -78,6 +78,12 @@ def test_drafts_wait_for_an_approver_and_approval_publishes_them(client, shop, d
     mine = {i['code']: i for i in listing['items'] if i['code'] in ('CUP-DW', 'BS-1')}
     assert mine['CUP-DW']['kind'] == 'configurable' and len(mine['CUP-DW']['variants']) == 2 and mine['CUP-DW']['brand'] == 'Acme'
     assert 'No image' in mine['CUP-DW']['warnings'] and listing['counts']['draft'] >= 2
+    # Any column can be sorted, both ways.
+    names = lambda d: [i['name'] for i in client.get(f'/api/v1/commerce/admin/catalog/approvals?sort=name&direction={d}', headers=shop['owner']).json()['items']]
+    assert names('asc') == sorted(names('asc'), key=str.lower) and names('desc') == sorted(names('desc'), key=str.lower, reverse=True)
+    prices = [i['price_from'] for i in client.get('/api/v1/commerce/admin/catalog/approvals?sort=price&direction=asc', headers=shop['owner']).json()['items']]
+    assert [float(p) for p in prices] == sorted(float(p) for p in prices)
+    assert client.get('/api/v1/commerce/admin/catalog/approvals?sort=drop', headers=shop['owner']).status_code == 422
     # Without the approve permission nobody can approve, including by editing the product.
     pick = [{'kind': 'configurable', 'id': mine['CUP-DW']['id']}]
     assert client.post('/api/v1/commerce/admin/catalog/approvals', headers=shop['field'], json={'action': 'approve', 'items': pick}).status_code == 403

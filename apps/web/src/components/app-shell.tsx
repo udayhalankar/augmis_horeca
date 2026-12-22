@@ -34,6 +34,7 @@ const HUES: Record<string, [string, string]> = {
   "Approvals": ["var(--blue-500)", "var(--blue-50)"],
   "Tasks & Documents": ["var(--orange-500)", "var(--orange-50)"],
   "SevaSutra": ["var(--violet-500)", "var(--violet-50)"],
+  "Business Intelligence": ["var(--sky-500)", "var(--sky-50)"],
   "Administration": ["var(--gray-400)", "var(--gray-100)"],
 };
 function ToReclaimPortal() {
@@ -43,7 +44,7 @@ function ToReclaimPortal() {
 }
 
 const DEFAULT_GROUP = "Enterprise / Control Tower";
-const SHORT_GROUP: Record<string, string> = { "Enterprise / Control Tower": "Enterprise", "Sales / O2C": "Sales" };
+const SHORT_GROUP: Record<string, string> = { "Enterprise / Control Tower": "Enterprise", "Sales / O2C": "Sales", "Business Intelligence": "BI" };
 
 function readStored<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -103,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { id: "dashboard", name: "Overview", icon: "▦", href: "/dashboard" },
     { id: "phone-home", name: "Home", icon: "⌂", href: "/m" },   // the Staff app's home; not in the menu
     ...(hasPermission(user.permissions, "wms.view") ? [{ id: "scan", name: "Scan a barcode", icon: "▥", href: "/m/scan" }] : []),
-    ...(hasPermission(user.permissions, "platform.owner.manage") ? [{ id: "market-data", name: "Market data", icon: "⌖", href: "/crm/market-data" }, { id: "places", name: "Places", icon: "⌂", href: "/crm/places" }, { id: "territories", name: "Territory planner", icon: "◫", href: "/crm/territories" }] : []),
+    ...(hasPermission(user.permissions, "bi.access") ? [{ id: "market-data", name: "Market data", icon: "⌖", href: "/crm/market-data" }, { id: "places", name: "Places", icon: "⌂", href: "/crm/places" }, { id: "territories", name: "Territory planner", icon: "◫", href: "/crm/territories" }] : []),
     ...(hasPermission(user.permissions, "migration.view") ? [{ id: "migration", name: "Data migration", icon: "⇥", href: "/migration" }] : []),
     ...(hasPermission(user.permissions, "onboarding.view") ? [{ id: "onboarding", name: "Supplier onboarding", icon: "✓", href: "/onboarding" }] : []),
     ...visibleModules(user.permissions).map((item) => ({ ...item, href: item.id === "operations" ? "/operations" : item.id === "reports" ? "/reports" : item.id === "owner" ? "/control-tower" : item.id === "srm" ? (user.permissions.includes("srm.portal") ? "/supplier" : "/procurement/purchasing") : item.id === "documents" ? "/documents" : item.id === "work" ? "/work" : item.id === "approvals" ? "/approvals" : item.id === "service" ? "/service" : item.id === "finance" ? "/finance" : item.id === "logistics" ? "/logistics" : item.id === "wms" ? "/wms" : item.id === "masters" ? "/masters" : item.id === "crm" ? "/crm" : item.id === "commerce" ? "/commerce" : item.id === "sales" ? "/sales" : "/control-tower" })),
@@ -120,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "reclaim.view") ? [{ id: "reclaim-cases", name: "SevaSutra requests", icon: "R", href: "/reclaim/cases" }, { id: "reclaim-accounts", name: "SevaSutra accounts", icon: "R", href: "/reclaim/accounts" }, { id: "reclaim-disputes", name: "SevaSutra disputes", icon: "R", href: "/reclaim/disputes" }, { id: "reclaim", name: "SevaSutra setup", icon: "R", href: "/reclaim" }] : []),
     ...(hasPermission(user.permissions, "reclaim.arbitrate") ? [{ id: "reclaim-arbitration", name: "My disputes to decide", icon: "⚖", href: "/reclaim/arbitration" }] : []),
     ...(hasPermission(user.permissions, "events.view") ? [{ id: "events", name: "Business events", icon: "⇄", href: "/events" }] : []),
-    ...((hasPermission(user.permissions, "masters.products.view") && (hasPermission(user.permissions, "platform.settings.view") || hasPermission(user.permissions, "masters.products.manage"))) || hasPermission(user.permissions, "onboarding.manage") ? [{ id: "ai-agents", name: "AI agents", icon: "◎", href: "/admin/agents" }] : []),
+    ...(hasPermission(user.permissions, "bi.access") ? [{ id: "ai-agents", name: "AI agents", icon: "◎", href: "/admin/agents" }] : []),
     ...(hasPermission(user.permissions, "platform.audit.view") ? [{ id: "audit", name: "Audit history", icon: "↺", href: "/admin/audit" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") ? [{ id: "design-system", name: "Component guide", icon: "▤", href: "/design-system" }] : []),
   ];

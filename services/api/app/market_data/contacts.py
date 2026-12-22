@@ -25,6 +25,7 @@ from app.db.models import User, utcnow
 from app.db.session import get_db
 from . import models as m
 from .routes import EMAIL, emails, phones, source_of, view, website
+from .star_hotels import REGISTERED
 
 router = APIRouter(prefix='/api/v1/market-data', tags=['Market data'])
 public = APIRouter(prefix='/api/v1/public', tags=['Public'])
@@ -33,7 +34,7 @@ REASONS = ('unsubscribed', 'bounced', 'complaint', 'dnd', 'manual')
 REASON_NAMES = {'unsubscribed': 'Unsubscribed', 'bounced': 'Bounced', 'complaint': 'Complained', 'dnd': 'DND (NCPR)', 'manual': 'Do not contact'}
 BAD_EMAIL = ('invalid', 'no_mail_server')
 EXPORT_LIMIT = 200_000
-SORTS = {'name': 'name', 'kind': 'kind', 'city': 'city', 'locality': 'locality', 'pincode': 'pincode', 'cost_for_two': 'cost_for_two', 'updated_at': 'updated_at'}
+SORTS = {'name': 'name', 'kind': 'kind', 'stars': 'star_rank', 'city': 'city', 'locality': 'locality', 'pincode': 'pincode', 'cost_for_two': 'cost_for_two', 'updated_at': 'updated_at'}
 
 
 # ---------------------------------------------------------------- contact values
@@ -112,7 +113,7 @@ def email_verdict(address: str, domains: dict[str, bool | None]) -> str:
 
 
 # ---------------------------------------------------------------- places list and download
-def place_filters(user: User, city: str, q: str, contact: str) -> list:
+def place_filters(user: User, city: str, q: str, contact: str, stars: str = '') -> list:
     """Conditions shared by the places list and its download (the type is added separately so the list can count each type)."""
     O = m.MarketOutlet
     where = [O.company_id == user.company_id]
@@ -131,6 +132,15 @@ def place_filters(user: User, city: str, q: str, contact: str) -> list:
     elif contact == 'mailable':   # an email that is not known to be bad (blocked addresses are removed when the list is built)
         where.append(O.email != '')
         where.append(O.email_status.not_in(BAD_EMAIL))
+    if stars == 'classified':   # any official classification, including B&B and heritage
+        where.append(O.star_class != '')
+        where.append(~O.star_class.startswith(REGISTERED))
+    elif stars == 'registered':   # registered with the Ministry of Tourism (NIDHI directory) but not classified
+        where.append(O.star_class.startswith(REGISTERED))
+    elif stars.endswith('+'):
+        where.append(O.star_rank >= int(stars[0]))
+    elif stars:
+        where.append(O.star_rank == int(stars))
     return where
 
 
@@ -139,7 +149,7 @@ def place_row(o: m.MarketOutlet) -> dict[str, Any]:
             'state': o.state, 'pincode': o.pincode, 'address': o.address, 'latitude': o.latitude, 'longitude': o.longitude, 'hours': o.hours,
             'cost_for_two': o.cost_for_two, 'price_band': o.price_band, 'url': o.url, 'phone': o.phone, 'email': o.email, 'website': o.website,
             'email_status': o.email_status, 'source': source_of(o.source_id) if not o.source_id.startswith('MAN-') else 'Added by hand',
-            'edited': o.manual_edit}
+            'edited': o.manual_edit, 'contacts_from': o.contacts_from, 'star_class': o.star_class, 'star_rank': o.star_rank}
 
 
 def with_blocks(db: Session, company_id: uuid.UUID, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -160,13 +170,14 @@ def order(sort: str, direction: str):
 
 @router.get('/outlets')
 def list_outlets(city: str = Query('', max_length=100), kind: str = Query('', max_length=50), q: str = Query('', max_length=100),
-                 contact: str = Query('', pattern='^(|phone|email|any|mailable)$'), sort: str = Query('', pattern='^(|name|kind|city|locality|pincode|cost_for_two|updated_at)$'),
+                 contact: str = Query('', pattern='^(|phone|email|any|mailable)$'), sort: str = Query('', pattern='^(|name|kind|stars|city|locality|pincode|cost_for_two|updated_at)$'),
+                 stars: str = Query('', pattern='^(|classified|registered|[1-5]|[1-5]\\+)$'), 
                  direction: str = Query('asc', pattern='^(asc|desc)$'), page: int = Query(1, ge=1, le=100000), size: int = Query(50, ge=1, le=200),
                  user: User = Depends(view), db: Session = Depends(get_db)):
     """Every restaurant, hotel and other place in the market data, filtered by city, type, contact details and a search on name, locality,
     cuisine or pincode, sorted by any column."""
     O = m.MarketOutlet
-    base = place_filters(user, city, q, contact)
+    base = place_filters(user, city, q, contact, stars)
     kinds = [{'kind': k or 'other', 'count': n} for k, n in db.execute(select(O.kind, func.count()).where(*base).group_by(O.kind).order_by(func.count().desc()))]
     where = base + ([O.kind == ('' if kind == 'other' else kind)] if kind else [])
     total = db.scalar(select(func.count()).select_from(O).where(*where))
@@ -177,17 +188,18 @@ def list_outlets(city: str = Query('', max_length=100), kind: str = Query('', ma
 @router.get('/outlets/export.csv')
 def export_outlets(city: str = Query('', max_length=100), kind: str = Query('', max_length=50), q: str = Query('', max_length=100),
                    contact: str = Query('', pattern='^(|phone|email|any|mailable)$'), purpose: str = Query('', pattern='^(|mailer|calling)$'),
+                   stars: str = Query('', pattern='^(|classified|registered|[1-5]|[1-5]\\+)$'), 
                    user: User = Depends(view), db: Session = Depends(get_db)):
     """The filtered places as a CSV, up to 200,000 rows, with each record's source.
     purpose=mailer keeps only places with an email that may be mailed (not on the do-not-contact list, not known to bounce) and adds a
     personal unsubscribe link for each; purpose=calling keeps only phone numbers not on the do-not-contact list (DND included).
     Without a purpose, blocked emails and phones are still left out, so no download carries an address that must not be contacted."""
     O = m.MarketOutlet
-    where = place_filters(user, city, q, 'mailable' if purpose == 'mailer' else 'phone' if purpose == 'calling' else contact)
+    where = place_filters(user, city, q, 'mailable' if purpose == 'mailer' else 'phone' if purpose == 'calling' else contact, stars)
     where += [O.kind == ('' if kind == 'other' else kind)] if kind else []
     blocked_email, blocked_phone = all_blocked(db, user.company_id, 'email'), all_blocked(db, user.company_id, 'phone')
     company = user.company_id
-    cols = ['name', 'kind', 'phone', 'email', 'website', 'address', 'locality', 'city', 'state', 'pincode', 'latitude', 'longitude', 'cuisines', 'cost_for_two', 'url', 'source']
+    cols = ['name', 'kind', 'star_class', 'phone', 'email', 'website', 'address', 'locality', 'city', 'state', 'pincode', 'latitude', 'longitude', 'cuisines', 'cost_for_two', 'url', 'source']
     if purpose == 'mailer':
         cols.append('unsubscribe_url')
 

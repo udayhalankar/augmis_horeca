@@ -1,4 +1,5 @@
 """Supplier finder API: searches, leads (with evidence), review, one invitation per supplier, and opt-outs."""
+import re
 import secrets
 import uuid
 from email.message import EmailMessage
@@ -17,7 +18,8 @@ from app.sales import common as c
 from . import facts, models as m
 from .service import domain_of, opted_out
 
-router = APIRouter(prefix='/api/v1/supplier-finder', tags=['Supplier finder'])
+router = APIRouter(prefix='/api/v1/supplier-finder', tags=['Supplier finder'],
+                   dependencies=[Depends(require_permission('bi.access'))])  # AI agents: Business Intelligence, administrators only
 public = APIRouter(prefix='/api/v1/public/supplier-invites', tags=['Supplier finder'])
 view = require_permission('onboarding.view')
 manage = require_permission('onboarding.manage')
@@ -63,6 +65,7 @@ def search_out(s, detail=False):
 def lead_out(l):
     return {k: getattr(l, k) for k in ('id', 'search_id', 'company_name', 'website', 'domain', 'city', 'state', 'summary', 'supplies', 'business_type', 'fit', 'score',
                                        'reasons', 'gstins', 'fssai', 'certifications', 'emails', 'phones', 'sources', 'pages_checked', 'status',
+                                       'contact_persons', 'address', 'pincode', 'year_established', 'products',
                                        'duplicate_supplier_id', 'invite_email', 'invite_channel', 'invited_at', 'reviewed_at', 'note', 'created_at')}
 
 
@@ -128,6 +131,59 @@ def leads(status: Literal['all', 'new', 'approved', 'invited', 'rejected', 'dupl
     rows = db.scalars(base.order_by(m.Lead.score.desc(), m.Lead.created_at.desc()).offset((page - 1) * 20).limit(20))
     counts = dict(db.execute(select(m.Lead.status, func.count()).where(m.Lead.company_id == user.company_id).group_by(m.Lead.status)).all())
     return c.encode({'items': [lead_out(l) for l in rows], 'total': db.scalar(select(func.count()).select_from(base.subquery())), 'page': page, 'page_size': 20, 'counts': counts})
+
+
+CITY_ALIASES = {'delhi ncr': 'Delhi', 'new delhi': 'Delhi', 'navi mumbai': 'Mumbai', 'thane': 'Mumbai', 'bangalore': 'Bengaluru', 'gurgaon': 'Delhi',
+                'gurugram': 'Delhi', 'noida': 'Delhi', 'india': 'National', '': 'National'}
+
+
+MAIN_GROUPS = ('Disposables & packaging', 'Cleaning, hygiene & tissue', 'Amenities, linen & uniforms', 'Tableware, glassware & smallwares',
+               'Kitchen equipment & refrigeration', 'Furniture', 'Food & beverage distribution', 'Grocery & staples', 'Fruits & vegetables',
+               'Meat, poultry & seafood', 'Bakery ingredients', 'Beverages', 'Farmers (FPO)')
+
+
+def main_group(name: str) -> str:
+    """Fold a detailed product group (e.g. 'PET containers') into one of the main coverage groups."""
+    if name in MAIN_GROUPS: return name
+    low = name.lower()
+    if re.search(r'tissue|garbage|napkin|clean|hygien|sanit|mop', low): return 'Cleaning, hygiene & tissue'
+    if re.search(r'packag|container|cup|plate|bowl|box|foil|bag|lid|straw|cutlery|tray|pouch|film|bagasse|toothpick|skewer|disposable|chafing|biodegrad', low):
+        return 'Disposables & packaging'
+    if re.search(r'linen|towel|amenit|uniform|toiletr', low): return 'Amenities, linen & uniforms'
+    if re.search(r'crockery|glass|tableware|smallware', low): return 'Tableware, glassware & smallwares'
+    if re.search(r'kitchen|refrigerat|oven|equipment', low): return 'Kitchen equipment & refrigeration'
+    return 'Other'
+
+
+@router.get('/coverage')
+def coverage(user: User = Depends(view), db: Session = Depends(get_db)):
+    """Supplier leads per city and product group, next to each city's sales territories.
+    The target follows the owner's rule: 2 full-range suppliers for each A or B grade territory, 1 for each C grade territory."""
+    from app.market_data.models import MarketTerritory
+    cities: dict[str, dict] = {}
+    def city(name):
+        return cities.setdefault(name, {'city': name, 'grade': '', 'territories': 0, 'target': 0, 'leads': 0, 'approved': 0, 'groups': {}})
+    for name, grade, n in db.execute(select(MarketTerritory.city, MarketTerritory.grade, func.count()).where(MarketTerritory.company_id == user.company_id)
+                                     .group_by(MarketTerritory.city, MarketTerritory.grade)):
+        row = city(name)
+        row['grade'] = min(row['grade'] or grade, grade)
+        row['territories'] += n
+        row['target'] += n * (2 if grade in ('A', 'B') else 1)
+    groups: dict[str, int] = {}
+    leads = db.execute(select(m.Lead.city, m.Lead.status, m.Lead.supplies).where(m.Lead.company_id == user.company_id,
+                                                                                  m.Lead.status.in_(['new', 'approved', 'invited'])))
+    for name, status, supplies in leads:
+        row = city(CITY_ALIASES.get((name or '').strip().lower(), (name or '').strip()))
+        row['leads'] += 1
+        row['approved'] += status in ('approved', 'invited')
+        for g in {main_group(str(x)) for x in supplies or []}:
+            row['groups'][g] = row['groups'].get(g, 0) + 1
+            groups[g] = groups.get(g, 0) + 1
+    order = {'A': 0, 'B': 1, 'C': 2, '': 3}
+    rows = sorted(cities.values(), key=lambda r: (r['city'] == 'National', order.get(r['grade'], 3), -r['territories'], r['city']))
+    return {'groups': [g for g in (*MAIN_GROUPS, 'Other') if g in groups], 'cities': rows,
+            'totals': {'territories': sum(r['territories'] for r in rows), 'target': sum(r['target'] for r in rows), 'leads': sum(r['leads'] for r in rows),
+                       'approved': sum(r['approved'] for r in rows)}}
 
 
 @router.post('/leads/{ident}/review')

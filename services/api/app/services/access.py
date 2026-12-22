@@ -335,3 +335,9 @@ ROLE_DEFINITIONS['reclaim_manager'] = ('RECLAIM Manager', BASE | {'reclaim.view'
 ROLE_DEFINITIONS['reclaim_arbitrator'] = ('RECLAIM Arbitrator', BASE | {'reclaim.arbitrate'})   # sees only the disputes assigned to them
 ROLE_DEFINITIONS['reclaim_requester'] = ('RECLAIM Requester', {'reclaim.portal', 'reclaim.requester'})
 ROLE_DEFINITIONS['reclaim_provider'] = ('RECLAIM Provider', {'reclaim.portal', 'reclaim.provider'})
+
+# Business Intelligence (market data, places, territory planner and the AI agents) is for administrators only: the owner and
+# the system administrator. Added last so no role picks it up through a sweep of '.view' permissions.
+PERMISSIONS['bi.access'] = 'Use Business Intelligence: market data, places, territory planner and AI agents'
+for role in ('owner', 'system_admin'):
+    extend(role, {'bi.access'})

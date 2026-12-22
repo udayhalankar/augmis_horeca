@@ -19,7 +19,8 @@ from app.sales import common as c
 from . import models as m
 from .service import next_run
 
-router = APIRouter(prefix='/api/v1/competitor-watch', tags=['Competitor watch'])
+router = APIRouter(prefix='/api/v1/competitor-watch', tags=['Competitor watch'],
+                   dependencies=[Depends(require_permission('bi.access'))])  # AI agents: Business Intelligence, administrators only
 view = require_permission('masters.products.view')
 manage = require_permission('masters.products.manage')
 

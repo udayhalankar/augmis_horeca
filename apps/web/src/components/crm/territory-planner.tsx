@@ -42,12 +42,12 @@ function download(code: string, rows: Place[]) {
 
 const COLOURS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#17becf"];
 
-/** Only the business owner sees market data and territory planning. */
+/** Business Intelligence: administrators only (owner and system administrator). */
 export function TerritoryPlanner() {
   const { user } = useSession();
   if (!user) return null;
-  if (!hasPermission(user.permissions, "platform.owner.manage")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Territory planner</h1>
-    <p className="muted">Only the business owner can open this page.</p></div></div></div>;
+  if (!hasPermission(user.permissions, "bi.access")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Territory planner</h1>
+    <p className="muted">Only administrators can open this page (Business Intelligence).</p></div></div></div>;
   return <TerritoryPlannerPage />;
 }
 

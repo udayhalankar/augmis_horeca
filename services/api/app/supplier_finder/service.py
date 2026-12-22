@@ -133,7 +133,8 @@ def execute(db, search, transport=None, sleep=None, delay=5):
             lead = m.Lead(company_id=search.company_id, search_id=search.id, company_name=cand.company_name.strip()[:200], website=website[:300], domain=domain,
                           city=(cand.city or '')[:120], summary=(cand.supplies or '')[:2000],
                           sources=[{'url': cand.found_on, 'note': 'found in web search'}] if cand.found_on else [],
-                          gstins=[], fssai=[], certifications=[], emails=[], phones=[], pages_checked=[], supplies=[], reasons=[], fit=0, status='new', note='')
+                          gstins=[], fssai=[], certifications=[], emails=[], phones=[], pages_checked=[], supplies=[], reasons=[], fit=0, status='new', note='',
+                          contact_persons=[], address='', pincode='', year_established='', products=[])
             if website:
                 client = crawler.PoliteClient(f'{urlparse(website).scheme}://{urlparse(website).netloc}', delay, [], transport=transport, **({'sleep': sleep} if sleep else {}))
                 try:
@@ -149,6 +150,11 @@ def execute(db, search, transport=None, sleep=None, delay=5):
                                     lead.summary, lead.supplies, lead.business_type = prof.summary[:2000], prof.supplies[:8], prof.business_type[:40]
                                     lead.fit = max(0, min(100, prof.fit)); lead.note = prof.fit_reason[:500]
                                     if not prof.is_supplier: lead.note = ('Website does not look like a B2B supplier. ' + lead.note)[:500]
+                                    src = pages[-1] if pages else website
+                                    lead.contact_persons = [{'name': x.name[:120], 'designation': x.designation[:120], 'source': src} for x in prof.contact_persons[:10] if x.name.strip()]
+                                    lead.address, lead.year_established = prof.address[:500], prof.year_established[:10]
+                                    lead.pincode = prof.pincode if re.fullmatch(r'[1-9]\d{5}', prof.pincode or '') else ''
+                                    lead.products = [{'name': x.name[:200], 'category': x.category[:120], 'specs': x.specs[:300], 'url': ''} for x in prof.products[:40] if x.name.strip()]
                             except Exception as e: log.append({'step': 'profile', 'detail': f'{lead.company_name}: summary failed ({type(e).__name__})'})
                     else: lead.note = 'Website could not be read (robots.txt unavailable); facts not verified.'
                     log.append({'step': 'site', 'detail': f'{lead.company_name}: {len(lead.pages_checked)} pages read', 'url': website, 'requests': client.log[-8:]})

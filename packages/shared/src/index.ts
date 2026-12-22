@@ -156,10 +156,7 @@ export * from './auction-time';
 /** Business ownership is shared; permission-filtered consumers supply the actual links. */
 export const BUSINESS_NAVIGATION = [
  {label:'Enterprise / Control Tower',ids:['dashboard','owner','reports','operations']},
- {label:'Sales / O2C',ids:['crm','pricing','sales','commerce','store-products','product-approvals','market-data','places','territories'],children:[
-  {label:'Sales & CRM',ids:['crm','pricing','sales','commerce','store-products','product-approvals']},
-  {label:'Planning & Analytics',ids:['market-data','places','territories']}
- ]},
+ {label:'Sales / O2C',ids:['crm','pricing','sales','commerce','store-products','product-approvals']},
  {label:'Supply Chain',ids:['onboarding','sourcing','auctions','auction-board','srm','wms','logistics'],children:[
   {label:'SRM & Sourcing',ids:['onboarding','sourcing','auctions','auction-board']},
   {label:'Purchasing / P2P',ids:['srm']},
@@ -171,5 +168,9 @@ export const BUSINESS_NAVIGATION = [
  {label:'Customer Service',ids:['service']},
  {label:'Approvals',ids:['approvals']},
  {label:'Tasks & Documents',ids:['work','documents']},
- {label:'Administration',ids:['users','organisation','roles','admin','ai-agents','migration','events','audit','design-system']}
+ {label:'Business Intelligence',ids:['market-data','places','territories','ai-agents'],children:[
+  {label:'Planning & Analytics',ids:['market-data','places','territories']},
+  {label:'AI agents',ids:['ai-agents']}
+ ]},
+ {label:'Administration',ids:['users','organisation','roles','admin','migration','events','audit','design-system']}
 ] as const;

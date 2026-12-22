@@ -1,4 +1,5 @@
-"""The HORECA starter catalogue: one listing per product, with sizes, packs and materials as options (Magento / WooCommerce style).
+"""The HORECA starter catalogue: one listing per product, with sizes, packs, colours and weights as options (Magento / WooCommerce style).
+Different kinds, materials or fuels are separate products (see SPLIT at the end).
 
 Each listing becomes either a simple product (no options) or a configurable product whose option combinations each get their
 own SKU, so each can carry its own price and stock. Items are generic: no brands, suppliers or prices. HSN codes are
@@ -6,6 +7,7 @@ heading-level suggestions only where the whole listing shares one; GST rates are
 
 Single-use plastic items banned in India since 1 July 2022 (plastic cutlery, straws, stirrers, plates, cups and glasses,
 thermocol, carry bags under 120 micron) are deliberately left out."""
+import re
 from dataclasses import dataclass, field
 
 # (code, name, parent code or '')
@@ -86,7 +88,8 @@ CATEGORIES = [
     ('HM-HTL-HK', 'Housekeeping & operations', 'HM-HTL'),
     ('HM-HTL-SAFE', 'Safety & security', 'HM-HTL'),
     ('HM-HTL-BANQ', 'Banquet & buffet', 'HM-HTL'),
-    ('HM-HTL-OUT', 'Outdoor, pool, spa & fitness', 'HM-HTL'),
+    ('HM-HTL-OUT', 'Outdoor, pool & spa', 'HM-HTL'),
+    ('HM-HTL-FIT', 'Fitness equipment', 'HM-HTL'),
 ]
 
 CK, RE, CF, HO, BR, BK, CT = 'Cloud kitchen', 'Restaurant', 'Café', 'Hotel', 'Bar', 'Bakery', 'Caterer'
@@ -589,7 +592,10 @@ L('HM-HTL-ROOM', 'Tea and coffee tray set', [('Material', ['Wood', 'Leatherette'
 L('HM-HTL-ROOM', 'Thermos flask', [('Capacity', ['500 ml', '1 L'])], 'EA', '9617', HO)
 L('HM-HTL-ROOM', 'Electronic room safe', [('Size', ['Laptop size', 'Compact'])], 'EA', '8303', HO)
 L('HM-HTL-ROOM', 'Hair dryer', [('Type', ['Hand-held', 'Wall-mounted'])], 'EA', '8516', HO)
-L('HM-HTL-ROOM', 'Iron and ironing board', [('Item', ['Steam iron', 'Dry iron', 'Ironing board (compact)', 'Wall-mounted ironing board'])], 'EA', '8516', HO)
+L('HM-HTL-ROOM', 'Steam iron', [], 'EA', '8516', HO)
+L('HM-HTL-ROOM', 'Dry iron', [], 'EA', '8516', HO)
+L('HM-HTL-ROOM', 'Ironing board (compact)', [], 'EA', '9403', HO)
+L('HM-HTL-ROOM', 'Wall-mounted ironing board', [], 'EA', '9403', HO)
 L('HM-HTL-ROOM', 'Luggage rack', [('Type', ['Foldable', 'Bench', 'Wall-mounted']), ('Finish', ['Wood', 'Chrome', 'Leather straps'])], 'EA', '9403', HO)
 L('HM-HTL-ROOM', 'Luggage cover', [], 'EA', '4202', HO)
 L('HM-HTL-ROOM', 'Coat hangers', [('Material', ['Wood', 'Velvet', 'Anti-theft'])], 'PACK', '4421', HO, 'Pack of 10.')
@@ -739,5 +745,55 @@ L('HM-HTL-OUT', 'Pool cleaning kit', [('Type', ['Manual kit', 'Electric robotic 
 L('HM-HTL-OUT', 'Sauna bench', [], 'EA', '9403', HO)
 L('HM-HTL-OUT', 'Spa massage table', [('Type', ['Fixed', 'Portable'])], 'EA', '9402', HO)
 L('HM-HTL-OUT', 'Massage oil', [('Size', ['1 L', '5 L'])], 'EA', '3304', HO)
-L('HM-HTL-OUT', 'Fitness equipment', [('Item', ['Treadmill', 'Exercise cycle', 'Elliptical', 'Dumbbell set', 'Multi-gym'])], 'EA', '9506', HO)
+L('HM-HTL-FIT', 'Treadmill (commercial)', [], 'EA', '9506', HO)
+L('HM-HTL-FIT', 'Exercise cycle', [('Type', ['Upright', 'Recumbent'])], 'EA', '9506', HO)
+L('HM-HTL-FIT', 'Elliptical cross-trainer', [], 'EA', '9506', HO)
+L('HM-HTL-FIT', 'Dumbbell set with rack', [('Weight', ['2.5-10 kg', '2.5-25 kg'])], 'EA', '9506', HO)
+L('HM-HTL-FIT', 'Multi-gym station', [], 'EA', '9506', HO)
+L('HM-HTL-FIT', 'Yoga / exercise mat', [('Colour', ['Black', 'Blue', 'Purple'])], 'EA', '9506', HO)
 L('HM-HTL-OUT', 'Bicycle (guest use)', [], 'EA', '8712', HO)
+
+
+# ---------------------------------------------------------------- Separate products, not variants
+# Options whose values are different products (a silver-plated tray and a wooden tray are bought, stocked and approved separately)
+# become their own listings. Options that only change size, pack, count, colour, finish, scent or weight stay as variants.
+SPLIT = {'Type', 'Item', 'Material', 'Fuel', 'Heating', 'Heat', 'Style', 'Mode', 'Flavour', 'Top', 'Fill', 'Fabric', 'Form', 'Coating',
+         'Contents', 'Role', 'Frame', 'Steam', 'Dosing', 'Back', 'Door', 'Lid', 'Surface', 'Message'}
+# Item lists named as products in their own right; anything else becomes "Listing (Value)".
+ITEM_NAMES = {
+    'Wooden cutlery': lambda v: f'Wooden {v.lower()}',
+    'CPLA compostable cutlery': lambda v: f'CPLA compostable {v.lower()}',
+    'Steel cutlery': lambda v: f'{v} (stainless steel)',
+    'Portion pack': lambda v: f'{v.split(" ")[0]} portion pack{v[len(v.split(" ")[0]):]}' if v[0].isupper() and v != 'Coffee creamer' else 'Coffee creamer portion pack',
+    'Bar tool': lambda v: v,
+}
+
+
+def _plain(value):
+    value = re.sub(r'\s*\(([^)]*)\)', r' \1', value).strip()
+    return value if len(value) > 1 and (value[1].isupper() or value[1] == '-') else value[:1].lower() + value[1:]
+
+
+def _named(name, values):
+    if len(values) == 1 and name in ITEM_NAMES:
+        return ITEM_NAMES[name](values[0])
+    extra = ', '.join(_plain(v) for v in values)
+    return f'{name[:-1]}, {extra})' if name.endswith(')') else f'{name} ({extra})'
+
+
+def _split(listings):
+    out = []
+    for x in listings:
+        parts = [o for o in x.options if o[0] in SPLIT]
+        if not parts:
+            out.append(x)
+            continue
+        keep = [o for o in x.options if o[0] not in SPLIT]
+        combos = [[]]
+        for _, values in parts:
+            combos = [c + [v] for c in combos for v in values]
+        out += [Listing(x.sub, _named(x.name, c), list(keep), x.unit, x.hsn, x.buyers, x.desc) for c in combos]
+    return out
+
+
+LISTINGS[:] = _split(LISTINGS)

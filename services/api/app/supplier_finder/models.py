@@ -57,6 +57,11 @@ class Lead(Owned, Base):
     phones: Mapped[list] = mapped_column(JSONB, default=list)
     sources: Mapped[list] = mapped_column(JSONB, default=list)        # where the company was found (search results)
     pages_checked: Mapped[list] = mapped_column(JSONB, default=list)  # pages of its own site that were read
+    contact_persons: Mapped[list] = mapped_column(JSONB, default=list)  # [{name, designation, source}] as published on the site
+    address: Mapped[str] = mapped_column(String(500), default='')
+    pincode: Mapped[str] = mapped_column(String(6), default='')
+    year_established: Mapped[str] = mapped_column(String(10), default='')
+    products: Mapped[list] = mapped_column(JSONB, default=list)       # [{name, category, specs, url}] listed on the supplier's site
     status: Mapped[str] = mapped_column(String(12), default='new')
     duplicate_supplier_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('suppliers.id'))
     invite_email: Mapped[str] = mapped_column(String(254), default='')

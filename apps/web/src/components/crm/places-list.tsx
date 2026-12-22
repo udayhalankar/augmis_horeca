@@ -16,7 +16,7 @@ import "./market-data.css";
 
 type Place = { id: string; name: string; kind: string; cuisines: string; diet: string; locality: string; city: string; state: string; pincode: string | null;
   address: string; latitude: number | null; longitude: number | null; hours: string; cost_for_two: number | null; price_band: number | null; url: string;
-  phone: string; email: string; website: string; email_status: string; source: string; edited: boolean; blocked: Record<string, string> };
+  phone: string; email: string; website: string; email_status: string; source: string; edited: boolean; contacts_from?: string; star_class?: string; star_rank?: number; blocked: Record<string, string> };
 type PlaceFull = Place & { menu_items: string; source_id: string; pincode_source: string; pincode_confidence: number | null; email_checked_at: string | null;
   created_at: string; updated_at: string };
 type Places = { total: number; page: number; size: number; kinds: { kind: string; count: number }[]; items: Place[] };
@@ -35,7 +35,7 @@ const kindName = (k: string) => KIND[k] ?? k.replace(/-/g, " ");
 const safeUrl = (u: string) => /^https?:\/\//i.test(u) ? u : "";
 const REASON: Record<string, string> = { unsubscribed: "Unsubscribed", bounced: "Bounced", complaint: "Complained", dnd: "DND (NCPR)", manual: "Do not contact" };
 const EMAIL_STATUS: Record<string, string> = { valid: "Checked: mail server found", invalid: "Not a valid address", no_mail_server: "Domain takes no mail" };
-const SORT_KEY: Record<string, string> = { Name: "name", Type: "kind", City: "city", Locality: "locality", Pincode: "pincode", "Cost for two": "cost_for_two" };
+const SORT_KEY: Record<string, string> = { Name: "name", Type: "kind", Stars: "stars", City: "city", Locality: "locality", Pincode: "pincode", "Cost for two": "cost_for_two" };
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 
 function saveFile(name: string, rows: string[][]) {
@@ -47,13 +47,13 @@ function saveFile(name: string, rows: string[][]) {
   window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-/** Only the business owner sees market data. */
+/** Business Intelligence: administrators only (owner and system administrator). */
 export function PlacesList() {
   const { user } = useSession();
   const [tab, setTab] = useState<Tab>("places");
   if (!user) return null;
-  if (!hasPermission(user.permissions, "platform.owner.manage")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Places</h1>
-    <p className="muted">Only the business owner can open this page.</p></div></div></div>;
+  if (!hasPermission(user.permissions, "bi.access")) return <div className="mkd-page"><div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Places</h1>
+    <p className="muted">Only administrators can open this page (Business Intelligence).</p></div></div></div>;
   return <div className="mkd-page">
     <div className="page-heading"><div><p className="eyebrow">PLANNING &amp; ANALYTICS</p><h1>Places</h1>
       <p className="muted">Restaurants, hotels, caterers, cafés and other food places, with phone, email and GPS where known. Every mailer and calling list leaves out the addresses on the do-not-contact list.</p></div></div>
@@ -69,6 +69,7 @@ function PlacesTab() {
   const [city, setCity] = useState("");
   const [kind, setKind] = useState("");
   const [contact, setContact] = useState("");
+  const [stars, setStars] = useState("");
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -98,6 +99,7 @@ function PlacesTab() {
   if (kind) params.set("kind", kind);
   if (q) params.set("q", q);
   if (contact) params.set("contact", contact);
+  if (stars) params.set("stars", stars);
   const exportQuery = new URLSearchParams([...params].filter(([k]) => k !== "page" && k !== "size" && k !== "contact")).toString();
   if (sort && SORT_KEY[sort.column]) { params.set("sort", SORT_KEY[sort.column]); params.set("direction", sort.direction); }
   const key = `${params.toString()}#${reload}`;
@@ -136,6 +138,10 @@ function PlacesTab() {
         <option value="">Any</option><option value="any">Has phone or email</option><option value="phone">Has phone</option><option value="email">Has email</option>
         <option value="mailable">Email that can be mailed</option>
       </select></label>
+      <label>Star class<select value={stars} onChange={(e) => { setStars(e.target.value); setPage(1); }}>
+        <option value="">Any</option><option value="5">5-star</option><option value="4">4-star</option><option value="3">3-star</option>
+        <option value="3+">3-star and above</option><option value="classified">Any official classification</option><option value="registered">Registered with Ministry of Tourism, not classified</option>
+      </select></label>
       <label className="pl-search">Search<span><Search aria-hidden="true" /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Name, area, cuisine or 6-digit pincode" /></span></label>
       <button type="button" className="button-primary pl-add" onClick={() => setOpen({ mode: "add" })}><Plus aria-hidden="true" />Add place</button>
     </div>
@@ -155,10 +161,11 @@ function PlacesTab() {
     </div>}
     {error && <p role="alert" className="error-message">{error}</p>}
     <DataTable label="Places" pageSize={PAGE} sort={sort} onSort={(s) => { setSort(s); setPage(1); }}>
-      <thead><tr><th>Name</th><th>Type</th><th data-sort="off">Contact</th><th>City</th><th>Locality</th><th>Pincode</th><th data-sort="off">Cuisines</th><th className="num">Cost for two</th><th data-sort="off">Source</th><th data-sort="off" aria-label="Actions"></th></tr></thead>
+      <thead><tr><th>Name</th><th>Type</th><th>Stars</th><th data-sort="off">Contact</th><th>City</th><th>Locality</th><th>Pincode</th><th data-sort="off">Cuisines</th><th className="num">Cost for two</th><th data-sort="off">Source</th><th data-sort="off" aria-label="Actions"></th></tr></thead>
       <tbody>{(data?.items ?? []).map((p) => <tr key={p.id}>
         <td><strong>{p.name}</strong>{p.address && <small className="tp-address">{p.address}</small>}</td>
         <td>{ONE[p.kind] ?? kindName(p.kind)}</td>
+        <td>{p.star_class || "—"}</td>
         <td className="pl-contact"><Contacts place={p} /></td>
         <td>{p.city}</td><td>{p.locality || "—"}</td><td>{p.pincode || "—"}</td><td>{p.cuisines.replace(/,/g, ", ") || "—"}</td>
         <td className="num">{p.cost_for_two ? `₹${n(p.cost_for_two)}` : "—"}</td>
@@ -268,7 +275,7 @@ function PlaceDialog({ mode, id, onMode, onClose, onSaved }: { mode: "view" | "e
           {!p.phone && !p.email && !safeUrl(p.website) && <li className="muted">No contact details yet. Use Edit to add them.</li>}
         </ul>
         {p.menu_items && <><h3 className="pl-sub">Menu items</h3><p className="pl-menu">{p.menu_items}</p></>}
-        <p className="muted pl-meta">Source: {safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer">{p.source}</a> : p.source} ({p.source_id}){p.edited ? " · edited by hand, so later uploads leave it unchanged" : ""} · updated {new Date(p.updated_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
+        <p className="muted pl-meta">Source: {safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer">{p.source}</a> : p.source} ({p.source_id}){p.edited ? " · edited by hand, so later uploads leave it unchanged" : ""}{p.contacts_from ? ` · ${p.contacts_from.replace("website:", "read from its website:")}` : ""} · updated {new Date(p.updated_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
         <div className="pl-dialog-actions"><button type="button" className="button-primary" onClick={() => onMode("edit")}><Pencil aria-hidden="true" />Edit</button></div>
       </div>}
     </RecordDialog>;

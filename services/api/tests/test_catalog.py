@@ -61,6 +61,11 @@ def test_simple_product_url_key_visibility_and_related(client, shop):
     assert client.post('/api/v1/commerce/admin/catalog/products', headers=shop['owner'], json={**body, 'web': {'url_key': 'Bad Key'}}).status_code == 422
     listing = client.get('/api/v1/commerce/admin/catalog/products?q=Kraft', headers=shop['owner']).json()
     assert listing['items'][0]['name'] == 'Kraft napkin' and listing['items'][0]['live']
+    # Live products are approved but do not show under "Approved, not live"
+    assert listing['items'][0]['approved']
+    waiting = client.get('/api/v1/commerce/admin/catalog/products?q=Kraft&state=approved_not_live', headers=shop['owner']).json()
+    assert 'Kraft napkin' not in [i['name'] for i in waiting['items']]
+    assert client.get('/api/v1/commerce/admin/catalog/products?state=bogus', headers=shop['owner']).status_code == 422
 
 
 def test_virtual_products_are_never_published_and_quick_category(client, shop):

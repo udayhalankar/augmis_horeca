@@ -49,11 +49,12 @@ HM-FUR-TABLE,HM-FUR-TABLE,Tables,HM-FUR
 HM-HTL-BANQ,HM-HTL-BANQ,Banquet & buffet,HM-HTL
 HM-HTL-BATH,HM-HTL-BATH,Bathroom amenities & toiletries,HM-HTL
 HM-HTL-BFIX,HM-HTL-BFIX,Bathroom fixtures & accessories,HM-HTL
+HM-HTL-FIT,HM-HTL-FIT,Fitness equipment,HM-HTL
 HM-HTL-FURN,HM-HTL-FURN,Guestroom furniture,HM-HTL
 HM-HTL-HK,HM-HTL-HK,Housekeeping & operations,HM-HTL
 HM-HTL-LIGHT,HM-HTL-LIGHT,"Lighting, fans & climate",HM-HTL
 HM-HTL-LINEN,HM-HTL-LINEN,Bed & bath linen,HM-HTL
-HM-HTL-OUT,HM-HTL-OUT,"Outdoor, pool, spa & fitness",HM-HTL
+HM-HTL-OUT,HM-HTL-OUT,"Outdoor, pool & spa",HM-HTL
 HM-HTL-ROOM,HM-HTL-ROOM,Guestroom amenities,HM-HTL
 HM-HTL-SAFE,HM-HTL-SAFE,Safety & security,HM-HTL
 HM-KIT-KNIFE,HM-KIT-KNIFE,Knives & cutting boards,HM-KIT

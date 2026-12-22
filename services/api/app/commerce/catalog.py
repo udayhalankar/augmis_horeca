@@ -617,8 +617,9 @@ def stock_totals(db, company_id, product_ids):
     return {p: {'available': float(q - r), 'on_hand': float(q)} for p, q, r in rows}
 
 
-def readiness(db, row, image_count, family=None):
-    """Why a product is or is not live in the storefront. Blocking issues hide it; advice does not."""
+def readiness(db, row, image_count, family=None, uoms=None):
+    """Why a product is or is not live in the storefront. Blocking issues hide it; advice does not.
+    `uoms` (id -> is_active) saves a lookup per row when many products are checked at once."""
     issues = []
     def add(code, label, blocking=True): issues.append({'code': code, 'label': label, 'blocking': blocking})
     if not row.is_active: add('inactive', 'Product is inactive')
@@ -626,7 +627,8 @@ def readiness(db, row, image_count, family=None):
     if not row.in_catalogue: add('not_in_catalogue', 'Not in catalogue')
     if row.catalogue_status != 'approved': add('not_approved', f'Catalogue status is {row.catalogue_status}')
     if not row.sales_eligible: add('not_sellable', 'Not sales eligible')
-    if not db.get(master.Uom, row.sales_uom_id).is_active: add('uom_inactive', 'Sales UOM is inactive')
+    uom_active = uoms[row.sales_uom_id] if uoms is not None and row.sales_uom_id in uoms else db.get(master.Uom, row.sales_uom_id).is_active
+    if not uom_active: add('uom_inactive', 'Sales UOM is inactive')
     if not row.publish_to_ecommerce: add('unpublished', 'Not published to the storefront')
     web = product_web(row)
     if web['visibility'] == 'none' and not family: add('hidden', 'Visibility is “Not visible individually”')
@@ -636,13 +638,16 @@ def readiness(db, row, image_count, family=None):
     return issues
 
 
-def _row(db, kind, item, kids, images, stock):
+def _row(db, kind, item, kids, images, stock, uoms=None, categories=None):
     rows = [item] if kind == 'product' else kids
-    issues = readiness(db, rows[0], len(images.get(rows[0].id, [])), item if kind == 'family' else None) if rows else [{'code': 'no_variants', 'label': 'No variants', 'blocking': True}]
-    live = kind == 'family' and any(not [i for i in readiness(db, r, 1, item) if i['blocking']] for r in kids) or (kind == 'product' and not [i for i in issues if i['blocking']])
+    issues = readiness(db, rows[0], len(images.get(rows[0].id, [])), item if kind == 'family' else None, uoms) if rows else [{'code': 'no_variants', 'label': 'No variants', 'blocking': True}]
+    live = kind == 'family' and any(not [i for i in readiness(db, r, 1, item, uoms) if i['blocking']] for r in kids) or (kind == 'product' and not [i for i in issues if i['blocking']])
     first = rows[0] if rows else None
     image = next((images[r.id][0] for r in rows if images.get(r.id)), None)
-    category = db.get(master.ProductCategory, first.category_id) if first and first.category_id else None
+    if first and first.category_id and categories is not None and first.category_id in categories:
+        category = categories[first.category_id]
+    else:
+        category = db.get(master.ProductCategory, first.category_id) if first and first.category_id else None
     web = product_web(item) if kind == 'product' else family_web(item)
     prices = [r.standard_selling_price for r in rows]
     return {'kind': 'configurable' if kind == 'family' else ('virtual' if item.item_type == 'service' else 'simple'), 'id': item.id, 'code': item.code, 'name': item.name,
@@ -650,7 +655,7 @@ def _row(db, kind, item, kids, images, stock):
         'image_id': image, 'image_product_id': next((r.id for r in rows if images.get(r.id)), None), 'category': category.name if category else '',
         'price_from': min(prices) if prices else None, 'price_to': max(prices) if prices else None, 'variant_count': len(kids) if kind == 'family' else None,
         'stock': sum(stock.get(r.id, {}).get('available', 0) for r in rows), 'visibility': web['visibility'], 'url_key': url_key(item),
-        'is_active': any(r.is_active for r in rows), 'live': live, 'issues': issues if kind == 'product' else [i for i in issues if i['code'] in ('unpublished', 'not_approved', 'no_category', 'no_image')],
+        'is_active': any(r.is_active for r in rows), 'live': live, 'approved': bool(rows) and all(r.catalogue_status == 'approved' for r in rows if r.is_active), 'issues': issues if kind == 'product' else [i for i in issues if i['code'] in ('unpublished', 'not_approved', 'no_category', 'no_image')],
         'updated_at': item.updated_at}
 
 
@@ -667,7 +672,7 @@ def _set_row(db, family, images):
     category = db.get(master.ProductCategory, uuid.UUID(str(web['category_id']))) if web['category_id'] else None
     return {'kind': web['kind'], 'id': family.id, 'code': family.code, 'name': family.name, 'image_id': image[1], 'image_product_id': image[0], 'category': category.name if category else '',
         'price_from': None, 'price_to': None, 'variant_count': len(rows), 'stock': 0, 'visibility': web['visibility'], 'url_key': url_key(family), 'is_active': family.is_active,
-        'live': family.is_active and not [i for i in issues if i['blocking']], 'issues': issues, 'updated_at': family.updated_at}
+        'live': family.is_active and not [i for i in issues if i['blocking']], 'approved': False, 'issues': issues, 'updated_at': family.updated_at}
 
 
 def admin_list(db, user, q='', state='all', kind='all', page=1):
@@ -689,11 +694,14 @@ def admin_list(db, user, q='', state='all', kind='all', page=1):
         if not q or q.lower() in f.name.lower() or q.lower() in f.code.lower()]
     ids = {r.id for r in rows}
     images = images_for(db, company, ids); stock = stock_totals(db, company, ids)
-    items = [_row(db, k, i, kids, images, stock) for k, i, kids in entries_] + [_set_row(db, f, images) for f in sets]
+    uoms = dict(db.execute(select(master.Uom.id, master.Uom.is_active)).all())
+    categories = {x.id: x for x in db.scalars(select(master.ProductCategory).where(master.ProductCategory.company_id == company))}
+    items = [_row(db, k, i, kids, images, stock, uoms, categories) for k, i, kids in entries_] + [_set_row(db, f, images) for f in sets]
     items.sort(key=lambda r: r['updated_at'], reverse=True)
     if kind != 'all': items = [i for i in items if i['kind'] == kind]
     if state == 'live': items = [i for i in items if i['live']]
     elif state == 'not_live': items = [i for i in items if not i['live'] and i['is_active']]
+    elif state == 'approved_not_live': items = [i for i in items if i['approved'] and not i['live'] and i['is_active']]
     elif state == 'attention': items = [i for i in items if i['issues']]
     counts = {'all': len(entries_)}
     size = 25
@@ -865,7 +873,7 @@ def meta(user: User = Depends(view)):
 
 
 @router.get('/commerce/admin/catalog/products')
-def list_products(q: str = Query(default='', max_length=100), state: Literal['all', 'live', 'not_live', 'attention'] = 'all',
+def list_products(q: str = Query(default='', max_length=100), state: Literal['all', 'live', 'not_live', 'approved_not_live', 'attention'] = 'all',
         kind: Literal['all', 'simple', 'virtual', 'configurable', 'grouped', 'bundle'] = 'all', page: int = Query(default=1, ge=1, le=10000),
         user: User = Depends(view), db: Session = Depends(get_db)):
     return admin_list(db, user, q, state, kind, page)
