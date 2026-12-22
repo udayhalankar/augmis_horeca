@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buyer Team &amp; Roles</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#17243a;--muted:#64748b;--line:#e3eaf3;--accent:#2563eb;--soft:#eff6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{background:#101d33;color:#fff;padding:22px clamp(18px,4vw,48px);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}header p{margin:4px 0 0;color:#b8c7dd;font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap}button,.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;background:#e8eef7;color:#20314c}
+button.primary{background:#3b82f6;color:#fff}main{max-width:1250px;margin:24px auto;padding:0 18px}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.pill{background:#eaf2ff;color:#1d4ed8;padding:7px 11px;border-radius:999px;font-size:12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 5px 18px #17243a0a}
+h2{font-size:16px;margin:0 0 12px}ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-top:1px solid var(--line);color:#334155}li:first-child{border-top:0}
+label{display:flex;gap:9px;align-items:flex-start}input[type=checkbox]{margin-top:4px;accent-color:var(--accent)}
+textarea{width:100%;min-height:66px;margin-top:12px;border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit;resize:vertical}
+footer{max-width:1250px;margin:18px auto 40px;padding:0 18px;color:var(--muted);font-size:12px}
+@media(max-width:600px){header{align-items:flex-start}h1{font-size:19px}}
+</style></head><body>
+<header><div><h1>Buyer Team &amp; Roles</h1><p>Team membership and access control · Reverse Auction Workspace</p></div>
+<nav><button onclick="history.back()">Back</button><button onclick="window.print()">Print</button><button class="primary" onclick="saveDemo()">Save demo</button></nav></header>
+<main><div class="summary"><span class="pill">Prototype UI</span><span class="pill">Responsive layout</span><span class="pill">Demo interactions</span></div>
+<div class="grid"><section class="card"><h2>Team Members</h2><ul><li><label><input type="checkbox"> Procurement Lead · Auction owner</label></li><li><label><input type="checkbox"> Category Manager · Evaluator</label></li><li><label><input type="checkbox"> Legal Reviewer · Contract review</label></li><li><label><input type="checkbox"> Finance Approver · Financial approval</label></li></ul><textarea placeholder="Add notes for team members..."></textarea></section><section class="card"><h2>Role Permissions</h2><ul><li><label><input type="checkbox"> Create / edit auctions</label></li><li><label><input type="checkbox"> Invite suppliers</label></li><li><label><input type="checkbox"> View bids</label></li><li><label><input type="checkbox"> Evaluate suppliers</label></li><li><label><input type="checkbox"> Approve contracts</label></li></ul><textarea placeholder="Add notes for role permissions..."></textarea></section><section class="card"><h2>Approvers</h2><ul><li><label><input type="checkbox"> Assign approver</label></li><li><label><input type="checkbox"> Set approval limit</label></li><li><label><input type="checkbox"> Activate / deactivate member</label></li></ul><textarea placeholder="Add notes for approvers..."></textarea></section></div></main>
+<footer>Standalone HTML prototype. Connect authentication, APIs, database persistence, file storage, notifications and server-side validation before production use.</footer>
+<script>
+function saveDemo(){const state=[...document.querySelectorAll('input[type=checkbox]')].map(x=>x.checked);alert('Demo state captured ('+state.filter(Boolean).length+' items checked). Connect an API to persist data.');}
+</script></body></html>

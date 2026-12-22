@@ -99,3 +99,14 @@
 
 .sf-pick { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; color: var(--muted, #5b6474); }
 .sf-pick select { min-width: 10rem; max-width: 16rem; }
+
+.sf-head-actions { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
+.sf-edit { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; font-size: 0.8125rem; }
+.sf-edit svg { width: 0.9rem; height: 0.9rem; }
+.sf-editor h3 { margin: 0 0 0.75rem; }
+.sf-editor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.sf-editor-grid label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; font-weight: 600; }
+.sf-editor-grid label small { font-weight: 400; color: var(--muted, #5b6474); }
+.sf-editor-grid .is-wide { grid-column: 1 / -1; }
+.sf-editor-grid textarea { font: inherit; resize: vertical; }
+.sf-history{grid-column:1/-1}

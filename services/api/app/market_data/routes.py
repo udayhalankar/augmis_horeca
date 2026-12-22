@@ -87,7 +87,7 @@ def summary(user: User = Depends(view), db: Session = Depends(get_db)):
     O = m.MarketOutlet
     cities = db.execute(select(O.city, func.count(), func.count(O.pincode), func.max(O.updated_at), func.count().filter(O.pincode_source == 'address'),
                                func.count().filter(O.pincode_source == 'nearby'))
-                        .where(m.MarketOutlet.company_id == user.company_id).group_by(m.MarketOutlet.city).order_by(func.count().desc())).all()
+                        .where(m.MarketOutlet.company_id == user.company_id, m.MarketOutlet.is_active).group_by(m.MarketOutlet.city).order_by(func.count().desc())).all()
     A = m.PincodeArea
     areas = db.execute(select(func.count(), func.coalesce(func.sum(A.population), 0), func.max(A.population_year), func.max(A.updated_at))).one()
     return {'post_offices': {'offices': offices[0], 'pincodes': offices[1], 'states': offices[2], 'updated_at': offices[3]},
@@ -248,7 +248,7 @@ def territory_map(city: str = Query(max_length=100), user: User = Depends(view),
                       .join(P, P.pincode == A.pincode).join(T, T.id == P.territory_id)
                       .where(P.company_id == user.company_id, T.company_id == user.company_id, T.city == city)).all()
     O = m.MarketOutlet
-    outlets = dict(db.execute(select(O.pincode, func.count()).where(O.company_id == user.company_id, O.pincode.in_([r[0] for r in rows]))
+    outlets = dict(db.execute(select(O.pincode, func.count()).where(O.company_id == user.company_id, O.is_active, O.pincode.in_([r[0] for r in rows]))
                               .group_by(O.pincode)).all()) if rows else {}
     features = [{'type': 'Feature', 'geometry': boundary,
                  'properties': {'pincode': pin, 'territory': code, 'territory_name': name, 'colour': colour, 'people': people or 0,
@@ -289,7 +289,7 @@ def territory_outlets(code: str, q: str = Query('', max_length=100), kind: str =
     if not territory:
         fail(404, 'territory_missing', 'Territory not found.')
     pins = select(P.pincode).where(P.company_id == user.company_id, P.territory_id == territory.id)
-    base = [O.company_id == user.company_id, O.pincode.in_(pins)]
+    base = [O.company_id == user.company_id, O.is_active, O.pincode.in_(pins)]
     kinds = [{'kind': k or 'other', 'count': n} for k, n in db.execute(select(O.kind, func.count()).where(*base).group_by(O.kind).order_by(func.count().desc()))]
     where = list(base)
     if kind:

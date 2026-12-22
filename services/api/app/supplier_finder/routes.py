@@ -44,6 +44,47 @@ class ReviewInput(Input):
     note: str = Field(default='', max_length=500)
 
 
+class PersonInput(Input):
+    name: str = Field(min_length=2, max_length=120)
+    designation: str = Field(default='', max_length=120)
+
+
+class LeadEdit(Input):
+    """Corrections the owner makes to what was read from a supplier's website."""
+    company_name: str = Field(min_length=2, max_length=200)
+    website: str = Field(default='', max_length=300)
+    city: str = Field(default='', max_length=120)
+    state: str = Field(default='', max_length=80)
+    address: str = Field(default='', max_length=500)
+    pincode: str = Field(default='', pattern=r'^(\d{6})?$')
+    business_type: str = Field(default='', max_length=40)
+    supplies: list[str] = Field(default_factory=list, max_length=30)
+    emails: list[str] = Field(default_factory=list, max_length=20)
+    phones: list[str] = Field(default_factory=list, max_length=20)
+    contact_persons: list[PersonInput] = Field(default_factory=list, max_length=20)
+    products: list[str] = Field(default_factory=list, max_length=300)
+
+    @field_validator('emails')
+    @classmethod
+    def _emails(cls, v):
+        out = []
+        for e in v:
+            e = e.strip().lower()
+            if e and not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', e): raise ValueError(f'{e} is not an e-mail address')
+            if e and e not in out: out.append(e)
+        return out
+
+    @field_validator('phones')
+    @classmethod
+    def _phones(cls, v):
+        out = []
+        for p in v:
+            p = p.strip()
+            if p and len(re.sub(r'\D', '', p)) not in range(8, 14): raise ValueError(f'{p} is not a phone number')
+            if p and p not in out: out.append(p)
+        return out
+
+
 class InviteInput(Input):
     email: str = Field(max_length=254, pattern=r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
     channel: Literal['email', 'manual'] = 'email'
@@ -209,6 +250,33 @@ def review(ident: uuid.UUID, data: ReviewInput, user: User = Depends(manage), db
     if l.status == 'duplicate' and data.status == 'approved': fail(409, 'lead_duplicate', 'This company is already one of your suppliers.')
     l.status, l.reviewed_by, l.reviewed_at = data.status, user.id, utcnow()
     if data.note.strip(): l.note = data.note.strip()
+    db.commit()
+    return c.encode(lead_out(l))
+
+
+@router.put('/leads/{ident}')
+def edit_lead(ident: uuid.UUID, data: LeadEdit, user: User = Depends(manage), db: Session = Depends(get_db)):
+    """Correct a lead by hand. Facts that are kept keep the page they came from; new or changed ones are marked as entered by hand."""
+    l = _lead(db, user, ident)
+    by_hand = 'entered by hand'
+    website = data.website.strip()
+    if website and not re.match(r'^https?://', website): website = 'https://' + website
+    domain = domain_of(website) if website else ''
+    if domain and domain != l.domain and db.scalar(select(m.Lead.id).where(m.Lead.company_id == user.company_id, m.Lead.domain == domain, m.Lead.id != l.id).limit(1)):
+        fail(409, 'lead_exists', f'Another lead already has the website {domain}.')
+    old_emails = {e['email']: e for e in l.emails or []}
+    old_phones = {p['phone']: p for p in l.phones or []}
+    old_people = {p['name']: p for p in l.contact_persons or []}
+    old_products = {p['name']: p for p in l.products or []}
+    l.company_name, l.website, l.domain = data.company_name.strip(), website, domain
+    l.city, l.state, l.address, l.pincode, l.business_type = data.city.strip(), data.state.strip(), data.address.strip(), data.pincode, data.business_type.strip()
+    l.supplies = [x.strip() for x in data.supplies if x.strip()]
+    l.emails = [old_emails.get(e) or {'email': e, 'kind': facts.business_email(e, domain), 'source': by_hand} for e in data.emails]
+    l.phones = [old_phones.get(p) or {'phone': p, 'source': by_hand} for p in data.phones]
+    l.contact_persons = [{**old_people[p.name.strip()], 'designation': p.designation.strip()} if p.name.strip() in old_people
+                         else {'name': p.name.strip(), 'designation': p.designation.strip(), 'source': by_hand} for p in data.contact_persons]
+    names = list(dict.fromkeys(x.strip() for x in data.products if x.strip()))
+    l.products = [old_products.get(n) or {'name': n, 'category': '', 'specs': '', 'url': ''} for n in names]
     db.commit()
     return c.encode(lead_out(l))
 

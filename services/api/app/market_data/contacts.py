@@ -113,10 +113,11 @@ def email_verdict(address: str, domains: dict[str, bool | None]) -> str:
 
 
 # ---------------------------------------------------------------- places list and download
-def place_filters(user: User, city: str, q: str, contact: str, stars: str = '') -> list:
-    """Conditions shared by the places list and its download (the type is added separately so the list can count each type)."""
+def place_filters(user: User, city: str, q: str, contact: str, stars: str = '', deleted: bool = False) -> list:
+    """Conditions shared by the places list and its download (the type is added separately so the list can count each type).
+    Deleted (archived) places are left out unless deleted=True, which lists only them."""
     O = m.MarketOutlet
-    where = [O.company_id == user.company_id]
+    where = [O.company_id == user.company_id, O.is_active.is_(not deleted)]
     if city:
         where.append(O.city == city)
     if q.strip():
@@ -171,13 +172,13 @@ def order(sort: str, direction: str):
 @router.get('/outlets')
 def list_outlets(city: str = Query('', max_length=100), kind: str = Query('', max_length=50), q: str = Query('', max_length=100),
                  contact: str = Query('', pattern='^(|phone|email|any|mailable)$'), sort: str = Query('', pattern='^(|name|kind|stars|city|locality|pincode|cost_for_two|updated_at)$'),
-                 stars: str = Query('', pattern='^(|classified|registered|[1-5]|[1-5]\\+)$'), 
+                 stars: str = Query('', pattern='^(|classified|registered|[1-5]|[1-5]\\+)$'), deleted: bool = False,
                  direction: str = Query('asc', pattern='^(asc|desc)$'), page: int = Query(1, ge=1, le=100000), size: int = Query(50, ge=1, le=200),
                  user: User = Depends(view), db: Session = Depends(get_db)):
     """Every restaurant, hotel and other place in the market data, filtered by city, type, contact details and a search on name, locality,
     cuisine or pincode, sorted by any column."""
     O = m.MarketOutlet
-    base = place_filters(user, city, q, contact, stars)
+    base = place_filters(user, city, q, contact, stars, deleted)
     kinds = [{'kind': k or 'other', 'count': n} for k, n in db.execute(select(O.kind, func.count()).where(*base).group_by(O.kind).order_by(func.count().desc()))]
     where = base + ([O.kind == ('' if kind == 'other' else kind)] if kind else [])
     total = db.scalar(select(func.count()).select_from(O).where(*where))
@@ -279,7 +280,7 @@ def one(db: Session, user: User, outlet_id: uuid.UUID) -> m.MarketOutlet:
 
 def full(db: Session, user: User, o: m.MarketOutlet) -> dict[str, Any]:
     r = with_blocks(db, user.company_id, [place_row(o)])[0]
-    return {**r, 'menu_items': o.menu_items, 'source_id': o.source_id, 'pincode_source': o.pincode_source, 'pincode_confidence': o.pincode_confidence,
+    return {**r, 'is_active': o.is_active, 'menu_items': o.menu_items, 'source_id': o.source_id, 'pincode_source': o.pincode_source, 'pincode_confidence': o.pincode_confidence,
             'email_checked_at': o.email_checked_at, 'created_at': o.created_at, 'updated_at': o.updated_at}
 
 
@@ -306,6 +307,24 @@ def add_outlet(data: PlaceInput, user: User = Depends(view), db: Session = Depen
     o = m.MarketOutlet(company_id=user.company_id, source_id='MAN-' + uuid.uuid4().hex[:20], name=data.name, created_at=utcnow())
     apply(o, data)
     db.add(o)
+    db.commit()
+    return full(db, user, o)
+
+
+@router.delete('/outlets/{outlet_id}')
+def delete_outlet(outlet_id: uuid.UUID, user: User = Depends(view), db: Session = Depends(get_db)):
+    """Delete a place from the lists. Places are archived, never erased: the change history keeps who did it and when, and Restore brings it back.
+    It is also marked as edited by hand, so a later upload of the same source file does not bring it back."""
+    o = one(db, user, outlet_id)
+    o.is_active, o.manual_edit, o.updated_at = False, True, utcnow()
+    db.commit()
+    return full(db, user, o)
+
+
+@router.post('/outlets/{outlet_id}/restore')
+def restore_outlet(outlet_id: uuid.UUID, user: User = Depends(view), db: Session = Depends(get_db)):
+    o = one(db, user, outlet_id)
+    o.is_active, o.updated_at = True, utcnow()
     db.commit()
     return full(db, user, o)
 
@@ -411,7 +430,7 @@ class CheckPlaces(BaseModel):
 def check_outlet_emails(data: CheckPlaces, user: User = Depends(view), db: Session = Depends(get_db)):
     """Check the places' email addresses: well formed, and the domain has a mail server. Up to 50,000 at a time; run again for the rest."""
     O = m.MarketOutlet
-    where = [O.company_id == user.company_id, O.email != '']
+    where = [O.company_id == user.company_id, O.is_active, O.email != '']
     if data.city:
         where.append(O.city == data.city)
     if not data.recheck:

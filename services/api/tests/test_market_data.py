@@ -150,8 +150,10 @@ def test_duplicate_outlets_are_merged_keeping_the_most_complete_record(client, a
     assert r.status_code == 200, r.text
     assert r.json()['merged'] == 2
     db.expire_all()
-    left = set(db.scalars(select(m.MarketOutlet.source_id).where(m.MarketOutlet.source_id.in_([x['id'] for x in rows]))))
+    left = set(db.scalars(select(m.MarketOutlet.source_id).where(m.MarketOutlet.source_id.in_([x['id'] for x in rows]), m.MarketOutlet.is_active)))
     assert left == {'DUP-2', 'DUP-3', 'HIN-1', 'HIN-2'}
+    # Duplicates are archived, not erased.
+    assert set(db.scalars(select(m.MarketOutlet.source_id).where(m.MarketOutlet.source_id.in_([x['id'] for x in rows]), ~m.MarketOutlet.is_active))) == {'DUP-1', 'HIN-3'}
 
 
 def test_places_list_filters_by_city_type_and_search_and_names_the_source(client, accounts):
@@ -377,3 +379,40 @@ def test_business_intelligence_is_for_administrators_only(client, accounts, db):
         as_user(client, accounts, key)
         for path in ('/api/v1/market-data/summary', '/api/v1/competitor-watch/status', '/api/v1/supplier-finder/searches'):
             assert client.get(path).status_code == 403, (key, path)
+
+
+def test_deleting_a_place_archives_it_with_history_and_it_can_be_restored(client, accounts, db):
+    from sqlalchemy import text
+    as_user(client, accounts)
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': [row('DEL-1', 'Gone Cafe', city='Delpur'), row('DEL-2', 'Stay Cafe', city='Delpur')]})
+    names = lambda qs='': {i['name'] for i in client.get(f'/api/v1/market-data/outlets?city=Delpur{qs}').json()['items']}
+    gone = next(i for i in client.get('/api/v1/market-data/outlets?city=Delpur&q=Gone').json()['items'])
+    r = client.delete(f"/api/v1/market-data/outlets/{gone['id']}")
+    assert r.status_code == 200 and r.json()['is_active'] is False
+    assert names() == {'Stay Cafe'} and names('&deleted=true') == {'Gone Cafe'}
+    # A later upload of the same file does not bring it back, and the record itself can never be erased.
+    client.post('/api/v1/market-data/outlets/batch', json={'rows': [row('DEL-1', 'Gone Cafe', city='Delpur')]})
+    assert names() == {'Stay Cafe'}
+    try:
+        with db.begin_nested():
+            db.execute(text('DELETE FROM market_outlets WHERE id = :i'), {'i': gone['id']})
+        raise AssertionError('a place was erased')
+    except Exception as e:
+        assert 'cannot be deleted' in str(e)
+    db.rollback()
+    history = db.execute(text("SELECT action, actor_id FROM audit_events WHERE entity_type = 'market_outlets' AND entity_id = :i ORDER BY created_at"), {'i': gone['id']}).all()
+    assert [a for a, _ in history] == ['record.deactivated'] and history[0][1] is not None
+    assert client.post(f"/api/v1/market-data/outlets/{gone['id']}/restore").json()['is_active'] is True
+    assert names() == {'Stay Cafe', 'Gone Cafe'}
+
+
+def test_every_business_table_keeps_a_change_history(db):
+    """New tables get no history automatically: a migration must add the nexa_changes trigger (see 20270109_audit_all_tables)."""
+    from sqlalchemy import text
+    missing = db.execute(text("""
+        SELECT DISTINCT c.table_name FROM information_schema.columns c
+        WHERE c.table_schema = 'public' AND c.column_name = 'company_id'
+          AND c.table_name NOT IN ('audit_events', 'roles', 'reclaim_phone_codes')
+          AND EXISTS (SELECT 1 FROM information_schema.columns d WHERE d.table_schema = 'public' AND d.table_name = c.table_name AND d.column_name = 'id')
+          AND NOT EXISTS (SELECT 1 FROM information_schema.triggers t WHERE t.event_object_table = c.table_name AND t.trigger_name = 'nexa_changes')""")).scalars().all()
+    assert missing == []

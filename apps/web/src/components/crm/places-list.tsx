@@ -3,7 +3,8 @@
 // one place at a time (view, edit, add); the do-not-contact list; and the check every mailing list goes through before it is sent.
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { Ban, Download, ExternalLink, Eye, Mail, MailCheck, Pencil, Phone, Plus, Search, ShieldCheck, Store, Trash2, Upload } from "lucide-react";
+import { Ban, Download, ExternalLink, Eye, Mail, MailCheck, Pencil, Phone, Plus, RotateCcw, Search, ShieldCheck, Store, Trash2, Upload } from "lucide-react";
+import { RecordHistory } from "@/components/masters/record-history";
 import { hasPermission } from "@nexahoreca/shared";
 import { api } from "@/lib/api";
 import { useSession } from "@/components/session-provider";
@@ -17,7 +18,7 @@ import "./market-data.css";
 type Place = { id: string; name: string; kind: string; cuisines: string; diet: string; locality: string; city: string; state: string; pincode: string | null;
   address: string; latitude: number | null; longitude: number | null; hours: string; cost_for_two: number | null; price_band: number | null; url: string;
   phone: string; email: string; website: string; email_status: string; source: string; edited: boolean; contacts_from?: string; star_class?: string; star_rank?: number; blocked: Record<string, string> };
-type PlaceFull = Place & { menu_items: string; source_id: string; pincode_source: string; pincode_confidence: number | null; email_checked_at: string | null;
+type PlaceFull = Place & { is_active: boolean; menu_items: string; source_id: string; pincode_source: string; pincode_confidence: number | null; email_checked_at: string | null;
   created_at: string; updated_at: string };
 type Places = { total: number; page: number; size: number; kinds: { kind: string; count: number }[]; items: Place[] };
 type Summary = { outlets: { city: string; count: number }[]; outlet_total: number };
@@ -70,6 +71,8 @@ function PlacesTab() {
   const [kind, setKind] = useState("");
   const [contact, setContact] = useState("");
   const [stars, setStars] = useState("");
+  const [deleted, setDeleted] = useState(false);
+  const [notice, setNotice] = useState("");
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -100,6 +103,7 @@ function PlacesTab() {
   if (q) params.set("q", q);
   if (contact) params.set("contact", contact);
   if (stars) params.set("stars", stars);
+  if (deleted) params.set("deleted", "true");
   const exportQuery = new URLSearchParams([...params].filter(([k]) => k !== "page" && k !== "size" && k !== "contact")).toString();
   if (sort && SORT_KEY[sort.column]) { params.set("sort", SORT_KEY[sort.column]); params.set("direction", sort.direction); }
   const key = `${params.toString()}#${reload}`;
@@ -120,6 +124,17 @@ function PlacesTab() {
       setChecking({ busy: false, message: `Checked ${n(r.checked)} places${city ? ` in ${city}` : ""}: ${n(r.valid)} have a working mail domain, ${n(r.no_mail_server)} use a domain that takes no mail and ${n(r.invalid)} are not valid addresses; those are left out of mailer lists.${r.not_answered ? ` ${n(r.not_answered)} domains did not answer in time and stay unchecked.` : ""}${r.still_unchecked ? ` ${n(r.still_unchecked)} addresses are still unchecked; run the check again.` : ""}` });
       setReload((v) => v + 1);
     } catch (err) { setChecking({ busy: false, failed: true, message: (err as Error).message }); }
+  }
+
+  // Places are never erased: Delete archives the place (kept in the change history) and Restore brings it back.
+  async function remove(p: Place) {
+    if (!window.confirm(`Delete ${p.name}? It is removed from the lists and downloads. You can restore it from "Show deleted places".`)) return;
+    try { await api.request(`/market-data/outlets/${p.id}`, "DELETE"); setNotice(`${p.name} deleted.`); setReload((v) => v + 1); }
+    catch (err) { setError((err as Error).message); }
+  }
+  async function restore(p: Place) {
+    try { await api.request(`/market-data/outlets/${p.id}/restore`, "POST", {}); setNotice(`${p.name} restored.`); setReload((v) => v + 1); }
+    catch (err) { setError((err as Error).message); }
   }
 
   const all = data ? data.kinds.reduce((s, k) => s + k.count, 0) : 0;
@@ -143,6 +158,7 @@ function PlacesTab() {
         <option value="3+">3-star and above</option><option value="classified">Any official classification</option><option value="registered">Registered with Ministry of Tourism, not classified</option>
       </select></label>
       <label className="pl-search">Search<span><Search aria-hidden="true" /><input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Name, area, cuisine or 6-digit pincode" /></span></label>
+      <label className="pl-deleted-toggle"><input type="checkbox" checked={deleted} onChange={(e) => { setDeleted(e.target.checked); setPage(1); setNotice(""); }} />Show deleted places</label>
       <button type="button" className="button-primary pl-add" onClick={() => setOpen({ mode: "add" })}><Plus aria-hidden="true" />Add place</button>
     </div>
     <div className="pl-actions">
@@ -160,6 +176,8 @@ function PlacesTab() {
       {data.kinds.map((k) => <button key={k.kind} type="button" aria-pressed={kind === k.kind} onClick={() => { setKind(k.kind); setPage(1); }}>{kindName(k.kind)} {n(k.count)}</button>)}
     </div>}
     {error && <p role="alert" className="error-message">{error}</p>}
+    {notice && <p role="status" className="mkd-note">{notice}</p>}
+    {deleted && <p className="mkd-note">Showing deleted places. Restore puts a place back in the lists; its change history shows who deleted it and when.</p>}
     <DataTable label="Places" pageSize={PAGE} sort={sort} onSort={(s) => { setSort(s); setPage(1); }}>
       <thead><tr><th>Name</th><th>Type</th><th>Stars</th><th data-sort="off">Contact</th><th>City</th><th>Locality</th><th>Pincode</th><th data-sort="off">Cuisines</th><th className="num">Cost for two</th><th data-sort="off">Source</th><th data-sort="off" aria-label="Actions"></th></tr></thead>
       <tbody>{(data?.items ?? []).map((p) => <tr key={p.id}>
@@ -172,7 +190,9 @@ function PlacesTab() {
         <td>{safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer" className="pl-source">{p.source}<ExternalLink aria-hidden="true" className="tp-link" /></a> : p.source}</td>
         <td className="pl-row-actions">
           <button type="button" className="pl-icon" aria-label={`View ${p.name}`} title="View" onClick={() => setOpen({ mode: "view", id: p.id })}><Eye aria-hidden="true" /></button>
-          <button type="button" className="pl-icon" aria-label={`Edit ${p.name}`} title="Edit" onClick={() => setOpen({ mode: "edit", id: p.id })}><Pencil aria-hidden="true" /></button>
+          {deleted ? <button type="button" className="pl-icon" aria-label={`Restore ${p.name}`} title="Restore" onClick={() => void restore(p)}><RotateCcw aria-hidden="true" /></button>
+            : <><button type="button" className="pl-icon" aria-label={`Edit ${p.name}`} title="Edit" onClick={() => setOpen({ mode: "edit", id: p.id })}><Pencil aria-hidden="true" /></button>
+              <button type="button" className="pl-icon pl-icon-danger" aria-label={`Delete ${p.name}`} title="Delete" onClick={() => void remove(p)}><Trash2 aria-hidden="true" /></button></>}
         </td>
       </tr>)}</tbody></DataTable>
     <nav className="tp-pager" aria-label="Places pages">
@@ -276,7 +296,9 @@ function PlaceDialog({ mode, id, onMode, onClose, onSaved }: { mode: "view" | "e
         </ul>
         {p.menu_items && <><h3 className="pl-sub">Menu items</h3><p className="pl-menu">{p.menu_items}</p></>}
         <p className="muted pl-meta">Source: {safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noopener noreferrer">{p.source}</a> : p.source} ({p.source_id}){p.edited ? " · edited by hand, so later uploads leave it unchanged" : ""}{p.contacts_from ? ` · ${p.contacts_from.replace("website:", "read from its website:")}` : ""} · updated {new Date(p.updated_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</p>
-        <div className="pl-dialog-actions"><button type="button" className="button-primary" onClick={() => onMode("edit")}><Pencil aria-hidden="true" />Edit</button></div>
+        {p.is_active ? <div className="pl-dialog-actions"><button type="button" className="button-primary" onClick={() => onMode("edit")}><Pencil aria-hidden="true" />Edit</button></div>
+          : <p className="mkd-note">This place is deleted. Restore it from the list (Show deleted places) to edit it.</p>}
+        <RecordHistory entityType="market_outlets" entityId={p.id} />
       </div>}
     </RecordDialog>;
   }

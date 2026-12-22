@@ -159,3 +159,25 @@ def test_coverage_counts_leads_by_city_and_group_against_territory_targets(clien
     assert leads('city=testpur') == {'One', 'Two', 'Gone'}
     assert leads('city=Testpur&group=Furniture') == {'Two', 'Gone'}
     assert leads('city=National') == {'Everywhere'}
+
+
+def test_owner_edits_a_lead_keeping_sources_of_unchanged_facts(client, db, sales):
+    lead = m.Lead(company_id=sales['company'], company_name='Holy Land', domain='holy.example', website='https://holy.example', city='Delhi',
+                  emails=[{'email': 'info@holy.example', 'kind': 'business', 'source': 'https://holy.example/contact'}], phones=[],
+                  contact_persons=[], products=[{'name': 'Canned Fruit', 'category': '', 'specs': '', 'url': 'https://holy.example/p'}, {'name': 'Delhi', 'category': '', 'specs': '', 'url': ''}])
+    other = m.Lead(company_id=sales['company'], company_name='Other', domain='other.example')
+    db.add_all([lead, other]); db.commit()
+    body = {'company_name': 'Holy Land Foods', 'website': 'holy.example', 'city': 'Delhi', 'state': 'Delhi', 'address': 'Azadpur', 'pincode': '110033',
+            'business_type': 'distributor', 'supplies': ['Food & beverage distribution'], 'emails': ['INFO@holy.example', 'sales@holy.example'],
+            'phones': ['+91 98100 00000'], 'contact_persons': [{'name': 'Vikas Tiwari', 'designation': 'Manager'}], 'products': ['Canned Fruit', 'Frozen Food']}
+    r = client.put(f'/api/v1/supplier-finder/leads/{lead.id}', headers=sales['owner'], json=body)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out['company_name'] == 'Holy Land Foods' and out['website'] == 'https://holy.example' and out['pincode'] == '110033'
+    assert [(e['email'], e['source']) for e in out['emails']] == [('info@holy.example', 'https://holy.example/contact'), ('sales@holy.example', 'entered by hand')]
+    assert [p['name'] for p in out['products']] == ['Canned Fruit', 'Frozen Food'] and out['products'][0]['url'] == 'https://holy.example/p'
+    assert out['contact_persons'] == [{'name': 'Vikas Tiwari', 'designation': 'Manager', 'source': 'entered by hand'}]
+    clash = client.put(f'/api/v1/supplier-finder/leads/{lead.id}', headers=sales['owner'], json={**body, 'website': 'https://other.example'})
+    assert clash.status_code == 409
+    bad = client.put(f'/api/v1/supplier-finder/leads/{lead.id}', headers=sales['owner'], json={**body, 'emails': ['not-an-email']})
+    assert bad.status_code == 422

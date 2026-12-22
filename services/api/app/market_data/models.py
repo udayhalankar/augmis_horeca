@@ -66,6 +66,7 @@ class MarketOutlet(Base):
     contacts_from: Mapped[str] = mapped_column(String(40), default='')  # where an email or phone was filled in from, e.g. 'website'
     star_class: Mapped[str] = mapped_column(String(40), default='')     # official classification as published, e.g. '5-Star Deluxe', '4-Star with Alcohol'
     star_rank: Mapped[int] = mapped_column(SmallInteger, default=0)     # 5, 4, 3, 2, 1 for star hotels; 0 for none or other classes (B&B, homestay)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default='true')   # False: deleted on the Places page (archived; places are never deleted)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 

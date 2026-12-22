@@ -2,10 +2,11 @@
 /* Administration › AI agents › Supplier finder: searches, leads with sourced evidence, one invitation per supplier, opt-outs. */
 import {useCallback, useEffect, useState} from "react";
 import Link from "next/link";
-import {AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, Copy, ExternalLink, FileSearch, Globe, Mail, MapPin, Phone, Plus, Search, Send, ShieldCheck, Square, Trash2, User, X} from "lucide-react";
+import {AlertTriangle, BadgeCheck, Building2, Check, ChevronDown, Copy, ExternalLink, FileSearch, Globe, Mail, MapPin, Pencil, Phone, Plus, Search, Send, ShieldCheck, Square, Trash2, User, X} from "lucide-react";
 import {api} from "@/lib/api";
 import {formatDateTime} from "@/lib/format";
 import {ErrorMessage} from "@/components/masters/master-workspace";
+import {RecordHistory} from "@/components/masters/record-history";
 import "../commerce/store-products.css";
 import "./supplier-finder.css";
 
@@ -75,13 +76,52 @@ function Leads({status, cities, groups, place, onPlace, onError, onNotice}: {sta
   </section>;
 }
 
+const lines = (v: string) => v.split("\n").map(x => x.trim()).filter(Boolean);
+
+/** Correct what was read from the supplier's website. Kept facts keep their source page; new ones are marked as entered by hand. */
+function LeadEditor({lead: l, onDone, onError}: {lead: Lead; onDone: (saved?: string) => void; onError: (e: unknown) => void}) {
+  const [f, setF] = useState({company_name: l.company_name, website: l.website, city: l.city, state: l.state, address: l.address, pincode: l.pincode, business_type: l.business_type,
+    supplies: l.supplies.join("\n"), emails: l.emails.map(e => e.email).join("\n"), phones: l.phones.map(p => p.phone).join("\n"),
+    people: l.contact_persons.map(p => p.designation ? `${p.name} | ${p.designation}` : p.name).join("\n"), products: l.products.map(p => p.name).join("\n")});
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({...f, [k]: e.target.value});
+  async function save(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true);
+    try {
+      const contact_persons = lines(f.people).map(x => { const [name, ...rest] = x.split("|"); return {name: name.trim(), designation: rest.join("|").trim()}; });
+      await api.request(`/supplier-finder/leads/${l.id}`, "PUT", {company_name: f.company_name, website: f.website, city: f.city, state: f.state, address: f.address,
+        pincode: f.pincode.trim(), business_type: f.business_type, supplies: lines(f.supplies), emails: lines(f.emails), phones: lines(f.phones), contact_persons, products: lines(f.products)});
+      onDone(f.company_name);
+    } catch (x) { onError(x); } finally { setBusy(false); }
+  }
+  return <form className="sf-editor" onSubmit={e => void save(e)}>
+    <h3>Edit {l.company_name}</h3>
+    <div className="sf-editor-grid">
+      <label>Company name<input required minLength={2} maxLength={200} value={f.company_name} onChange={set("company_name")}/></label>
+      <label>Website<input maxLength={300} value={f.website} onChange={set("website")} placeholder="https://"/></label>
+      <label>Business type<input maxLength={40} value={f.business_type} onChange={set("business_type")} placeholder="manufacturer, distributor, wholesaler…"/></label>
+      <label>City<input maxLength={120} value={f.city} onChange={set("city")}/></label>
+      <label>State<input maxLength={80} value={f.state} onChange={set("state")}/></label>
+      <label>Pincode<input inputMode="numeric" pattern="\d{6}" maxLength={6} value={f.pincode} onChange={set("pincode")}/></label>
+      <label className="is-wide">Address<input maxLength={500} value={f.address} onChange={set("address")}/></label>
+      <label>E-mail addresses <small>one per line</small><textarea rows={4} value={f.emails} onChange={set("emails")}/></label>
+      <label>Phone numbers <small>one per line</small><textarea rows={4} value={f.phones} onChange={set("phones")}/></label>
+      <label>Contact persons <small>one per line: Name | Designation</small><textarea rows={4} value={f.people} onChange={set("people")}/></label>
+      <label>Product groups <small>one per line</small><textarea rows={4} value={f.supplies} onChange={set("supplies")}/></label>
+      <label className="is-wide">Products <small>one per line; delete lines that are not products</small><textarea rows={10} value={f.products} onChange={set("products")}/></label>
+    </div>
+    <div className="form-actions"><button type="submit" className="button-primary" disabled={busy}><Check aria-hidden="true"/>{busy ? "Saving…" : "Save"}</button>
+      <button type="button" className="button-text" disabled={busy} onClick={() => onDone()}>Cancel</button></div>
+  </form>;
+}
+
 function Evidence({title, children, empty}: {title: string; children: React.ReactNode; empty?: string}) {
   const has = Array.isArray(children) ? children.some(Boolean) : !!children;
   return <div className="sf-ev"><h4>{title}</h4>{has ? children : <p className="sf-none">{empty || "Not published on the pages read"}</p>}</div>;
 }
 
 function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; status: Status; onError: (e: unknown) => void; onNotice: (m: string) => void; onChanged: () => void}) {
-  const [open, setOpen] = useState(false); const [inviting, setInviting] = useState(false); const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false); const [inviting, setInviting] = useState(false); const [busy, setBusy] = useState(false); const [editing, setEditing] = useState(false);
   const businessEmails = l.emails.filter(e => e.kind === "business");
   const [email, setEmail] = useState((businessEmails[0] || l.emails.find(e => e.kind !== "other"))?.email || "");
   const [preview, setPreview] = useState<{subject: string; body: string} | null>(null);
@@ -97,6 +137,7 @@ function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; 
     } catch (e) { onError(e); } finally { setBusy(false); }
   }
   const valid = l.gstins.filter(g => g.valid);
+  if (editing) return <article className={`sf-lead is-${l.status}`}><LeadEditor lead={l} onDone={saved => { setEditing(false); if (saved) { onNotice(`${saved} saved.`); onChanged(); } }} onError={onError}/></article>;
   return <article className={`sf-lead is-${l.status}`}>
     <header>
       <div className="sf-score" title="Evidence score out of 100"><strong>{l.score}</strong><small>score</small></div>
@@ -107,7 +148,8 @@ function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; 
           {valid.length > 0 && <span className="sf-pill is-ok"><BadgeCheck aria-hidden="true"/>GSTIN valid</span>}
           {l.fssai.length > 0 && <span className="sf-pill is-ok">FSSAI</span>}
           {l.certifications.slice(0, 3).map(c => <span key={c.name} className="sf-pill">{c.name}</span>)}</div></div>
-      <span className={`sf-status is-${l.status}`}>{STATUS.find(s => s[0] === l.status)?.[1] || l.status}</span>
+      <div className="sf-head-actions"><button type="button" className="button-secondary sf-edit" onClick={() => setEditing(true)} aria-label={`Edit ${l.company_name}`}><Pencil aria-hidden="true"/>Edit</button>
+        <span className={`sf-status is-${l.status}`}>{STATUS.find(s => s[0] === l.status)?.[1] || l.status}</span></div>
     </header>
     {l.summary && <p className="sf-summary">{l.summary}</p>}
     {l.supplies.length > 0 && <p className="sf-supplies">{l.supplies.join(" · ")}</p>}
@@ -131,6 +173,7 @@ function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; 
       <Evidence title="Why this score">{l.reasons.length > 0 && <ul className="sf-reasons">{l.reasons.map(r => <li key={r}>{r}</li>)}</ul>}</Evidence>
       <Evidence title="Where it was found and what was read" empty="—">{[...l.sources.map(s => <div key={s.url} className="sf-fact"><Search aria-hidden="true"/><a href={s.url} target="_blank" rel="noopener noreferrer nofollow">{short(s.url)}</a><span>{s.note}</span></div>),
         ...l.pages_checked.map(p => <div key={p} className="sf-fact"><Building2 aria-hidden="true"/><a href={p} target="_blank" rel="noopener noreferrer nofollow">{short(p)}</a><span>page read</span></div>)]}</Evidence>
+      <div className="sf-history"><RecordHistory entityType="supplier_leads" entityId={l.id}/></div>
     </div>}
 
     {inviting && preview && <div className="sf-invite">

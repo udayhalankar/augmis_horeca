@@ -9,6 +9,10 @@ import {
   PanelLeftOpen, Radar, Radio, ReceiptText, Search, Settings, Shield, ShieldCheck, Store, Truck, Upload, Users, Warehouse, Zap, type LucideIcon,
   MapPinned,
   Waypoints,
+  Factory,
+  Scale,
+  MessagesSquare,
+  Workflow,
 } from "lucide-react";
 import { NotificationLink } from "./work/notification-link";
 import { BUSINESS_NAVIGATION, hasPermission, visibleModules } from "@nexahoreca/shared";
@@ -19,10 +23,10 @@ import { api } from "@/lib/api";
 /** Presentation for navigation entries: icon per destination, colour per business area. */
 const ICONS: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard, owner: Gauge, reports: ChartColumn, operations: Activity, crm: Contact, pricing: IndianRupee,
-  sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, "auction-board": Radio, srm: ClipboardList,
+  sales: ReceiptText, commerce: Store, onboarding: BadgeCheck, sourcing: FileSearch, auctions: Gavel, "auction-board": Radio, bidnet: LayoutDashboard, "bidnet-evaluation": Scale, "bidnet-contracts": FileText, "bidnet-disputes": MessagesSquare, "bidnet-approval-chains": Workflow, "bidnet-team": Users, "bidnet-supplier": Store, srm: ClipboardList,
   wms: Warehouse, logistics: Truck, finance: Landmark, masters: Database, service: Headset, approvals: CircleCheckBig,
   work: ListTodo, documents: FileText, users: Users, organisation: Building2, roles: ShieldCheck, admin: Settings,
-  migration: Upload, "market-data": MapPinned, places: Store, territories: Waypoints, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar, reclaim: Handshake, "reclaim-accounts": BadgeCheck, "reclaim-cases": ClipboardList,
+  migration: Upload, "market-data": MapPinned, places: Store, territories: Waypoints, events: Zap, audit: History, "design-system": Palette, "ai-agents": Radar, "supplier-finder": Factory, reclaim: Handshake, "reclaim-accounts": BadgeCheck, "reclaim-cases": ClipboardList,
 };
 const HUES: Record<string, [string, string]> = {
   "Enterprise / Control Tower": ["var(--sky-500)", "var(--sky-50)"],
@@ -112,7 +116,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "commerce.view") && hasPermission(user.permissions, "masters.products.view") ? [{ id: "store-products", name: "Store products", icon: "▤", href: "/commerce/products" }] : []),
     ...(hasPermission(user.permissions, "masters.products.approve") ? [{ id: "product-approvals", name: "Product approvals", icon: "✓", href: "/commerce/products/approvals" }] : []),
     ...(hasPermission(user.permissions, "pricing.view") ? [{ id: "pricing", name: "Pricing & commercial", icon: "₹", href: "/pricing" }] : []),
+    ...(hasPermission(user.permissions, "auctions.view") ? [{ id: "bidnet", name: "BIDNET home", icon: "◆", href: "/bidnet" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") ? [{ id: "auctions", name: "Reverse auctions", icon: "⇣", href: "/auctions" }] : []),
+    // BIDNET screens in preview (sample data, front end only) until their backend is built.
+    ...(hasPermission(user.permissions, "auctions.view") ? [
+      { id: "bidnet-evaluation", name: "Supplier comparison", icon: "⚖", href: "/bidnet/evaluation" },
+      { id: "bidnet-contracts", name: "POs & contracts", icon: "▤", href: "/bidnet/contracts" },
+      { id: "bidnet-disputes", name: "Disputes & clarifications", icon: "?", href: "/bidnet/disputes" },
+      { id: "bidnet-approval-chains", name: "Approval chains", icon: "⇉", href: "/bidnet/approval-chains" },
+      { id: "bidnet-team", name: "Team & roles", icon: "☺", href: "/bidnet/team" },
+      { id: "bidnet-supplier", name: "Supplier view (preview)", icon: "◎", href: "/bidnet/supplier" },
+    ] : []),
     ...(hasPermission(user.permissions, "auctions.view") || hasPermission(user.permissions, "auctions.bid") ? [{ id: "auction-board", name: "Auction board", icon: "◉", href: "/auction-board" }] : []),
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "users", name: "Users", icon: "◉", href: "/admin/users" }] : []),
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "organisation", name: "Organisation", icon: "▣", href: "/admin/organisation" }] : []),
@@ -121,7 +135,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "reclaim.view") ? [{ id: "reclaim-cases", name: "SevaSutra requests", icon: "R", href: "/reclaim/cases" }, { id: "reclaim-accounts", name: "SevaSutra accounts", icon: "R", href: "/reclaim/accounts" }, { id: "reclaim-disputes", name: "SevaSutra disputes", icon: "R", href: "/reclaim/disputes" }, { id: "reclaim", name: "SevaSutra setup", icon: "R", href: "/reclaim" }] : []),
     ...(hasPermission(user.permissions, "reclaim.arbitrate") ? [{ id: "reclaim-arbitration", name: "My disputes to decide", icon: "⚖", href: "/reclaim/arbitration" }] : []),
     ...(hasPermission(user.permissions, "events.view") ? [{ id: "events", name: "Business events", icon: "⇄", href: "/events" }] : []),
-    ...(hasPermission(user.permissions, "bi.access") ? [{ id: "ai-agents", name: "AI agents", icon: "◎", href: "/admin/agents" }] : []),
+    ...(hasPermission(user.permissions, "bi.access") ? [{ id: "supplier-finder", name: "Supplier finder", icon: "◉", href: "/admin/agents/supplier-finder" }, { id: "ai-agents", name: "AI agents", icon: "◎", href: "/admin/agents" }] : []),
     ...(hasPermission(user.permissions, "platform.audit.view") ? [{ id: "audit", name: "Audit history", icon: "↺", href: "/admin/audit" }] : []),
     ...(hasPermission(user.permissions, "platform.settings.view") ? [{ id: "design-system", name: "Component guide", icon: "▤", href: "/design-system" }] : []),
   ];

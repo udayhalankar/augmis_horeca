@@ -17,14 +17,14 @@ COMPLETENESS = """(case when pincode is not null then 4 else 0 end) + (case when
 
 
 def merge_duplicates(db: Session, company_id: uuid.UUID) -> int:
-    """Remove all but the most complete record of each duplicated outlet. Returns how many records were removed."""
+    """Archive all but the most complete record of each duplicated outlet (places are never deleted). Returns how many were archived."""
     removed = db.execute(text(f"""
         with keyed as (
           select id, {NAME_KEY} as k, round(latitude::numeric, 4) as la, round(longitude::numeric, 4) as lo, {COMPLETENESS} as score, source_id
-          from market_outlets where company_id = :c and latitude is not null and longitude is not null),
+          from market_outlets where company_id = :c and is_active and latitude is not null and longitude is not null),
         ranked as (
           select id, row_number() over (partition by k, la, lo order by score desc, source_id) as r from keyed where k <> '')
-        delete from market_outlets where id in (select id from ranked where r > 1)"""), {'c': company_id}).rowcount
+        update market_outlets set is_active = false, updated_at = now() where id in (select id from ranked where r > 1)"""), {'c': company_id}).rowcount
     db.commit()
     return removed
 
@@ -34,6 +34,6 @@ def refresh_territory_counts(db: Session, company_id: uuid.UUID) -> None:
     db.execute(text("""
         update market_territories t set outlets = coalesce((
           select count(*) from market_outlets o join market_territory_pincodes tp on tp.company_id = o.company_id and tp.pincode = o.pincode
-          where tp.territory_id = t.id), 0)
+          where tp.territory_id = t.id and o.is_active), 0)
         where t.company_id = :c"""), {'c': company_id})
     db.commit()

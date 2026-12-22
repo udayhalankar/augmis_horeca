@@ -230,7 +230,7 @@ def run(db, company_id=None, city: str | None = None, limit: int | None = None, 
     """Read every unread website (one visit per domain) and fill in what is found. Commits as it goes."""
     from sqlalchemy import select
     from .models import MarketOutlet as O
-    q = select(O.id, O.website).where(O.website != '', O.manual_edit.is_(False))
+    q = select(O.id, O.website).where(O.website != '', O.is_active, O.manual_edit.is_(False))
     if company_id:
         q = q.where(O.company_id == company_id)
     if city:

@@ -157,19 +157,20 @@ export * from './auction-time';
 export const BUSINESS_NAVIGATION = [
  {label:'Enterprise / Control Tower',ids:['dashboard','owner','reports','operations']},
  {label:'Sales / O2C',ids:['crm','pricing','sales','commerce','store-products','product-approvals']},
- {label:'Supply Chain',ids:['onboarding','sourcing','auctions','auction-board','srm','wms','logistics'],children:[
-  {label:'SRM & Sourcing',ids:['onboarding','sourcing','auctions','auction-board']},
+ {label:'Supply Chain',ids:['onboarding','sourcing','srm','wms','logistics'],children:[
+  {label:'SRM & Sourcing',ids:['onboarding','sourcing']},
   {label:'Purchasing / P2P',ids:['srm']},
   {label:'Warehouse & Logistics',ids:['wms','logistics']}
  ]},
+ {label:'BIDNET',ids:['bidnet','auctions','auction-board','bidnet-evaluation','bidnet-contracts','bidnet-disputes','bidnet-approval-chains','bidnet-team','bidnet-supplier']},
  {label:'Finance',ids:['finance']},
  {label:'SevaSutra',ids:['reclaim-cases','reclaim-accounts','reclaim']},
  {label:'Master Data',ids:['masters']},
  {label:'Customer Service',ids:['service']},
  {label:'Approvals',ids:['approvals']},
  {label:'Tasks & Documents',ids:['work','documents']},
- {label:'Business Intelligence',ids:['market-data','places','territories','ai-agents'],children:[
-  {label:'Planning & Analytics',ids:['market-data','places','territories']},
+ {label:'Business Intelligence',ids:['market-data','places','territories','supplier-finder','ai-agents'],children:[
+  {label:'Planning & Analytics',ids:['market-data','places','territories','supplier-finder']},
   {label:'AI agents',ids:['ai-agents']}
  ]},
  {label:'Administration',ids:['users','organisation','roles','admin','migration','events','audit','design-system']}

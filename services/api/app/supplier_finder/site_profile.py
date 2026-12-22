@@ -124,12 +124,24 @@ PRODUCT_NOISE = re.compile(r'\b(call|whatsapp|email|enquir|quote|login|sign|cart
                            r'location|customer|business|solutions?|we suggest|let\'s|your|factsheet|links|sitemap|account|wishlist|checkout|our|history|values|'
                            r'presence|network|mission|vision|establishment|employees|legal|turnover|sets us|team|company|services|more|overview|'
                            r'certificat|award|career|policy|terms|blog|news|gallery|video|download|brochure|faq|shipping|refund|return|visit us|socials?|locate us|'
-                           r'mail us|who we are|importance|^products?$)\b')
+                           r'mail us|who we are|importance|^products?$|office$|^warehouses?$|^branch(es)?$|head ?quarters?|our presence|'
+                           r'partners?|what we do|what we offer|browse|\d+ products?|private limited|pvt|llp)\b|[✕×]|\b[a-z]+\. [a-z]+\. ')
+# Branch and delivery lists on supplier sites are often read as products: a bare place name is never a product.
+PLACE_NAMES = {x.lower() for x in (
+    'Agra Ahmedabad Aligarh Amritsar Aurangabad Bareilly Bengaluru Bangalore Bhopal Bhubaneswar Chandigarh Chennai Coimbatore Dhanbad Faridabad '
+    'Ghaziabad Gurgaon Gurugram Guwahati Gwalior Howrah Hyderabad Indore Jabalpur Jaipur Jalandhar Jodhpur Kanpur Kochi Kolkata Kota Lucknow Ludhiana '
+    'Madurai Meerut Moradabad Mumbai Mysuru Mysore Nagpur Nashik Noida Patna Prayagraj Pune Raipur Rajkot Ranchi Saharanpur Salem Solapur Srinagar '
+    'Surat Thane Tiruchirappalli Trichy Vadodara Varanasi Vijayawada Visakhapatnam Vizag Delhi Sonipat Panchkula Bhiwandi Goa Mangalore Mangaluru '
+    'Udaipur Dehradun Shimla Jammu Mohali Zirakpur Panipat Karnal Ambala Noida Kerala Gujarat Maharashtra Karnataka Rajasthan Punjab Haryana Bihar '
+    'Odisha Assam Telangana Uttarakhand Jharkhand Chhattisgarh Tripura Manipur Meghalaya Nagaland Mizoram Sikkim Kozhikode Thiruvananthapuram '
+    'Trivandrum Vapi Bharuch Anand Nellore Tirupati Guntur Warangal Hubli Belgaum Belagavi Kolhapur Sangli Nanded Akola Amravati Jalgaon Ujjain').split()
+} | {'new delhi', 'delhi ncr', 'navi mumbai', 'tamil nadu', 'west bengal', 'uttar pradesh', 'madhya pradesh', 'andhra pradesh', 'himachal pradesh',
+     'jammu and kashmir', 'hubballi-dharwad', 'kalyan-dombivli', 'pimpri-chinchwad', 'vasai-virar', 'pan india', 'all india', 'india'}
 
 
 def good_product(name: str) -> bool:
     low = name.lower().strip()
-    return (4 <= len(name) <= 90 and low not in NAV_WORDS and bool(re.search(r'[a-z]', low)) and not PRODUCT_NOISE.search(low)
+    return (4 <= len(name) <= 90 and low not in NAV_WORDS and low not in PLACE_NAMES and bool(re.search(r'[a-z]', low)) and not PRODUCT_NOISE.search(low)
             and '@' not in name and not name.endswith((':', '?', '!')))
 
 

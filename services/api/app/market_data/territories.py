@@ -69,7 +69,7 @@ def load_areas(db: Session, company_id: uuid.UUID) -> dict[str, Area]:
                       .where(A.latitude.is_not(None), A.longitude.is_not(None))).all()
     areas = {p: Area(lat, lon, int(pop or 0), list(nb or []), office_name(off), float(ar or 0)) for p, lat, lon, pop, nb, off, ar in rows}
     O = m.MarketOutlet
-    for pin, n in db.execute(select(O.pincode, func.count()).where(O.company_id == company_id, O.pincode.is_not(None)).group_by(O.pincode)):
+    for pin, n in db.execute(select(O.pincode, func.count()).where(O.company_id == company_id, O.is_active, O.pincode.is_not(None)).group_by(O.pincode)):
         if pin in areas:
             areas[pin].outlets = n
     return areas
