@@ -251,6 +251,9 @@ app.include_router(auction_participant_router)
 app.include_router(auction_portal_router)
 from app.auctions.live_routes import router as auction_live_router
 app.include_router(auction_live_router)
+from app.bidnet.routes import router as bidnet_router, portal as bidnet_portal_router
+app.include_router(bidnet_router)
+app.include_router(bidnet_portal_router)
 from app.auto_sourcing.routes import router as auto_sourcing_router, public as auto_sourcing_public_router, account as auto_sourcing_account_router
 app.include_router(auto_sourcing_account_router)
 app.include_router(auto_sourcing_router)

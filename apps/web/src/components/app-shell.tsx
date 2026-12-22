@@ -118,15 +118,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ...(hasPermission(user.permissions, "pricing.view") ? [{ id: "pricing", name: "Pricing & commercial", icon: "₹", href: "/pricing" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") ? [{ id: "bidnet", name: "BIDNET home", icon: "◆", href: "/bidnet" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") ? [{ id: "auctions", name: "Reverse auctions", icon: "⇣", href: "/auctions" }] : []),
-    // BIDNET screens in preview (sample data, front end only) until their backend is built.
     ...(hasPermission(user.permissions, "auctions.view") ? [
       { id: "bidnet-evaluation", name: "Supplier comparison", icon: "⚖", href: "/bidnet/evaluation" },
       { id: "bidnet-contracts", name: "POs & contracts", icon: "▤", href: "/bidnet/contracts" },
       { id: "bidnet-disputes", name: "Disputes & clarifications", icon: "?", href: "/bidnet/disputes" },
       { id: "bidnet-approval-chains", name: "Approval chains", icon: "⇉", href: "/bidnet/approval-chains" },
       { id: "bidnet-team", name: "Team & roles", icon: "☺", href: "/bidnet/team" },
-      { id: "bidnet-supplier", name: "Supplier view (preview)", icon: "◎", href: "/bidnet/supplier" },
     ] : []),
+    ...(hasPermission(user.permissions, "auctions.bid") && hasPermission(user.permissions, "srm.portal") ? [{ id: "bidnet-supplier", name: "BIDNET", icon: "◎", href: "/bidnet/supplier" }] : []),
     ...(hasPermission(user.permissions, "auctions.view") || hasPermission(user.permissions, "auctions.bid") ? [{ id: "auction-board", name: "Auction board", icon: "◉", href: "/auction-board" }] : []),
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "users", name: "Users", icon: "◉", href: "/admin/users" }] : []),
     ...(hasPermission(user.permissions, "platform.users.view") ? [{ id: "organisation", name: "Organisation", icon: "▣", href: "/admin/organisation" }] : []),

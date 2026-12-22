@@ -1,56 +1,70 @@
 "use client";
-/* Two suppliers side by side; the better value in each row is highlighted. Preview. */
+/* Two suppliers of one auction side by side; the better value in each row is highlighted. */
+import Link from "next/link";
 import {useState, type ReactNode} from "react";
 import {Columns2} from "lucide-react";
+import {ErrorMessage} from "@/components/masters/master-workspace";
 import {BidnetPage} from "./shell";
-import {BIDS, inr, type DemoBid} from "./demo";
+import {inr, inr2, num, useLoad} from "./common";
+import {rankOffers, type Scorecard} from "./evaluation";
 
 type Row = {label: string; a: ReactNode; b: ReactNode; better?: "a" | "b" | null};
-const better = (x: number, y: number, lower: boolean): "a" | "b" | null => x === y ? null : (lower ? x < y : x > y) ? "a" : "b";
+const better = (x: number, y: number, lower: boolean): "a" | "b" | null => x === y || Number.isNaN(x) || Number.isNaN(y) ? null : (lower ? x < y : x > y) ? "a" : "b";
+const text = (v: unknown) => (v === undefined || v === null || v === "" ? "—" : String(v));
 
-function rows(a: DemoBid, b: DemoBid): [string, Row[]][] {
+type Ranked = ReturnType<typeof rankOffers>[number];
+function rows(a: Ranked, b: Ranked): [string, Row[]][] {
+  const certs = (r: Ranked) => text(r.entry.certifications).split(",").filter(x => x.trim() && x !== "—").length;
   return [
     ["Commercial", [
-      {label: "Final total (delivered, excl. GST)", a: inr(a.total), b: inr(b.total), better: better(a.total, b.total, true)},
-      ...a.lines.map((l, i) => ({label: `${l.item} · ${l.qty.toLocaleString("en-IN")} ${l.uom}`, a: `₹${a.lines[i].unit.toFixed(2)}`, b: `₹${b.lines[i].unit.toFixed(2)}`, better: better(a.lines[i].unit, b.lines[i].unit, true)})),
-      {label: "Freight", a: a.freight, b: b.freight, better: better(a.freightCharge ?? 0, b.freightCharge ?? 0, true)},
-      {label: "Payment terms", a: a.payment, b: b.payment, better: better(parseInt(a.payment), parseInt(b.payment), false)},
+      {label: "Final total (delivered, excl. GST)", a: inr(a.net_total), b: inr(b.net_total), better: better(num(a.net_total), num(b.net_total), true)},
+      ...a.lines.map((l, i) => ({label: `${l.item} · ${num(l.qty).toLocaleString("en-IN")} ${l.uom}`, a: inr2(l.unit), b: b.lines[i] ? inr2(b.lines[i].unit) : "—",
+        better: b.lines[i] ? better(num(l.unit), num(b.lines[i].unit), true) : null})),
+      {label: "Freight and other charges", a: inr(num(a.commercial?.freight) + num(a.commercial?.other_charges)), b: inr(num(b.commercial?.freight) + num(b.commercial?.other_charges)),
+        better: better(num(a.commercial?.freight) + num(a.commercial?.other_charges), num(b.commercial?.freight) + num(b.commercial?.other_charges), true)},
+      {label: "Payment terms", a: text(a.entry.payment), b: text(b.entry.payment), better: better(parseInt(String(a.entry.payment)), parseInt(String(b.entry.payment)), false)},
     ]],
     ["Technical & compliance", [
-      {label: "Specification compliance score", a: a.technical, b: b.technical, better: better(a.technical, b.technical, false)},
-      {label: "Exceptions / deviations", a: a.deviations, b: b.deviations, better: a.deviations === b.deviations ? null : a.deviations === "None" ? "a" : b.deviations === "None" ? "b" : null},
-      {label: "Certifications", a: a.certifications.join(", "), b: b.certifications.join(", "), better: better(a.certifications.length, b.certifications.length, false)},
-      {label: "Warranty", a: a.warranty, b: b.warranty},
+      {label: "Specification compliance score", a: text(a.entry.technical), b: text(b.entry.technical), better: better(num(a.entry.technical), num(b.entry.technical), false)},
+      {label: "Exceptions / deviations", a: text(a.entry.deviations), b: text(b.entry.deviations)},
+      {label: "Certifications", a: text(a.entry.certifications), b: text(b.entry.certifications), better: better(certs(a), certs(b), false)},
+      {label: "Warranty", a: text(a.entry.warranty), b: text(b.entry.warranty)},
     ]],
     ["Delivery & risk", [
-      {label: "Lead time", a: `${a.leadDays} days`, b: `${b.leadDays} days`, better: better(a.leadDays, b.leadDays, true)},
-      {label: "Ships from", a: a.city, b: b.city},
-      {label: "Risk notes", a: a.risk, b: b.risk},
-      {label: "Delivery score", a: a.delivery, b: b.delivery, better: better(a.delivery, b.delivery, false)},
+      {label: "Lead time", a: a.entry.lead_days ? `${a.entry.lead_days} days` : "—", b: b.entry.lead_days ? `${b.entry.lead_days} days` : "—",
+        better: a.entry.lead_days && b.entry.lead_days ? better(num(a.entry.lead_days), num(b.entry.lead_days), true) : null},
+      {label: "Ships from", a: text(a.city), b: text(b.city)},
+      {label: "Risk notes", a: text(a.entry.risk), b: text(b.entry.risk)},
+      {label: "Delivery score", a: text(a.entry.delivery), b: text(b.entry.delivery), better: better(num(a.entry.delivery), num(b.entry.delivery), false)},
+      {label: "Weighted score", a: a.score.toFixed(1), b: b.score.toFixed(1), better: better(a.score, b.score, false)},
     ]],
   ];
 }
 
-/** a and b come from the address (?a=s1&b=s2), read by the page on the server. */
-export function BidnetCompare({first, second}: {first?: string; second?: string}) {
-  const [ids, setIds] = useState(() => {
-    const ok = (v: string | undefined, d: string) => v && BIDS.some(b => b.id === v) ? v : d;
-    const a = ok(first, BIDS[0].id);
-    return {a, b: ok(second && second !== a ? second : undefined, BIDS.find(b => b.id !== a)!.id)};
-  });
-  const a = BIDS.find(x => x.id === ids.a)!, b = BIDS.find(x => x.id === ids.b)!;
+/** auction, a and b (supplier ids) come from the address, read by the page on the server. */
+export function BidnetCompare({auctionId, first, second}: {auctionId?: string; first?: string; second?: string}) {
+  const {data, error} = useLoad<Scorecard>(auctionId ? `/bidnet/auctions/${auctionId}/scorecard` : null);
+  const [ids, setIds] = useState<{a?: string; b?: string}>({a: first, b: second});
+  if (!auctionId) return <BidnetPage title="Compare 2 suppliers" intro="Open an auction on Supplier comparison and tick two suppliers."><p><Link href="/bidnet/evaluation">Go to Supplier comparison →</Link></p></BidnetPage>;
+  if (!data) return <BidnetPage title="Compare 2 suppliers" intro="Loading…"><ErrorMessage error={error}/></BidnetPage>;
+  const ranked = rankOffers(data.offers, data.scorecard.weights, data.scorecard.scores);
+  if (ranked.length < 2) return <BidnetPage title="Compare 2 suppliers" intro={`${data.auction.code} · ${data.auction.title}`}><p className="bn-muted">At least two eligible bids are needed to compare.</p></BidnetPage>;
+  const find = (id?: string, not?: string) => ranked.find(r => r.supplier_id === id && r.supplier_id !== not);
+  const a = find(ids.a) ?? ranked[0];
+  const b = find(ids.b, a.supplier_id) ?? ranked.find(r => r.supplier_id !== a.supplier_id)!;
   const wins = {a: 0, b: 0};
   const sections = rows(a, b);
   sections.forEach(([, rs]) => rs.forEach(r => { if (r.better) wins[r.better] += 1; }));
-  const pick = (side: "a" | "b") => <select aria-label={`Supplier ${side.toUpperCase()}`} value={ids[side]} onChange={e => setIds({...ids, [side]: e.target.value})}>
-    {BIDS.map(x => <option key={x.id} value={x.id} disabled={x.id === ids[side === "a" ? "b" : "a"]}>{x.supplier}</option>)}</select>;
-  return <BidnetPage title="Compare 2 suppliers" intro="RA-2026-0008 · Room amenities kits. Green marks the better value in each row.">
+  const pick = (side: "a" | "b") => <select aria-label={`Supplier ${side.toUpperCase()}`} value={side === "a" ? a.supplier_id : b.supplier_id} onChange={e => setIds({a: a.supplier_id, b: b.supplier_id, [side]: e.target.value})}>
+    {ranked.map(x => <option key={x.supplier_id} value={x.supplier_id} disabled={x.supplier_id === (side === "a" ? b : a).supplier_id}>{x.supplier}</option>)}</select>;
+  return <BidnetPage title="Compare 2 suppliers" intro={`${data.auction.code} · ${data.auction.title}. Green marks the better value in each row. Scores and notes come from the saved evaluation.`}>
     <section className="bn-card" aria-labelledby="bn-c"><h2 id="bn-c"><Columns2 aria-hidden="true"/>Side by side</h2>
       <div className="bn-scroll"><table className="bn-table"><thead><tr><th style={{width: "30%"}}>Criterion</th><th>{pick("a")}</th><th>{pick("b")}</th></tr></thead>
         {sections.map(([title, rs]) => <tbody key={title}><tr><th colSpan={3}>{title}</th></tr>
           {rs.map(r => <tr key={r.label}><td>{r.label}</td><td className={r.better === "a" ? "is-better" : undefined}>{r.a}</td><td className={r.better === "b" ? "is-better" : undefined}>{r.b}</td></tr>)}</tbody>)}
         <tfoot><tr><td>Rows where this supplier is better</td><td>{wins.a}</td><td>{wins.b}</td></tr></tfoot></table></div>
-      <p className="bn-muted">Difference in total: {inr(Math.abs(a.total - b.total))} ({a.total <= b.total ? a.supplier : b.supplier} is lower).</p>
+      <p className="bn-muted">Difference in total: {inr(Math.abs(num(a.net_total) - num(b.net_total)))} ({num(a.net_total) <= num(b.net_total) ? a.supplier : b.supplier} is lower).</p>
+      <Link href={`/bidnet/evaluation?auction=${auctionId}`}>← Back to the evaluation</Link>
     </section>
   </BidnetPage>;
 }
