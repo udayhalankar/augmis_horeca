@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     mail_use_starttls: bool = False
     mail_use_ssl: bool = True
     mail_timeout_seconds: int = Field(default=20,ge=1,le=60)
+    supplier_mailer_daily_cap: int = Field(default=40,ge=1,le=2000)   # invitations + follow-ups per day; raise slowly while the domain builds a reputation
+    supplier_mailer_followup_days: int = Field(default=7,ge=2,le=60)
     frontend_base_url: str = 'http://127.0.0.1:4000'
     # Automatic GSTIN checks (Cashfree Secure ID). The server's IP must be whitelisted in Cashfree.
     cashfree_client_id: str = ''

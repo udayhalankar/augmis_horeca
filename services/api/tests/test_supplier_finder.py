@@ -118,6 +118,9 @@ def test_one_invitation_per_supplier_only_to_published_address_and_opt_out_is_pe
     assert client.post(f'{url}/invite', headers=h, json={'email': 'owner@abcpack.in', 'channel': 'manual'}).json()['error']['code'] == 'email_not_published'
     assert client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'manual'}).json()['error']['code'] == 'registration_closed'
     db.merge(Registration(company_id=sales['company'], slug='abc-suppliers-' + str(sales['company'])[:6], is_enabled=True, title='Suppliers')); db.commit()
+    monkeypatch.setattr(get_settings(), 'frontend_base_url', 'http://127.0.0.1:4000')
+    assert client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'email'}).json()['error']['code'] == 'site_address_local'
+    monkeypatch.setattr(get_settings(), 'frontend_base_url', 'https://app.nexa.example')
     monkeypatch.setattr(get_settings(), 'mail_enabled', False)
     assert client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'email'}).json()['error']['code'] == 'mail_not_configured'
     sent = []
@@ -126,7 +129,7 @@ def test_one_invitation_per_supplier_only_to_published_address_and_opt_out_is_pe
     invited = client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'email'})
     assert invited.status_code == 200, invited.text
     body = invited.json()['invitation']['body']
-    assert '/supplier-registration/abc-suppliers-' in body and '/supplier-opt-out/' in body and sent and sent[0]['List-Unsubscribe']
+    assert '/supplier-registration/abc-suppliers-' in body and '?invite=' in body and 'BIDNET' in body and '/supplier-opt-out/' in body and sent and sent[0]['List-Unsubscribe']
     again = client.post(f'{url}/invite', headers=h, json={'email': 'sales@abcpack.in', 'channel': 'manual'})
     assert again.status_code == 409 and again.json()['error']['code'] == 'already_invited'
     token = db.scalar(select(m.Lead.invite_token).where(m.Lead.id == lead.id))
@@ -181,3 +184,57 @@ def test_owner_edits_a_lead_keeping_sources_of_unchanged_facts(client, db, sales
     assert clash.status_code == 409
     bad = client.put(f'/api/v1/supplier-finder/leads/{lead.id}', headers=sales['owner'], json={**body, 'emails': ['not-an-email']})
     assert bad.status_code == 422
+
+
+def test_bulk_mailer_daily_cap_do_not_contact_registration_and_one_reminder(client, db, sales, monkeypatch):
+    import secrets
+    from datetime import timedelta
+    from app.core.config import get_settings
+    from app.db.models import utcnow
+    from app.market_data.models import ContactBlock
+    from app.onboarding.models import Application, Settings as Registration
+    h, company = sales['owner'], sales['company']
+    slug = 'mailer-' + str(company)[:8]
+    db.merge(Registration(company_id=company, slug=slug, is_enabled=True, title='Suppliers'))
+    def lead(name, emails, status='new'):
+        row = m.Lead(company_id=company, company_name=name, domain=name.lower() + '.example', status=status,
+                     emails=[{'email': e, 'kind': k, 'source': 'https://x.example'} for e, k in emails])
+        db.add(row); return row
+    a = lead('Alpha', [('hr@alpha.example', 'other'), ('alpha.owner@gmail.com', 'personal'), ('sales@alpha.example', 'business')])
+    b = lead('Bravo', [('bravo@gmail.com', 'personal')])
+    c = lead('Charlie', [('hr@charlie.example', 'other')])
+    d = lead('Delta', [('sales@delta.example', 'business')])
+    e = lead('Echo', [('sales@echo.example', 'business')])
+    db.add(ContactBlock(company_id=company, channel='email', value='sales@delta.example', reason='bounced'))
+    db.commit()
+    s = get_settings()
+    for k, v in {'mail_enabled': True, 'mail_from_email': 'buy@nexa.test', 'frontend_base_url': 'https://app.nexa.example', 'supplier_mailer_daily_cap': 2}.items():
+        monkeypatch.setattr(s, k, v)
+    sent = []
+    monkeypatch.setattr('app.services.mail.submit', lambda msg, st: sent.append(msg))
+    F = '/api/v1/supplier-finder'
+    ids = [str(x.id) for x in (a, b, c, d, e)]
+    assert client.post(f'{F}/leads/bulk-review', headers=sales['field'], json={'ids': ids, 'status': 'approved'}).status_code == 403
+    assert client.post(f'{F}/leads/bulk-review', headers=h, json={'ids': ids, 'status': 'approved'}).json() == {'changed': 5, 'skipped': 0}
+    view = client.get(f'{F}/mailer', headers=h).json()
+    assert view['ready'] == 4 and view['no_address'] == 1 and view['daily_cap'] == 2 and view['site_ready']
+    r = client.post(f'{F}/leads/bulk-invite', headers=h, json={'ids': [str(x.id) for x in (c, d, a, b, e)]}).json()
+    to = {x['name']: x['to'] for x in r['sent']}
+    assert to == {'Alpha': 'sales@alpha.example', 'Bravo': 'bravo@gmail.com'}   # business address first; personal when that is all
+    why = {x['name']: x['reason'] for x in r['skipped']}
+    assert 'No published address' in why['Charlie'] and 'do-not-contact' in why['Delta'] and 'Daily limit' in why['Echo']
+    assert len(sent) == 2 and r['left_today'] == 0 and sent[0]['List-Unsubscribe']   # a blocked or skipped lead does not use up the day's limit
+    assert client.get(f'{F}/mailer', headers=h).json()['sent_today'] == 2
+    # A registration started from Alpha's link is traced back to the invitation.
+    db.refresh(a)
+    start = client.post(f'/api/v1/public/suppliers/{slug}/start', json={'receipt_key': secrets.token_hex(32), 'invite': a.invite_token})
+    assert start.status_code == 200, start.text
+    db.refresh(a)
+    assert a.status == 'registered' and a.registered_at and a.application_id == db.scalar(select(Application.id).where(Application.id == a.application_id))
+    # One reminder, only for e-mailed invitations without a registration after the follow-up days.
+    db.refresh(b); b.invited_at = utcnow() - timedelta(days=8); a.invited_at = utcnow() - timedelta(days=8); db.commit()
+    monkeypatch.setattr(s, 'supplier_mailer_daily_cap', 50)
+    sent.clear()
+    assert client.post(f'{F}/leads/follow-ups', headers=h).json()['sent'] == 1
+    assert [x['To'] for x in sent] == ['bravo@gmail.com'] and sent[0]['Subject'].startswith('Reminder')
+    assert client.post(f'{F}/leads/follow-ups', headers=h).json()['sent'] == 0   # never twice

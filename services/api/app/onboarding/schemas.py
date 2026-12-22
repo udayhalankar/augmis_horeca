@@ -8,6 +8,7 @@ from app.wms.schemas import Command, Version
 DocumentKind = Literal['pan','gst','registration','bank_proof','compliance','catalogue']
 class Start(Input):
     receipt_key: str = Field(pattern=r'^[a-f0-9]{64}$')
+    invite: str = Field(default='', max_length=64)   # the supplier invitation this registration came from, if any
 class Details(Input):
     business_name: str = Field(min_length=2,max_length=200)
     legal_name: str = Field(min_length=2,max_length=200)

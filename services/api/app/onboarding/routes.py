@@ -39,6 +39,9 @@ def start(slug:str,data:s.Start,request:Request,db:Session=Depends(get_db)):
     if not row:
         v.throttle(db,cfg.company_id,'start:'+(request.client.host if request.client else 'unknown'),10)
         row = m.Application(company_id=cfg.company_id,code=v.allocate_number(db,cfg.company_id,'SUPPLIER_APPLICATION','SUPREG'),token_hash=hash_token(data.receipt_key));db.add(row);db.flush();v.event(db,row,'started')
+        if data.invite:
+            from app.supplier_finder.routes import mark_registered
+            mark_registered(db,cfg.company_id,data.invite,row)
     db.flush();result = v.output(db,row,public=True);db.commit();return result
 
 @router.get('/public/suppliers/{slug}/application')

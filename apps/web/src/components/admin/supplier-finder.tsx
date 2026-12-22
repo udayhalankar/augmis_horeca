@@ -17,13 +17,16 @@ type Lead = {id: string; company_name: string; website: string; domain: string; 
   emails: (Src & {email: string; kind: string})[]; phones: (Src & {phone: string})[]; sources: {url: string; note: string}[]; pages_checked: string[];
   contact_persons: (Src & {name: string; designation: string})[]; address: string; pincode: string; year_established: string;
   products: {name: string; category: string; specs: string; url: string}[];
-  status: string; duplicate_supplier_id: string | null; invite_email: string; invite_channel: string; invited_at: string | null; note: string; created_at: string};
+  status: string; duplicate_supplier_id: string | null; invite_email: string; invite_channel: string; invited_at: string | null; followed_up_at?: string | null; registered_at?: string | null; note: string; created_at: string};
+type Mailer = {counts: Record<string, number>; ready: number; no_address: number; submitted: number; follow_ups_due: number; sent_today: number; daily_cap: number; follow_up_days: number;
+  mail_enabled: boolean; site_ready: boolean; site_address: string};
+type BulkResult = {sent: {id: string; name: string; to: string}[]; skipped: {id: string; name?: string; reason: string}[]; left_today: number};
 type SearchRow = {id: string; categories: string[]; area: string; keywords: string; max_leads: number; status: string; stop_requested: boolean; created_at: string; started_at: string | null; finished_at: string | null;
   candidates: number; leads_created: number; duplicates: number; sites_checked: number; web_searches: number; ai_input_tokens: number; ai_output_tokens: number; message: string; log?: {step: string; detail: string; url?: string; sources?: string[]; requests?: {url: string; outcome: string}[]}[]};
 type Status = {search_ready: boolean; search_provider: string; model: string; max_searches: number; mail_enabled: boolean; registration_ready: boolean; registration_link: string};
 type Page<T> = {items: T[]; total: number; page: number; page_size: number; counts?: Record<string, number>};
 
-const STATUS: [string, string][] = [["new", "To review"], ["approved", "Approved"], ["invited", "Invited"], ["duplicate", "Already suppliers"], ["rejected", "Rejected"], ["opted_out", "Opted out"], ["all", "All"]];
+const STATUS: [string, string][] = [["new", "To review"], ["approved", "Approved"], ["invited", "Invited"], ["registered", "Registered"], ["duplicate", "Already suppliers"], ["rejected", "Rejected"], ["opted_out", "Opted out"], ["all", "All"]];
 const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
 export function SupplierFinder() {
@@ -60,8 +63,35 @@ function Leads({status, cities, groups, place, onPlace, onError, onNotice}: {sta
   const [data, setData] = useState<Page<Lead> | null>(null); const [refresh, setRefresh] = useState(0);
   const {city, group} = place;
   useEffect(() => { let live = true; void api.request<Page<Lead>>(`/supplier-finder/leads?${new URLSearchParams({status: filter, q: query, city, group, page: String(page)})}`).then(r => { if (live) setData(r); }).catch(onError); return () => { live = false; }; }, [filter, query, city, group, page, refresh, onError]);
-  const reload = () => setRefresh(n => n + 1);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [mailer, setMailer] = useState<Mailer | null>(null); const [busy, setBusy] = useState(false); const [result, setResult] = useState<BulkResult | null>(null);
+  useEffect(() => { void api.request<Mailer>("/supplier-finder/mailer").then(setMailer).catch(onError); }, [refresh, onError]);
+  const reload = () => { setRefresh(n => n + 1); setSelected([]); };
+  const toggle = (id: string) => setSelected(x => x.includes(id) ? x.filter(y => y !== id) : [...x, id]);
+  const pageIds = (data?.items ?? []).filter(l => filter === "new" ? l.status === "new" : l.status === "approved").map(l => l.id);
+  async function bulk(path: string, body: unknown, done: (r: never) => string) {
+    setBusy(true); setResult(null);
+    try { const r = await api.request<never>(path, "POST", body); onNotice(done(r)); if ((r as BulkResult).sent) setResult(r); reload(); } catch (e) { onError(e); } finally { setBusy(false); }
+  }
+  const left = mailer ? Math.max(0, mailer.daily_cap - mailer.sent_today) : 0;
+  const canMail = !!mailer && mailer.mail_enabled && mailer.site_ready && status.registration_ready;
   return <section className="spx">
+    {mailer && <div className="sf-mailer">
+      <h3><Mail aria-hidden="true"/>Supplier mailer</h3>
+      <p className="muted">Approved {mailer.counts.approved ?? 0} ({mailer.ready} with an address to e-mail{mailer.no_address ? `, ${mailer.no_address} without` : ""}) · invited {mailer.counts.invited ?? 0} · registered {mailer.counts.registered ?? 0}
+        {mailer.submitted ? ` (${mailer.submitted} submitted)` : ""} · opted out {mailer.counts.opted_out ?? 0} · reminders due {mailer.follow_ups_due} · e-mails today {mailer.sent_today} of {mailer.daily_cap}</p>
+      {!mailer.site_ready && <p className="sf-warn" role="alert"><AlertTriangle aria-hidden="true"/>E-mail links would point to {mailer.site_address}, which only works on this computer. Set the public site address (FRONTEND_BASE_URL) on the server before e-mailing suppliers.</p>}
+      <p className="sf-none">Each supplier is e-mailed once at an address published on its own website, with one reminder after {mailer.follow_up_days} days if it has not registered. Opt-outs, unsubscribes and bounced addresses are never mailed. The daily limit protects the sending domain&apos;s reputation; raise it slowly.</p>
+      <div className="form-actions">
+        {filter === "new" && <><button type="button" className="button-secondary" disabled={busy || !pageIds.length} onClick={() => setSelected(pageIds)}>Select all on this page</button>
+          <button type="button" className="button-primary" disabled={busy || !selected.length} onClick={() => void bulk("/supplier-finder/leads/bulk-review", {ids: selected, status: "approved"}, (r: {changed: number; skipped: number}) => `${r.changed} approved${r.skipped ? `, ${r.skipped} left as they were` : ""}.`)}><Check aria-hidden="true"/>Approve {selected.length || ""} selected</button>
+          <button type="button" className="button-text" disabled={busy || !selected.length} onClick={() => void bulk("/supplier-finder/leads/bulk-review", {ids: selected, status: "rejected"}, (r: {changed: number}) => `${r.changed} rejected.`)}><X aria-hidden="true"/>Reject selected</button></>}
+        {filter === "approved" && <><button type="button" className="button-secondary" disabled={busy || !pageIds.length} onClick={() => setSelected(pageIds.slice(0, left))}>Select up to today&apos;s limit ({left})</button>
+          <button type="button" className="button-primary" disabled={busy || !selected.length || !canMail} onClick={() => { if (window.confirm(`E-mail the invitation to ${selected.length} supplier(s)? This sends real e-mails and cannot be undone.`)) void bulk("/supplier-finder/leads/bulk-invite", {ids: selected}, (r: BulkResult) => `${r.sent.length} invitation(s) e-mailed${r.skipped.length ? `, ${r.skipped.length} skipped` : ""}. ${r.left_today} left today.`); }}><Send aria-hidden="true"/>E-mail invitations to {selected.length || ""} selected</button></>}
+        {mailer.follow_ups_due > 0 && <button type="button" className="button-secondary" disabled={busy || !canMail} onClick={() => { if (window.confirm(`Send the one reminder to up to ${Math.min(left, mailer.follow_ups_due)} supplier(s)? This sends real e-mails.`)) void bulk("/supplier-finder/leads/follow-ups", {}, (r: {sent: number; skipped: number}) => `${r.sent} reminder(s) sent${r.skipped ? `, ${r.skipped} skipped` : ""}.`); }}><Mail aria-hidden="true"/>Send reminders ({mailer.follow_ups_due} due)</button>}
+      </div>
+      {result && !!result.skipped.length && <details className="sf-none"><summary>{result.skipped.length} skipped</summary><ul>{result.skipped.map(x => <li key={x.id}>{x.name ?? x.id}: {x.reason}</li>)}</ul></details>}
+    </div>}
     <div className="spx-bar">
       <form className="spx-search" role="search" onSubmit={e => { e.preventDefault(); setQuery(q); setPage(1); }}><Search aria-hidden="true"/><input aria-label="Search leads" placeholder="Company, website, city…" value={q} onChange={e => setQ(e.target.value)}/></form>
       <label className="sf-pick">City<select value={city} onChange={e => { onPlace({city: e.target.value, group}); setPage(1); }}><option value="">All cities</option>
@@ -70,7 +100,8 @@ function Leads({status, cities, groups, place, onPlace, onError, onNotice}: {sta
         {(group && !groups.includes(group) ? [group, ...groups] : groups).map(g => <option key={g}>{g}</option>)}</select></label>
       <div className="spx-chips" role="group" aria-label="Lead status">{STATUS.map(([k, l]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => { setFilter(k); setPage(1); }}>{l}{k !== "all" && data?.counts?.[k] ? <b className="sf-count">{data.counts[k]}</b> : null}</button>)}</div>
     </div>
-    <div className="sf-leads">{data?.items.map(l => <LeadCard key={l.id} lead={l} status={status} onError={onError} onNotice={onNotice} onChanged={reload}/>)}</div>
+    <div className="sf-leads">{data?.items.map(l => <LeadCard key={l.id} lead={l} status={status} onError={onError} onNotice={onNotice} onChanged={reload}
+      selectable={(filter === "new" && l.status === "new") || (filter === "approved" && l.status === "approved")} selected={selected.includes(l.id)} onToggle={() => toggle(l.id)}/>)}</div>
     {data?.items.length === 0 && <p className="spx-empty"><FileSearch aria-hidden="true"/>{filter === "new" ? "No leads to review. Start a search on the Searches tab." : "Nothing here."}</p>}
     {data && data.total > data.page_size && <div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button><span>Page {page} of {Math.ceil(data.total / data.page_size)}</span><button disabled={page * data.page_size >= data.total} onClick={() => setPage(page + 1)}>Next</button></div>}
   </section>;
@@ -120,7 +151,8 @@ function Evidence({title, children, empty}: {title: string; children: React.Reac
   return <div className="sf-ev"><h4>{title}</h4>{has ? children : <p className="sf-none">{empty || "Not published on the pages read"}</p>}</div>;
 }
 
-function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; status: Status; onError: (e: unknown) => void; onNotice: (m: string) => void; onChanged: () => void}) {
+function LeadCard({lead: l, status, onError, onNotice, onChanged, selectable = false, selected = false, onToggle}: {lead: Lead; status: Status; onError: (e: unknown) => void; onNotice: (m: string) => void; onChanged: () => void;
+  selectable?: boolean; selected?: boolean; onToggle?: () => void}) {
   const [open, setOpen] = useState(false); const [inviting, setInviting] = useState(false); const [busy, setBusy] = useState(false); const [editing, setEditing] = useState(false);
   const businessEmails = l.emails.filter(e => e.kind === "business");
   const [email, setEmail] = useState((businessEmails[0] || l.emails.find(e => e.kind !== "other"))?.email || "");
@@ -140,6 +172,7 @@ function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; 
   if (editing) return <article className={`sf-lead is-${l.status}`}><LeadEditor lead={l} onDone={saved => { setEditing(false); if (saved) { onNotice(`${saved} saved.`); onChanged(); } }} onError={onError}/></article>;
   return <article className={`sf-lead is-${l.status}`}>
     <header>
+      {selectable && <input type="checkbox" className="sf-select" aria-label={`Select ${l.company_name}`} checked={selected} onChange={() => onToggle?.()}/>}
       <div className="sf-score" title="Evidence score out of 100"><strong>{l.score}</strong><small>score</small></div>
       <div className="sf-title"><h3>{l.company_name}</h3>
         <div className="sf-meta">{l.website ? <a href={l.website} target="_blank" rel="noopener noreferrer nofollow"><Globe aria-hidden="true"/>{short(l.website)}</a> : <span className="sf-warn"><AlertTriangle aria-hidden="true"/>No own website</span>}
@@ -190,7 +223,8 @@ function LeadCard({lead: l, status, onError, onNotice, onChanged}: {lead: Lead; 
       {l.status === "approved" && !inviting && <>{l.emails.some(e => e.kind !== "other") ? <button type="button" className="button-primary" disabled={busy || !status.registration_ready} onClick={() => void openInvite()}><Send aria-hidden="true"/>Invite to register</button>
         : <span className="sf-none">No published e-mail address to invite. Contact them by phone, or reject.</span>}<button type="button" className="button-text" disabled={busy} onClick={() => void review("new")}>Back to review</button></>}
       {l.status === "rejected" && <button type="button" className="button-text" disabled={busy} onClick={() => void review("new")}>Back to review</button>}
-      {l.status === "invited" && <span className="sf-none"><Send aria-hidden="true"/>Invited {l.invited_at ? formatDateTime(l.invited_at) : ""} at {l.invite_email} ({l.invite_channel === "email" ? "e-mailed" : "sent by hand"})</span>}
+      {(l.status === "invited" || l.status === "registered") && <span className="sf-none"><Send aria-hidden="true"/>Invited {l.invited_at ? formatDateTime(l.invited_at) : ""} at {l.invite_email} ({l.invite_channel === "email" ? "e-mailed" : "sent by hand"})
+        {l.followed_up_at ? ` · reminder ${formatDateTime(l.followed_up_at)}` : ""}{l.registered_at ? ` · started registering ${formatDateTime(l.registered_at)}` : ""}</span>}
       {l.status === "opted_out" && <span className="sf-none">This supplier asked not to be contacted.</span>}
     </footer>
   </article>;

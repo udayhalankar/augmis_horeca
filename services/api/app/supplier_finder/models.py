@@ -35,7 +35,7 @@ class Search(Owned, Base):
 
 class Lead(Owned, Base):
     __tablename__ = 'supplier_leads'
-    __table_args__ = (CheckConstraint("status IN ('new','approved','invited','rejected','duplicate','opted_out')", name='ck_supplier_lead_status'),
+    __table_args__ = (CheckConstraint("status IN ('new','approved','invited','registered','rejected','duplicate','opted_out')", name='ck_supplier_lead_status'),
                       Index('uq_supplier_lead_domain', 'company_id', 'domain', unique=True, postgresql_where=text("domain <> ''")),
                       Index('uq_supplier_lead_invite_token', 'invite_token', unique=True, postgresql_where=text("invite_token <> ''")))
     search_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('supplier_finder_searches.id'), index=True)
@@ -68,6 +68,9 @@ class Lead(Owned, Base):
     invite_token: Mapped[str] = mapped_column(String(64), default='')
     invite_channel: Mapped[str] = mapped_column(String(10), default='')   # email (sent by the system) or manual (sent by a person)
     invited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    followed_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))   # the one reminder, if sent
+    registered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))    # opened the registration from the invitation
+    application_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('supplier_applications.id'))
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('users.id'))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     note: Mapped[str] = mapped_column(String(500), default='')

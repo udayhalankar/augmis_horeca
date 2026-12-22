@@ -110,3 +110,7 @@
 .sf-editor-grid .is-wide { grid-column: 1 / -1; }
 .sf-editor-grid textarea { font: inherit; resize: vertical; }
 .sf-history{grid-column:1/-1}
+.sf-mailer{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:14px;background:var(--surface);display:grid;gap:8px}
+.sf-mailer h3{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-base)}
+.sf-mailer h3 svg{width:18px}
+.sf-select{width:18px;height:18px;margin:4px 8px 0 0;flex:none}

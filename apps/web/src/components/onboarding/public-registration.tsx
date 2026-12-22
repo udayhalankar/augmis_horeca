@@ -15,7 +15,7 @@ export function PublicSupplierRegistration({slug}:{slug:string}){
   const saved=sessionStorage.getItem('supplier-receipt:'+slug);if(saved){const row=await supplierIntake<SupplierApplication>('/api',slug,saved,'/application');if(active){setKey(saved);accept(row);}}
  }).catch(e=>{if(active)setError(String(e.message||e));});return()=>{active=false;};},[slug]);
  async function run(work:()=>Promise<void>){setBusy(true);setError('');setMessage('');try{await work();}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
- async function start(){await run(async()=>{const next=key||supplierRecoveryKey(()=>crypto.randomUUID());setKey(next);sessionStorage.setItem('supplier-receipt:'+slug,next);accept(await request<SupplierApplication>('/start','POST',{receipt_key:next},next));});}
+ async function start(){await run(async()=>{const next=key||supplierRecoveryKey(()=>crypto.randomUUID());setKey(next);sessionStorage.setItem('supplier-receipt:'+slug,next);const invite=new URLSearchParams(window.location.search).get('invite')||'';accept(await request<SupplierApplication>('/start','POST',{receipt_key:next,...(/^[A-Za-z0-9_-]{20,64}$/.test(invite)?{invite}:{})},next));});}
  async function resume(event:FormEvent){event.preventDefault();await run(async()=>{const next=recovery.trim();const row=await request<SupplierApplication>('/application','GET',undefined,next);setKey(next);sessionStorage.setItem('supplier-receipt:'+slug,next);accept(row);setRecovery('');});}
  const editable=record&&['draft','changes_requested'].includes(record.status);
  const schema=config?{...config.schema,properties:Object.fromEntries(Object.entries(config.schema.properties||{}).filter(([k])=>k!=='category_ids'))}:{};

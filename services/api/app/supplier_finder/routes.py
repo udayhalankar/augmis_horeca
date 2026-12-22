@@ -2,6 +2,7 @@
 import re
 import secrets
 import uuid
+from datetime import timedelta
 from email.message import EmailMessage
 from typing import Literal
 from fastapi import APIRouter, Depends, Query
@@ -107,7 +108,7 @@ def lead_out(l):
     return {k: getattr(l, k) for k in ('id', 'search_id', 'company_name', 'website', 'domain', 'city', 'state', 'summary', 'supplies', 'business_type', 'fit', 'score',
                                        'reasons', 'gstins', 'fssai', 'certifications', 'emails', 'phones', 'sources', 'pages_checked', 'status',
                                        'contact_persons', 'address', 'pincode', 'year_established', 'products',
-                                       'duplicate_supplier_id', 'invite_email', 'invite_channel', 'invited_at', 'reviewed_at', 'note', 'created_at')}
+                                       'duplicate_supplier_id', 'invite_email', 'invite_channel', 'invited_at', 'followed_up_at', 'registered_at', 'reviewed_at', 'note', 'created_at')}
 
 
 def _lead(db, user, ident):
@@ -163,7 +164,7 @@ def stop_search(ident: uuid.UUID, user: User = Depends(manage), db: Session = De
 
 
 @router.get('/leads')
-def leads(status: Literal['all', 'new', 'approved', 'invited', 'rejected', 'duplicate', 'opted_out'] = 'new', search_id: uuid.UUID | None = None,
+def leads(status: Literal['all', 'new', 'approved', 'invited', 'registered', 'rejected', 'duplicate', 'opted_out'] = 'new', search_id: uuid.UUID | None = None,
           q: str = Query(default='', max_length=100), city: str = Query(default='', max_length=80), group: str = Query(default='', max_length=80),
           page: int = Query(default=1, ge=1), user: User = Depends(view), db: Session = Depends(get_db)):
     base = select(m.Lead).where(m.Lead.company_id == user.company_id)
@@ -246,7 +247,7 @@ def coverage(user: User = Depends(view), db: Session = Depends(get_db)):
 @router.post('/leads/{ident}/review')
 def review(ident: uuid.UUID, data: ReviewInput, user: User = Depends(manage), db: Session = Depends(get_db)):
     l = _lead(db, user, ident)
-    if l.status in ('invited', 'opted_out'): fail(409, 'lead_closed', 'This supplier has already been invited or has opted out.')
+    if l.status in ('invited', 'registered', 'opted_out'): fail(409, 'lead_closed', 'This supplier has already been invited or has opted out.')
     if l.status == 'duplicate' and data.status == 'approved': fail(409, 'lead_duplicate', 'This company is already one of your suppliers.')
     l.status, l.reviewed_by, l.reviewed_at = data.status, user.id, utcnow()
     if data.note.strip(): l.note = data.note.strip()
@@ -281,50 +282,211 @@ def edit_lead(ident: uuid.UUID, data: LeadEdit, user: User = Depends(manage), db
     return c.encode(lead_out(l))
 
 
-def invitation(db, user, lead, link, optout):
-    company = db.get(Company, user.company_id)
+def invitation(db, user, lead, link, optout, follow_up=False):
+    """The supplier invitation (or its one reminder): who we are, why them, what registering gives, and the opt-out."""
+    company = db.get(Company, user.company_id if user else lead.company_id)
     us = company.name if company else 'NexaHORECA'
-    subject = f'Invitation to register as a supplier with {us}'
-    body = (f'Hello {lead.company_name} team,\n\n'
-            f'While looking for suppliers{" of " + ", ".join(lead.supplies[:3]) if lead.supplies else ""}, we found your business on '
-            f'{lead.website or "the web"}. {us} supplies hotels, restaurants, cafes and caterers, and we would like to invite you to register as a supplier.\n\n'
+    supplies = f' of {", ".join(lead.supplies[:3])}' if lead.supplies else ''
+    found = f'on {lead.website}' if lead.website else 'on the web'
+    subject = (f'Reminder: register as a supplier with {us}' if follow_up else f'Invitation to supply hotels and restaurants through {us}')
+    opening = (f'Hello {lead.company_name} team,\n\nA short reminder about our invitation of {lead.invited_at:%d %b %Y} to register as a supplier with {us}. '
+               'This is the only reminder we will send.\n\n' if follow_up else
+               f'Hello {lead.company_name} team,\n\nWe found your business {found} while looking for suppliers{supplies}. {us} is a purchasing platform for hotels, '
+               'restaurants, cafes and caterers, and we would like to invite you to register as a supplier.\n\n')
+    body = (opening +
+            'Once your registration is approved you can:\n'
+            '  - list your products, prices and delivery areas on our store, where hotels and restaurants order directly from you;\n'
+            '  - receive invitations to online reverse auctions (BIDNET) for their bulk requirements, and bid on open auctions.\n\n'
             f'Register here (free, about 10 minutes): {link}\n\n'
-            'Our purchasing team reviews every registration and will get in touch about next steps.\n\n'
-            f'If you would rather not hear from us, use this link and we will not contact you again: {optout}\n\n'
-            f'Regards,\nPurchasing team, {us}')
+            'Please keep these ready: GST certificate, PAN, a cancelled cheque or bank letter, and FSSAI licence or other certificates where they apply. '
+            'Our team checks every registration before it is approved.\n\n'
+            f'If you would rather not hear from us, use this link and we will never contact you again: {optout}\n\n'
+            f'Regards,\nSupplier team, {us}')
     return subject, body
+
+
+def registration_link(base, reg, token):
+    return f'{base}/supplier-registration/{reg.slug}?invite={token}'
+
+
+def blocked_reason(db, company_id, lead, email):
+    """Why this address may not be mailed, or ''. Supplier opt-outs, the do-not-contact list (unsubscribes, bounces, complaints)."""
+    from app.market_data import contacts
+    from app.services.mail import reserved_address
+    if opted_out(db, company_id, email=email, domain=email.split('@')[1]) or (lead.domain and opted_out(db, company_id, domain=lead.domain)): return 'opted_out'
+    key = contacts.email_key(email)
+    if not key or reserved_address(email): return 'bad_address'
+    if contacts.blocked_in(db, company_id, 'email', {key}): return 'do_not_contact'
+    return ''
+
+
+def send_mail(s, us, email, subject, body, optout):
+    from app.services.mail import submit
+    msg = EmailMessage(); msg['Subject'] = subject; msg['From'] = f'{us} Supplier Team <{s.mail_from_email}>'; msg['To'] = email
+    msg['List-Unsubscribe'] = f'<{optout}>'; msg.set_content(body)
+    submit(msg, s)
+
+
+def sent_today(db, company_id):
+    """Invitations and reminders e-mailed today (UTC day), for the daily cap."""
+    day = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    invited = db.scalar(select(func.count()).select_from(m.Lead).where(m.Lead.company_id == company_id, m.Lead.invite_channel == 'email', m.Lead.invited_at >= day)) or 0
+    reminded = db.scalar(select(func.count()).select_from(m.Lead).where(m.Lead.company_id == company_id, m.Lead.followed_up_at >= day)) or 0
+    return invited + reminded
+
+
+def best_email(lead):
+    """A published business address first, then a published personal one; never hr@, careers@ and the like."""
+    for kind in ('business', 'personal'):
+        hit = next((e['email'].strip().lower() for e in lead.emails if e.get('kind') == kind), None)
+        if hit: return hit
+    return None
+
+
+def deliver_invite(db, user, l, email, channel, reg, s):  # reg None: looked up after the lead checks
+    """One invitation: every check, the e-mail (or the text to send by hand), then the record. Raises on any problem."""
+    if l.status in ('invited', 'registered') or l.invited_at: fail(409, 'already_invited', f'{l.company_name} was already invited on {l.invited_at:%d %b %Y}. Each supplier is invited only once.')
+    if l.status != 'approved': fail(409, 'lead_not_approved', 'Approve the lead before inviting it.')
+    if email not in [e['email'].strip().lower() for e in l.emails]: fail(422, 'email_not_published', 'Invite only an address published on the supplier\'s own website.')
+    reason = blocked_reason(db, user.company_id, l, email)
+    if reason == 'opted_out': l.status = 'opted_out'; db.commit(); fail(409, 'opted_out', 'This supplier has opted out of invitations.')
+    if reason: fail(422, 'do_not_contact', 'This address is on the do-not-contact list (unsubscribed, bounced or complained) or cannot receive mail.')
+    if db.scalar(select(m.Lead.id).where(m.Lead.company_id == user.company_id, func.lower(m.Lead.invite_email) == email, m.Lead.id != l.id).limit(1)):
+        fail(409, 'already_invited', 'This e-mail address was already invited through another lead.')
+    reg = reg or registration(db, user)
+    base = s.frontend_base_url.rstrip('/')
+    token = secrets.token_urlsafe(32)
+    link, optout = registration_link(base, reg, token), f'{base}/supplier-opt-out/{token}'
+    subject, body = invitation(db, user, l, link, optout)
+    if channel == 'email':
+        if not s.mail_enabled: fail(409, 'mail_not_configured', 'E-mail sending is not set up on the server. Copy the invitation and send it yourself, then choose "Mark as sent".')
+        company = db.get(Company, user.company_id)
+        try: send_mail(s, company.name if company else 'NexaHORECA', email, subject, body, optout)
+        except Exception as e: fail(502, 'mail_failed', f'The invitation could not be sent ({type(e).__name__}). Nothing was recorded; try again later.')
+    l.status, l.invite_email, l.invite_token, l.invite_channel, l.invited_at = 'invited', email, token, channel, utcnow()
+    return subject, body
+
+
+def registration(db, user):
+    from app.onboarding.models import Settings as Registration
+    reg = db.get(Registration, user.company_id)
+    if not reg or not reg.is_enabled: fail(409, 'registration_closed', 'Turn on supplier self-registration (Supplier onboarding › Registration settings) before inviting suppliers.')
+    return reg
+
+
+def public_site_check(s):
+    base = s.frontend_base_url.lower()
+    if any(h in base for h in ('127.0.0.1', 'localhost', '0.0.0.0')):
+        fail(409, 'site_address_local', 'The site address used in e-mail links is this computer (FRONTEND_BASE_URL). Set the public site address before e-mailing suppliers.')
 
 
 @router.post('/leads/{ident}/invite')
 def invite(ident: uuid.UUID, data: InviteInput, user: User = Depends(manage), db: Session = Depends(get_db)):
     """One invitation per supplier: an approved lead, a published business address, never an opted-out address or domain."""
-    from app.onboarding.models import Settings as Registration
-    l = _lead(db, user, ident)
-    if l.status == 'invited' or l.invited_at: fail(409, 'already_invited', f'{l.company_name} was already invited on {l.invited_at:%d %b %Y}. Each supplier is invited only once.')
-    if l.status != 'approved': fail(409, 'lead_not_approved', 'Approve the lead before inviting it.')
-    email = data.email.strip().lower()
-    if email not in [e['email'] for e in l.emails]: fail(422, 'email_not_published', 'Invite only an address published on the supplier\'s own website.')
-    if opted_out(db, user.company_id, email=email, domain=email.split('@')[1]) or (l.domain and opted_out(db, user.company_id, domain=l.domain)):
-        l.status = 'opted_out'; db.commit(); fail(409, 'opted_out', 'This supplier has opted out of invitations.')
-    if db.scalar(select(m.Lead.id).where(m.Lead.company_id == user.company_id, func.lower(m.Lead.invite_email) == email, m.Lead.id != l.id).limit(1)):
-        fail(409, 'already_invited', 'This e-mail address was already invited through another lead.')
-    reg = db.get(Registration, user.company_id)
-    if not reg or not reg.is_enabled: fail(409, 'registration_closed', 'Turn on supplier self-registration (Supplier onboarding › Registration settings) before inviting suppliers.')
-    s = get_settings(); base = s.frontend_base_url.rstrip('/')
-    token = secrets.token_urlsafe(32)
-    link, optout = f'{base}/supplier-registration/{reg.slug}', f'{base}/supplier-opt-out/{token}'
-    subject, body = invitation(db, user, l, link, optout)
+    s = get_settings(); l = _lead(db, user, ident); reg = None
     if data.channel == 'email':
-        if not s.mail_enabled: fail(409, 'mail_not_configured', 'E-mail sending is not set up on the server. Copy the invitation and send it yourself, then choose "Mark as sent".')
-        from app.services.mail import submit, reserved_address
-        if reserved_address(email): fail(422, 'reserved_address', 'This address cannot receive mail.')
-        msg = EmailMessage(); msg['Subject'] = subject; msg['From'] = f'{s.mail_from_name} <{s.mail_from_email}>'; msg['To'] = email
-        msg['List-Unsubscribe'] = f'<{optout}>'; msg.set_content(body)
-        try: submit(msg, s)
-        except Exception as e: fail(502, 'mail_failed', f'The invitation could not be sent ({type(e).__name__}). Nothing was recorded; try again later.')
-    l.status, l.invite_email, l.invite_token, l.invite_channel, l.invited_at = 'invited', email, token, data.channel, utcnow()
+        public_site_check(s)
+        if sent_today(db, user.company_id) >= s.supplier_mailer_daily_cap: fail(429, 'mailer_daily_cap', f'Today\'s limit of {s.supplier_mailer_daily_cap} supplier e-mails is reached. Continue tomorrow.')
+    subject, body = deliver_invite(db, user, l, data.email.strip().lower(), data.channel, reg, s)
     db.commit()
-    return c.encode({**lead_out(l), 'invitation': {'subject': subject, 'body': body, 'to': email}})
+    return c.encode({**lead_out(l), 'invitation': {'subject': subject, 'body': body, 'to': l.invite_email}})
+
+
+class BulkInput(Input):
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+class BulkReview(BulkInput):
+    status: Literal['approved', 'rejected']
+    note: str = Field(default='', max_length=500)
+
+
+@router.post('/leads/bulk-review')
+def bulk_review(data: BulkReview, user: User = Depends(manage), db: Session = Depends(get_db)):
+    """Approve or reject several leads that are still waiting for review. Others are left as they are."""
+    done, skipped = 0, 0
+    for l in db.scalars(select(m.Lead).where(m.Lead.company_id == user.company_id, m.Lead.id.in_(data.ids))):
+        if l.status != 'new' or (data.status == 'approved' and l.duplicate_supplier_id): skipped += 1; continue
+        l.status, l.reviewed_by, l.reviewed_at = data.status, user.id, utcnow()
+        if data.note.strip(): l.note = data.note.strip()
+        done += 1
+    db.commit()
+    return {'changed': done, 'skipped': skipped}
+
+
+@router.post('/leads/bulk-invite')
+def bulk_invite(data: BulkInput, user: User = Depends(manage), db: Session = Depends(get_db)):
+    """E-mail the invitation to several approved leads, each at its best published address, up to today's limit.
+    Each lead is sent and recorded on its own, so one failure does not undo the others."""
+    s = get_settings(); reg = registration(db, user)
+    public_site_check(s)
+    if not s.mail_enabled: fail(409, 'mail_not_configured', 'E-mail sending is not set up on the server.')
+    room = s.supplier_mailer_daily_cap - sent_today(db, user.company_id)
+    sent, skipped = [], []
+    for ident in dict.fromkeys(data.ids):
+        l = db.get(m.Lead, ident)
+        if not l or l.company_id != user.company_id: skipped.append({'id': str(ident), 'reason': 'Not found'}); continue
+        if room <= 0: skipped.append({'id': str(ident), 'name': l.company_name, 'reason': 'Daily limit reached; send tomorrow'}); continue
+        email = best_email(l)
+        if not email: skipped.append({'id': str(ident), 'name': l.company_name, 'reason': 'No published address for supplier enquiries'}); continue
+        try:
+            deliver_invite(db, user, l, email, 'email', reg, s); db.commit()
+            sent.append({'id': str(ident), 'name': l.company_name, 'to': email}); room -= 1
+        except Exception as e:
+            db.rollback()
+            detail = getattr(e, 'detail', None)
+            skipped.append({'id': str(ident), 'name': l.company_name, 'reason': detail.get('message') if isinstance(detail, dict) else type(e).__name__})
+    return {'sent': sent, 'skipped': skipped, 'left_today': max(0, room)}
+
+
+def follow_ups_due(db, company_id, s):
+    cutoff = utcnow() - timedelta(days=s.supplier_mailer_followup_days)
+    return select(m.Lead).where(m.Lead.company_id == company_id, m.Lead.status == 'invited', m.Lead.invite_channel == 'email',
+                                m.Lead.invited_at <= cutoff, m.Lead.followed_up_at.is_(None), m.Lead.registered_at.is_(None))
+
+
+@router.post('/leads/follow-ups')
+def follow_ups(user: User = Depends(manage), db: Session = Depends(get_db)):
+    """The one reminder, for e-mailed invitations with no registration after the follow-up days. Up to today's limit."""
+    s = get_settings(); reg = registration(db, user)
+    public_site_check(s)
+    if not s.mail_enabled: fail(409, 'mail_not_configured', 'E-mail sending is not set up on the server.')
+    room = s.supplier_mailer_daily_cap - sent_today(db, user.company_id)
+    company = db.get(Company, user.company_id); us = company.name if company else 'NexaHORECA'
+    base = s.frontend_base_url.rstrip('/'); sent, skipped = 0, 0
+    for l in list(db.scalars(follow_ups_due(db, user.company_id, s).order_by(m.Lead.invited_at))):
+        if room <= 0: break
+        if blocked_reason(db, user.company_id, l, l.invite_email):
+            l.followed_up_at = utcnow(); l.note = (l.note + ' · reminder not sent: on the do-not-contact list').strip(' ·')[:500]; db.commit(); skipped += 1; continue
+        optout = f'{base}/supplier-opt-out/{l.invite_token}'
+        subject, body = invitation(db, user, l, registration_link(base, reg, l.invite_token), optout, follow_up=True)
+        try: send_mail(s, us, l.invite_email, subject, body, optout)
+        except Exception: skipped += 1; continue
+        l.followed_up_at = utcnow(); db.commit(); sent += 1; room -= 1
+    return {'sent': sent, 'skipped': skipped, 'left_today': max(0, room)}
+
+
+@router.get('/mailer')
+def mailer(user: User = Depends(view), db: Session = Depends(get_db)):
+    """Where the supplier mailer stands: ready to invite, invited, registered, opted out, reminders due, today's limit."""
+    s = get_settings()
+    counts = dict(db.execute(select(m.Lead.status, func.count()).where(m.Lead.company_id == user.company_id).group_by(m.Lead.status)).all())
+    approved = list(db.scalars(select(m.Lead).where(m.Lead.company_id == user.company_id, m.Lead.status == 'approved')))
+    from app.onboarding.models import Application
+    submitted = db.scalar(select(func.count()).select_from(m.Lead).join(Application, Application.id == m.Lead.application_id).where(
+        m.Lead.company_id == user.company_id, Application.status != 'draft')) or 0
+    base = s.frontend_base_url.lower()
+    return {'counts': counts, 'ready': sum(1 for l in approved if best_email(l)), 'no_address': sum(1 for l in approved if not best_email(l)),
+            'submitted': submitted, 'follow_ups_due': db.scalar(select(func.count()).select_from(follow_ups_due(db, user.company_id, s).subquery())) or 0,
+            'sent_today': sent_today(db, user.company_id), 'daily_cap': s.supplier_mailer_daily_cap, 'follow_up_days': s.supplier_mailer_followup_days,
+            'mail_enabled': s.mail_enabled, 'site_ready': not any(h in base for h in ('127.0.0.1', 'localhost', '0.0.0.0')), 'site_address': s.frontend_base_url}
+
+
+def mark_registered(db, company_id, token, application):
+    """Called when a supplier starts registering from an invitation link: the lead is linked to the application."""
+    if not token or not 20 <= len(token) <= 64: return
+    l = db.scalar(select(m.Lead).where(m.Lead.company_id == company_id, m.Lead.invite_token == token))
+    if not l or l.status == 'opted_out' or l.application_id: return
+    l.status, l.registered_at, l.application_id = 'registered', utcnow(), application.id
 
 
 @router.post('/leads/{ident}/invitation-preview')
@@ -332,7 +494,7 @@ def invitation_preview(ident: uuid.UUID, user: User = Depends(view), db: Session
     """The text that would be sent (opt-out link shown as a placeholder until the invitation is recorded)."""
     from app.onboarding.models import Settings as Registration
     l = _lead(db, user, ident); reg = db.get(Registration, user.company_id); base = get_settings().frontend_base_url.rstrip('/')
-    subject, body = invitation(db, user, l, f'{base}/supplier-registration/{reg.slug if reg else "…"}', f'{base}/supplier-opt-out/(personal link added when sent)')
+    subject, body = invitation(db, user, l, f'{base}/supplier-registration/{reg.slug if reg else "…"}?invite=(personal link added when sent)', f'{base}/supplier-opt-out/(personal link added when sent)')
     return {'subject': subject, 'body': body}
 
 
